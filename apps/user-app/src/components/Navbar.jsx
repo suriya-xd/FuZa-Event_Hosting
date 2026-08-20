@@ -154,14 +154,23 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
               </div>
             </div>
           ) : (
-            <button
-              onClick={onLogin}
-              className="btn-primary"
-              style={{ padding: '8px 18px', fontSize: '0.85rem' }}
-            >
-              <User size={15} />
-              Sign In
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                onClick={() => onLogin('login')}
+                className="btn-secondary"
+                style={{ padding: '8px 14px', fontSize: '0.85rem' }}
+              >
+                <User size={15} />
+                Sign In
+              </button>
+              <button
+                onClick={() => onLogin('signup')}
+                className="btn-primary"
+                style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+              >
+                Sign Up
+              </button>
+            </div>
           )}
         </div>
       </div>

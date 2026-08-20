@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { User, Phone, Shield, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { User, Phone, Shield, Save, CheckCircle2, AlertCircle, Upload, Trash2 } from 'lucide-react';
 
 export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
   const [name, setName] = useState(user?.name || '');
@@ -9,6 +9,22 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
   const [emergencyName, setEmergencyName] = useState(user?.emergency_contact_name || '');
   const [emergencyPhone, setEmergencyPhone] = useState(user?.emergency_contact_phone || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleImageFileChange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Please select an image smaller than 5MB');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setDisplayPic(event.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -57,7 +73,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Avatar Preview & URL */}
+          {/* Avatar Preview & Custom File Upload */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px', paddingBottom: '20px', borderBottom: '1px solid var(--border-glass)' }}>
             <img
               src={displayPic || `https://api.dicebear.com/7.x/bottts/svg?seed=${name || 'player'}`}
@@ -65,22 +81,48 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
               style={{
                 width: '72px',
                 height: '72px',
-                borderRadius: '16px',
+                borderRadius: '50%',
                 objectFit: 'cover',
-                border: '2px solid rgba(16, 185, 129, 0.4)'
+                border: '2px solid var(--pitch-neon)'
               }}
             />
-            <div style={{ flex: 1 }}>
-              <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                Profile Picture URL
-              </label>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <input
-                type="url"
-                placeholder="https://..."
-                value={displayPic}
-                onChange={(e) => setDisplayPic(e.target.value)}
-                className="input-field"
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageFileChange}
+                style={{ display: 'none' }}
               />
+
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                  className="btn-secondary"
+                  style={{ padding: '6px 14px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Upload size={14} /> Upload Custom Image
+                </button>
+
+                {displayPic && (
+                  <button
+                    type="button"
+                    onClick={() => setDisplayPic('')}
+                    style={{
+                      padding: '6px 10px',
+                      background: 'rgba(239, 68, 68, 0.12)',
+                      border: '1px solid rgba(239, 68, 68, 0.3)',
+                      color: '#f87171',
+                      borderRadius: '8px',
+                      fontSize: '0.78rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 

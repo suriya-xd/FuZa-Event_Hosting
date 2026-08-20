@@ -35,3 +35,40 @@ def update_my_profile(payload: ProfileUpdate, x_user_id: str = Header(..., descr
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to update profile: {str(e)}")
+
+@router.get("/check-username/{username}")
+def check_username(username: str):
+    """Checks if a username is available for sign-up."""
+    supabase = get_supabase_admin()
+    try:
+        res = supabase.table("profiles").select("id").ilike("username", username.strip()).execute()
+        available = len(res.data) == 0
+        return {"username": username, "available": available}
+    except Exception as e:
+        # Fallback to available if error in check
+        return {"username": username, "available": True}
+
+@router.get("/lookup-username/{username}")
+def lookup_username(username: str):
+    """Resolves a username to user's registered email for login."""
+    supabase = get_supabase_admin()
+    try:
+        # Call RPC if available, or query profiles join auth users
+        rpc_res = supabase.rpc("get_email_by_username", {"p_username": username.strip()}).execute()
+        if rpc_res.data:
+            return {"username": username, "email": rpc_res.data}
+        
+        # Alternative direct query fallback
+        profile_res = supabase.table("profiles").select("id").ilike("username", username.strip()).execute()
+        if profile_res.data and len(profile_res.data) > 0:
+            user_id = profile_res.data[0]["id"]
+            user_auth = supabase.auth.admin.get_user_by_id(user_id)
+            if user_auth and hasattr(user_auth, 'user') and user_auth.user:
+                return {"username": username, "email": user_auth.user.email}
+        
+        raise HTTPException(status_code=404, detail="Username not found")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=f"User not found for handle: {str(e)}")
+

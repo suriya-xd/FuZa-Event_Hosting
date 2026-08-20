@@ -8,7 +8,8 @@ import ProfilePage from './pages/ProfilePage';
 import JoinModal from './components/JoinModal';
 import ReceiptModal from './components/ReceiptModal';
 import PolicyPages from './components/PolicyPages';
-import { INITIAL_EVENTS, INITIAL_MEDIA, INITIAL_USER, api } from './lib/api';
+import AuthModal from './components/AuthModal';
+import { INITIAL_EVENTS, INITIAL_MEDIA, INITIAL_USER, api, supabase } from './lib/api';
 
 export default function App() {
   const [activePage, setActivePage] = useState('browse');
@@ -22,8 +23,9 @@ export default function App() {
   });
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('fuza_user');
-    return saved ? JSON.parse(saved) : INITIAL_USER;
+    return saved ? JSON.parse(saved) : null;
   });
+
   const [registeredEventIds, setRegisteredEventIds] = useState(() => {
     const saved = localStorage.getItem('fuza_registered_ids');
     return saved ? JSON.parse(saved) : ['11111111-1111-1111-1111-111111111111', '44444444-4444-4444-4444-444444444444'];
@@ -34,8 +36,77 @@ export default function App() {
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [receiptData, setReceiptData] = useState(null);
 
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
+
   const [showPolicyModal, setShowPolicyModal] = useState(false);
   const [policyTab, setPolicyTab] = useState('terms');
+
+  const handleOpenAuth = (mode = 'login') => {
+    setAuthMode(mode);
+    setShowAuthModal(true);
+  };
+
+  useEffect(() => {
+    window.openFuZaAuth = handleOpenAuth;
+    return () => {
+      delete window.openFuZaAuth;
+    };
+  }, []);
+
+  // Verify active Supabase auth session & DB profile on page load
+  useEffect(() => {
+    async function verifySession() {
+      try {
+        const { data, error } = await supabase.auth.getUser();
+
+        if (error || !data?.user) {
+          // Token is invalid, expired, or user account was deleted from Supabase Auth
+          setUser(null);
+          localStorage.removeItem('fuza_user');
+          return;
+        }
+
+        // Verify profile exists in database
+        const profile = await api.getProfile(data.user.id);
+        if (profile) {
+          setUser(profile);
+          localStorage.setItem('fuza_user', JSON.stringify(profile));
+        } else {
+          // User exists in Auth but profile was deleted from public.profiles DB
+          setUser(null);
+          localStorage.removeItem('fuza_user');
+          await supabase.auth.signOut().catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Session verification check failed:', err);
+      }
+    }
+
+    verifySession();
+
+    // Listen to real-time auth changes (signed out, token revoked, deleted)
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_OUT' || !session?.user) {
+        setUser(null);
+        localStorage.removeItem('fuza_user');
+      } else if (session?.user) {
+        const profile = await api.getProfile(session.user.id);
+        if (profile) {
+          setUser(profile);
+          localStorage.setItem('fuza_user', JSON.stringify(profile));
+        } else {
+          setUser(null);
+          localStorage.removeItem('fuza_user');
+          await supabase.auth.signOut().catch(() => {});
+        }
+      }
+    });
+
+    return () => {
+      authListener?.subscription?.unsubscribe();
+    };
+  }, []);
 
   const handleOpenPolicy = (tab) => {
     setPolicyTab(tab);
@@ -145,11 +216,13 @@ export default function App() {
 
   const handleLogout = () => {
     setUser(null);
+    try { supabase.auth.signOut(); } catch (e) {}
     setActivePage('browse');
   };
 
-  const handleLogin = () => {
-    setUser(INITIAL_USER);
+  const handleAuthSuccess = (authenticatedUser) => {
+    setUser(authenticatedUser);
+    setShowAuthModal(false);
   };
 
   const registeredEvents = events.filter(e => registeredEventIds.includes(e.id));
@@ -163,7 +236,7 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         user={user}
-        onLogin={handleLogin}
+        onLogin={handleOpenAuth}
         onLogout={handleLogout}
       />
 
@@ -274,6 +347,14 @@ export default function App() {
       </footer>
 
       {/* MODALS */}
+      {showAuthModal && (
+        <AuthModal
+          initialMode={authMode}
+          onSuccess={handleAuthSuccess}
+          onClose={() => setShowAuthModal(false)}
+        />
+      )}
+
       {showJoinModal && selectedEvent && (
         <JoinModal
           event={selectedEvent}

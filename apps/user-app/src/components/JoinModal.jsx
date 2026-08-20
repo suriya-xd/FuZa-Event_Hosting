@@ -228,6 +228,20 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
               <button type="submit" className="btn-primary" style={{ marginTop: '8px', width: '100%' }}>
                 Continue to Payment ({costFormatted})
               </button>
+
+              <div style={{ textAlign: 'center', marginTop: '10px' }}>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Already have a FuZa account? </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    if (window.openFuZaAuth) window.openFuZaAuth('login');
+                  }}
+                  style={{ background: 'none', border: 'none', color: 'var(--pitch-neon)', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
+                >
+                  Sign In Here
+                </button>
+              </div>
             </form>
           </div>
         )}
