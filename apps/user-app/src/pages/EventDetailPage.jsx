@@ -1,0 +1,235 @@
+import React, { useState } from 'react';
+import { ArrowLeft, Calendar, MapPin, Users, Share2, Check, ExternalLink, Receipt, ShieldCheck } from 'lucide-react';
+import RosterGrid from '../components/RosterGrid';
+import CalendarButton from '../components/CalendarButton';
+
+export default function EventDetailPage({ 
+  event, 
+  onBack, 
+  onJoinClick, 
+  isRegistered, 
+  onViewReceipt,
+  user
+}) {
+  const [copied, setCopied] = useState(false);
+
+  if (!event) return null;
+
+  const eventDate = new Date(event.event_date);
+  const formattedDate = eventDate.toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  const formattedTime = eventDate.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+
+  const spotsLeft = Math.max(0, event.max_participants - (event.participant_count || (event.participants?.length || 0)));
+  const isFull = spotsLeft === 0;
+
+  const costFormatted = event.cost_cents === 0 ? 'FREE' : `£${(event.cost_cents / 100).toFixed(2)}`;
+
+  const handleCopyShareLink = () => {
+    const url = `${window.location.origin}/event/${event.share_slug || event.id}`;
+    navigator.clipboard.writeText(url);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '24px 20px 60px 20px' }}>
+      {/* Back button and share button */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+        <button
+          onClick={onBack}
+          className="btn-secondary"
+          style={{ padding: '8px 14px', fontSize: '0.85rem' }}
+        >
+          <ArrowLeft size={16} />
+          Back to Fixtures
+        </button>
+
+        <button
+          onClick={handleCopyShareLink}
+          className="btn-secondary"
+          style={{ padding: '8px 14px', fontSize: '0.85rem' }}
+        >
+          {copied ? <Check size={16} style={{ color: 'var(--pitch-neon)' }} /> : <Share2 size={16} />}
+          {copied ? 'Link Copied!' : 'Share Match'}
+        </button>
+      </div>
+
+      {/* Main Header Card */}
+      <div className="glass-panel" style={{ padding: '32px', marginBottom: '24px', position: 'relative' }}>
+        {/* Status indicator bar */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          marginBottom: '16px'
+        }}>
+          <div className="capacity-pill">
+            <span className={`capacity-indicator ${isFull ? 'capacity-full' : spotsLeft <= 3 ? 'capacity-limited' : 'capacity-available'}`} />
+            <span style={{ color: isFull ? '#ef4444' : spotsLeft <= 3 ? '#f59e0b' : '#34d399' }}>
+              {isFull ? 'Fixture Full' : `${spotsLeft} spots available`}
+            </span>
+          </div>
+
+          <div style={{
+            fontSize: '1.25rem',
+            fontWeight: 800,
+            color: 'var(--pitch-neon)',
+            background: 'rgba(16, 185, 129, 0.1)',
+            border: '1px solid rgba(16, 185, 129, 0.25)',
+            padding: '6px 14px',
+            borderRadius: '10px'
+          }}>
+            {costFormatted}
+          </div>
+        </div>
+
+        <h1 style={{
+          fontSize: 'clamp(1.6rem, 3vw, 2.3rem)',
+          fontWeight: 800,
+          color: '#ffffff',
+          marginBottom: '16px',
+          lineHeight: '1.25'
+        }}>
+          {event.title}
+        </h1>
+
+        {/* Quick Specs */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+          gap: '16px',
+          padding: '20px',
+          background: 'rgba(255, 255, 255, 0.02)',
+          border: '1px solid var(--border-glass)',
+          borderRadius: '12px',
+          marginBottom: '20px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+            <Calendar size={18} style={{ color: 'var(--pitch-neon)', marginTop: '2px' }} />
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Date & Time</div>
+              <div style={{ fontSize: '0.92rem', color: 'var(--text-primary)', fontWeight: 600 }}>{formattedDate}</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--pitch-neon)', fontWeight: 700 }}>{formattedTime} Kickoff</div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+            <MapPin size={18} style={{ color: 'var(--pitch-neon)', marginTop: '2px' }} />
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Venue</div>
+              <div style={{ fontSize: '0.92rem', color: 'var(--text-primary)', fontWeight: 600 }}>{event.venue_name}</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{event.venue_address}</div>
+              {event.venue_maps_url && (
+                <a 
+                  href={event.venue_maps_url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--pos-def)', marginTop: '4px', textDecoration: 'underline' }}
+                >
+                  Open in Maps <ExternalLink size={11} />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+            <Users size={18} style={{ color: 'var(--pitch-neon)', marginTop: '2px' }} />
+            <div>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Squad Capacity</div>
+              <div style={{ fontSize: '0.92rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+                {event.participant_count || (event.participants?.length || 0)} / {event.max_participants} Players
+              </div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Balanced Game Format</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Description */}
+        {event.description && (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '24px' }}>
+            {event.description}
+          </div>
+        )}
+
+        {/* CTA Banner: Join or Registered Controls */}
+        <div style={{
+          padding: '20px',
+          borderRadius: '12px',
+          background: isRegistered 
+            ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.05) 100%)' 
+            : 'rgba(255, 255, 255, 0.03)',
+          border: isRegistered ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-glass)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '16px'
+        }}>
+          {isRegistered ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(16, 185, 129, 0.2)', color: 'var(--pitch-neon)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <ShieldCheck size={24} />
+                </div>
+                <div>
+                  <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>You are registered for this fixture!</div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--pitch-neon)' }}>See you on the pitch. Don't forget your kit & shinpads.</div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <CalendarButton event={event} />
+                <button 
+                  onClick={() => onViewReceipt(event)}
+                  className="btn-secondary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.88rem' }}
+                >
+                  <Receipt size={16} />
+                  View Receipt
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  {isFull ? 'This match has reached capacity' : 'Ready to play?'}
+                </div>
+                <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                  {isFull ? 'Check back later or browse other upcoming fixtures.' : `Secure your spot for ${costFormatted}. Instant confirmation.`}
+                </div>
+              </div>
+
+              <button
+                onClick={() => onJoinClick(event)}
+                disabled={isFull}
+                className="btn-primary"
+                style={{ padding: '12px 28px', fontSize: '0.95rem' }}
+              >
+                {isFull ? 'Squad Full' : `Join Match (${costFormatted})`}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* PARTICIPANT ROSTER */}
+      <div className="glass-panel" style={{ padding: '28px' }}>
+        <RosterGrid 
+          participants={event.participants || []}
+          maxParticipants={event.max_participants}
+        />
+      </div>
+    </div>
+  );
+}
