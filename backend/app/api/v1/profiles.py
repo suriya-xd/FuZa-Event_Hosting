@@ -23,7 +23,7 @@ def update_my_profile(payload: ProfileUpdate, x_user_id: str = Header(..., descr
     """Updates editable profile fields (name, username, display_picture, position, emergency contact)."""
     supabase = get_supabase_admin()
     try:
-        update_data = {k: v for k, v in payload.model_dump().items() if v is not None}
+        update_data = {k: v for k, v in payload.model_dump(mode='json').items() if v is not None}
         if not update_data:
             raise HTTPException(status_code=400, detail="No fields provided for update")
 

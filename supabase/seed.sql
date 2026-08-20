@@ -59,27 +59,24 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Insert Sample Media for Past Event
-INSERT INTO public.media (id, event_id, storage_path, media_url, caption)
+INSERT INTO public.media (id, event_id, storage_path, media_url)
 VALUES 
     (
         'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
         '44444444-4444-4444-4444-444444444444',
         'events/derby_match_goal.jpg',
-        'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
-        'Curled into the top corner in the 42nd minute!'
+        'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80'
     ),
     (
         'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
         '44444444-4444-4444-4444-444444444444',
         'events/derby_team_celebration.jpg',
-        'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
-        'Post-match team photo under the floodlights.'
+        'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80'
     ),
     (
         'cccccccc-cccc-cccc-cccc-cccccccccccc',
         '44444444-4444-4444-4444-444444444444',
         'events/derby_tactical_save.jpg',
-        'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1200&q=80',
-        'Stunning fingertip save to keep the clean sheet.'
+        'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1200&q=80'
     )
 ON CONFLICT (id) DO NOTHING;

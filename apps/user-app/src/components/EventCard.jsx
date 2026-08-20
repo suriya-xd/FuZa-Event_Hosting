@@ -17,7 +17,7 @@ export default function EventCard({ event, onSelect, isRegistered }) {
   const spotsLeft = Math.max(0, event.max_participants - (event.participant_count || 0));
   const isFull = spotsLeft === 0;
 
-  const costFormatted = event.cost_cents === 0 ? 'FREE' : `£${(event.cost_cents / 100).toFixed(2)}`;
+  const costFormatted = event.cost_cents === 0 ? 'FREE' : `₹${(event.cost_cents / 100).toFixed(2)}`;
 
   return (
     <div 

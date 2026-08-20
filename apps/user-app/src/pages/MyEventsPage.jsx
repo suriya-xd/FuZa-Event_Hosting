@@ -167,23 +167,9 @@ export default function MyEventsPage({
                           >
                             <img 
                               src={photo.media_url} 
-                              alt={photo.caption || 'Match moment'} 
+                              alt="Match photo" 
                               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                             />
-                            {photo.caption && (
-                              <div style={{
-                                position: 'absolute',
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                padding: '6px 8px',
-                                background: 'rgba(0, 0, 0, 0.75)',
-                                fontSize: '0.72rem',
-                                color: '#ffffff'
-                              }}>
-                                {photo.caption}
-                              </div>
-                            )}
                           </div>
                         ))}
                       </div>

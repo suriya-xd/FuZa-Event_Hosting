@@ -10,8 +10,8 @@ class EventBase(BaseModel):
     venue_name: str
     venue_address: str
     venue_maps_url: Optional[str] = None
-    cost_cents: int = Field(default=0, ge=0, description="Cost in smallest currency unit, e.g. 1000 = £10.00")
-    currency: str = Field(default="GBP", max_length=5)
+    cost_cents: int = Field(default=0, ge=0, description="Cost in smallest currency unit, e.g. 50000 = ₹500.00")
+    currency: str = Field(default="INR", max_length=5)
     max_participants: int = Field(default=14, ge=2, le=50)
     share_slug: Optional[str] = None
 

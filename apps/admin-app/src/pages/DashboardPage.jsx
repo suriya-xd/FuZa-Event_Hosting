@@ -117,7 +117,7 @@ export default function DashboardPage({ events = [], onNavigate, onSelectEvent }
                     </div>
                   </td>
                   <td style={{ fontWeight: 700 }}>
-                    {ev.cost_cents === 0 ? 'FREE' : `£${(ev.cost_cents / 100).toFixed(2)}`}
+                    {ev.cost_cents === 0 ? 'FREE' : `₹${(ev.cost_cents / 100).toFixed(2)}`}
                   </td>
                   <td>
                     <span style={{

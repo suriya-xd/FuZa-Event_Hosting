@@ -116,7 +116,7 @@ def create_event(payload: EventCreate):
     supabase = get_supabase_admin()
     try:
         slug = payload.share_slug or generate_slug(payload.title)
-        event_dict = payload.model_dump()
+        event_dict = payload.model_dump(mode='json')
         event_dict["share_slug"] = slug
 
         res = supabase.table("events").insert(event_dict).execute()
@@ -133,7 +133,7 @@ def update_event(event_id: str, payload: EventUpdate):
     """Admin endpoint to update fixture details."""
     supabase = get_supabase_admin()
     try:
-        update_data = {k: v for k, v in payload.model_dump().items() if v is not None}
+        update_data = {k: v for k, v in payload.model_dump(mode='json').items() if v is not None}
         if not update_data:
             raise HTTPException(status_code=400, detail="No fields provided for update")
 

@@ -4,15 +4,14 @@ from datetime import datetime
 
 class MediaBase(BaseModel):
     event_id: Optional[str] = None
-    caption: Optional[str] = None
 
 class MediaCreate(MediaBase):
-    storage_path: str
+    storage_path: Optional[str] = "photos/general.jpg"
     media_url: str
 
 class MediaResponse(MediaBase):
     id: str
-    storage_path: str
+    storage_path: Optional[str] = None
     media_url: str
     event_title: Optional[str] = None
     uploaded_by: Optional[str] = None

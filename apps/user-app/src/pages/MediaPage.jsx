@@ -71,12 +71,6 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
                 </div>
               )}
             </div>
-
-            {photo.caption && (
-              <div style={{ padding: '14px 16px', fontSize: '0.88rem', color: 'var(--text-primary)', lineHeight: '1.4' }}>
-                {photo.caption}
-              </div>
-            )}
           </div>
         ))}
       </div>
@@ -118,7 +112,7 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
 
             <img
               src={selectedPhoto.media_url}
-              alt={selectedPhoto.caption || 'Match'}
+              alt="Match photo"
               style={{
                 width: '100%',
                 maxHeight: '75vh',
@@ -128,18 +122,13 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
               }}
             />
 
-            <div style={{ marginTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-              <div>
-                {selectedPhoto.event_title && (
-                  <div style={{ fontSize: '0.82rem', color: 'var(--pitch-neon)', fontWeight: 600 }}>
-                    ⚽ {selectedPhoto.event_title}
-                  </div>
-                )}
-                <div style={{ fontSize: '1rem', color: '#ffffff', fontWeight: 600, marginTop: '2px' }}>
-                  {selectedPhoto.caption}
+            {selectedPhoto.event_title && (
+              <div style={{ marginTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div style={{ fontSize: '0.88rem', color: 'var(--pitch-neon)', fontWeight: 600 }}>
+                  ⚽ {selectedPhoto.event_title}
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}

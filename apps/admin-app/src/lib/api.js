@@ -81,6 +81,19 @@ export const adminApi = {
     }
   },
 
+  async deleteMedia(mediaId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/media/${mediaId}`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) throw new Error('Failed to delete media');
+      return true;
+    } catch (e) {
+      console.warn('Backend error on deleteMedia:', e);
+      return false;
+    }
+  },
+
   // Analytics Dashboard
   async getDashboardAnalytics() {
     try {

@@ -36,7 +36,7 @@ def test_event_schema_validation():
         venue_name="Battersea Arena",
         venue_address="Battersea Park, London",
         cost_cents=1000,
-        currency="GBP",
+        currency="INR",
         max_participants=16
     )
     assert event_in.title == "Sunday League Cup"
@@ -48,3 +48,19 @@ def test_football_position_enum():
     assert FootballPosition.DEFENDER.value == "Defender"
     assert FootballPosition.MIDFIELDER.value == "Midfielder"
     assert FootballPosition.FORWARD.value == "Forward"
+
+def test_event_create_json_serialization():
+    event_in = EventCreate(
+        title="Late Night 5v5 Turf",
+        description="Quick game",
+        event_date=datetime(2026, 10, 15, 20, 0),
+        venue_name="Powerleague Pitch",
+        venue_address="Central Park",
+        cost_cents=1500,
+        currency="INR",
+        max_participants=10
+    )
+    dumped = event_in.model_dump(mode="json")
+    assert isinstance(dumped["event_date"], str)
+    assert dumped["event_date"].startswith("2026-10-15T20:00:00")
+

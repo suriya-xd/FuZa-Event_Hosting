@@ -82,7 +82,7 @@ def create_order(
             user_id=clean_user_id,
             user_email=x_user_email,
             cost_cents=event["cost_cents"],
-            currency=event.get("currency", "GBP")
+            currency=event.get("currency", "INR")
         )
 
         # Record pending payment entry linked to registration
@@ -91,7 +91,7 @@ def create_order(
                 "registration_id": reg_id,
                 "razorpay_order_id": order_info["order_id"],
                 "amount_cents": event["cost_cents"],
-                "currency": event.get("currency", "GBP"),
+                "currency": event.get("currency", "INR"),
                 "status": "pending"
             }).execute()
         except Exception as pay_err:
@@ -236,7 +236,7 @@ def get_payment_receipt(registration_id: str):
         event = reg.get("events") or {}
 
         amount = pay.get("amount_cents", 0)
-        currency = pay.get("currency", "GBP")
+        currency = pay.get("currency", "INR")
         formatted = f"{currency.upper()} {amount / 100:.2f}"
 
         return PaymentReceiptResponse(

@@ -8,7 +8,7 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
   const [venueName, setVenueName] = useState('');
   const [venueAddress, setVenueAddress] = useState('');
   const [venueMapsUrl, setVenueMapsUrl] = useState('');
-  const [costPounds, setCostPounds] = useState('10.00');
+  const [costPounds, setCostPounds] = useState('500.00');
   const [maxParticipants, setMaxParticipants] = useState('14');
   const [shareSlug, setShareSlug] = useState('');
   const [createdSuccess, setCreatedSuccess] = useState(false);
@@ -41,7 +41,7 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
       venue_address: venueAddress.trim(),
       venue_maps_url: venueMapsUrl.trim() || `https://maps.google.com/?q=${encodeURIComponent(venueAddress || venueName)}`,
       cost_cents: Math.round(parseFloat(costPounds || 0) * 100),
-      currency: 'GBP',
+      currency: 'INR',
       max_participants: parseInt(maxParticipants, 10) || 14,
       share_slug: shareSlug.trim() || autoGenerateSlug(title),
       participant_count: 0,
@@ -179,13 +179,13 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
             <div>
               <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                Registration Fee (£ GBP) *
+                Registration Fee (₹ INR) *
               </label>
               <input
                 type="number"
-                step="0.50"
+                step="1"
                 min="0"
-                placeholder="10.00"
+                placeholder="500.00"
                 value={costPounds}
                 onChange={(e) => setCostPounds(e.target.value)}
                 required

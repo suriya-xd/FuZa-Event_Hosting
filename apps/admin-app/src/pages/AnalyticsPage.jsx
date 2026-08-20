@@ -10,12 +10,12 @@ export default function AnalyticsPage({ events = [] }) {
 
   // Regular players mock list
   const regularPlayers = [
-    { name: 'David Beckham', username: 'becks_7', position: 'Midfielder', matches: 12, attendanceRate: '100%', totalPaid: '£120.00' },
-    { name: 'Marcus Rashford', username: 'mrashford10', position: 'Forward', matches: 10, attendanceRate: '90%', totalPaid: '£100.00' },
-    { name: 'Virgil Van Dijk', username: 'vvd_colossus', position: 'Defender', matches: 9, attendanceRate: '100%', totalPaid: '£90.00' },
-    { name: 'Alisson Becker', username: 'alisson_gk', position: 'Goalkeeper', matches: 9, attendanceRate: '88%', totalPaid: '£90.00' },
-    { name: 'Kevin De Bruyne', username: 'kdb_assist', position: 'Midfielder', matches: 8, attendanceRate: '100%', totalPaid: '£80.00' },
-    { name: 'Alex Morgan', username: 'alex_striker9', position: 'Forward', matches: 7, attendanceRate: '100%', totalPaid: '£70.00' }
+    { name: 'David Beckham', username: 'becks_7', position: 'Midfielder', matches: 12, attendanceRate: '100%', totalPaid: '₹6,000.00' },
+    { name: 'Marcus Rashford', username: 'mrashford10', position: 'Forward', matches: 10, attendanceRate: '90%', totalPaid: '₹5,000.00' },
+    { name: 'Virgil Van Dijk', username: 'vvd_colossus', position: 'Defender', matches: 9, attendanceRate: '100%', totalPaid: '₹4,500.00' },
+    { name: 'Alisson Becker', username: 'alisson_gk', position: 'Goalkeeper', matches: 9, attendanceRate: '88%', totalPaid: '₹4,500.00' },
+    { name: 'Kevin De Bruyne', username: 'kdb_assist', position: 'Midfielder', matches: 8, attendanceRate: '100%', totalPaid: '₹4,000.00' },
+    { name: 'Alex Morgan', username: 'alex_striker9', position: 'Forward', matches: 7, attendanceRate: '100%', totalPaid: '₹3,500.00' }
   ];
 
   return (
@@ -39,7 +39,7 @@ export default function AnalyticsPage({ events = [] }) {
         <div className="admin-card" style={{ padding: '20px' }}>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Total Collected Revenue</div>
           <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--primary)', margin: '8px 0' }}>
-            £{(totalRevenue / 100).toFixed(2)}
+            ₹{(totalRevenue / 100).toFixed(2)}
           </div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Razorpay webhook verified</div>
         </div>
@@ -91,7 +91,7 @@ export default function AnalyticsPage({ events = [] }) {
                 <tr key={ev.id}>
                   <td style={{ fontWeight: 600 }}>{ev.title}</td>
                   <td>{new Date(ev.event_date).toLocaleDateString('en-GB')}</td>
-                  <td>£{((ev.cost_cents || 0) / 100).toFixed(2)}</td>
+                  <td>₹{((ev.cost_cents || 0) / 100).toFixed(2)}</td>
                   <td>{cap}</td>
                   <td>
                     <span style={{ color: regCount >= cap ? '#ef4444' : 'var(--primary)', fontWeight: 700 }}>
@@ -106,7 +106,7 @@ export default function AnalyticsPage({ events = [] }) {
                       <span>{pct}%</span>
                     </div>
                   </td>
-                  <td style={{ fontWeight: 700, color: 'var(--primary)' }}>£{rev.toFixed(2)}</td>
+                  <td style={{ fontWeight: 700, color: 'var(--primary)' }}>₹{rev.toFixed(2)}</td>
                 </tr>
               );
             })}

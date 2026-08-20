@@ -8,12 +8,12 @@ def test_razorpay_service_order_creation():
         event_title="Friday Night Football",
         user_id="usr_player1",
         user_email="player@test.com",
-        cost_cents=1200,
-        currency="GBP"
+        cost_cents=50000,
+        currency="INR"
     )
     assert "order_id" in order
-    assert order["amount_cents"] == 1200
-    assert order["currency"] == "GBP"
+    assert order["amount_cents"] == 50000
+    assert order["currency"] == "INR"
     assert "key_id" in order
 
 def test_razorpay_signature_verification_fallback():

@@ -16,8 +16,8 @@ const INITIAL_ADMIN_EVENTS = [
     event_date: new Date(Date.now() + 2 * 24 * 3600 * 1000 + 19 * 3600 * 1000).toISOString(),
     venue_name: 'St. George Pitch - Wembley Park',
     venue_address: 'Bridge Way, London HA9 0TH',
-    cost_cents: 1000,
-    currency: 'GBP',
+    cost_cents: 50000,
+    currency: 'INR',
     max_participants: 14,
     share_slug: 'friday-night-7v7-wembley',
     participant_count: 11
@@ -29,8 +29,8 @@ const INITIAL_ADMIN_EVENTS = [
     event_date: new Date(Date.now() + 4 * 24 * 3600 * 1000 + 10 * 3600 * 1000).toISOString(),
     venue_name: 'Battersea Park Sports Arena',
     venue_address: 'Battersea Park, London SW11 4NJ',
-    cost_cents: 850,
-    currency: 'GBP',
+    cost_cents: 35000,
+    currency: 'INR',
     max_participants: 16,
     share_slug: 'sunday-morning-8v8-battersea',
     participant_count: 8
@@ -42,8 +42,8 @@ const INITIAL_ADMIN_EVENTS = [
     event_date: new Date(Date.now() + 7 * 24 * 3600 * 1000 + 20 * 3600 * 1000).toISOString(),
     venue_name: 'Shoreditch Powerleague',
     venue_address: 'Braithwaite St, London E1 6GJ',
-    cost_cents: 1200,
-    currency: 'GBP',
+    cost_cents: 60000,
+    currency: 'INR',
     max_participants: 10,
     share_slug: 'midweek-champions-5v5-shoreditch',
     participant_count: 10
@@ -56,7 +56,6 @@ const INITIAL_ADMIN_MEDIA = [
     event_id: '11111111-1111-1111-1111-111111111111',
     event_title: 'Friday Night 7v7 Under the Lights',
     media_url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Curled into the top corner in the 42nd minute! ⚽🔥',
     uploaded_at: new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString()
   },
   {
@@ -64,7 +63,6 @@ const INITIAL_ADMIN_MEDIA = [
     event_id: '11111111-1111-1111-1111-111111111111',
     event_title: 'Friday Night 7v7 Under the Lights',
     media_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Post-match squad photo under the floodlights.',
     uploaded_at: new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString()
   }
 ];
@@ -129,16 +127,24 @@ export default function App() {
   };
 
   const handleAddMedia = async (newMedia) => {
-    setMediaList(prev => [newMedia, ...prev]);
-    try {
-      await adminApi.saveMedia(newMedia);
-    } catch (e) {
-      console.warn('Backend media save error/mocked:', e);
+    const mediaArray = Array.isArray(newMedia) ? newMedia : [newMedia];
+    setMediaList(prev => [...mediaArray, ...prev]);
+    for (const item of mediaArray) {
+      try {
+        await adminApi.saveMedia(item);
+      } catch (e) {
+        console.warn('Backend media save error/mocked:', e);
+      }
     }
   };
 
-  const handleDeleteMedia = (mediaId) => {
+  const handleDeleteMedia = async (mediaId) => {
     setMediaList(prev => prev.filter(m => m.id !== mediaId));
+    try {
+      await adminApi.deleteMedia(mediaId);
+    } catch (e) {
+      console.warn('Backend error on deleteMedia:', e);
+    }
   };
 
   if (!adminUser) {

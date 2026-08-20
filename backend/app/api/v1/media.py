@@ -27,7 +27,6 @@ def list_media(
                 event_title=event.get("title"),
                 storage_path=row["storage_path"],
                 media_url=row["media_url"],
-                caption=row.get("caption"),
                 uploaded_by=row.get("uploaded_by"),
                 uploaded_at=row["uploaded_at"]
             ))
@@ -40,10 +39,41 @@ def tag_and_save_media(payload: MediaCreate):
     """Admin endpoint to record uploaded media tagged with an event."""
     supabase = get_supabase_admin()
     try:
-        res = supabase.table("media").insert(payload.model_dump()).execute()
+        data = payload.model_dump(mode='json')
+        if not data.get("storage_path"):
+            data["storage_path"] = "photos/general.jpg"
+        res = supabase.table("media").insert(data).execute()
         if not res.data:
             raise HTTPException(status_code=400, detail="Failed to save media metadata")
         row = res.data[0]
         return MediaResponse(**row)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save media: {str(e)}")
+
+@router.delete("/{media_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_media(media_id: str):
+    """Deletes media record from Supabase table and cleans up file from Supabase Storage bucket."""
+    supabase = get_supabase_admin()
+    try:
+        # Fetch existing record to obtain storage_path
+        res = supabase.table("media").select("storage_path").eq("id", media_id).execute()
+        if res.data and len(res.data) > 0:
+            storage_path = res.data[0].get("storage_path")
+            if storage_path:
+                try:
+                    # Clean path and remove from Supabase Storage buckets
+                    clean_path = storage_path.replace("media/", "").replace("photos/", "")
+                    for bucket in ["media", "photos"]:
+                        try:
+                            supabase.storage.from_(bucket).remove([storage_path, clean_path])
+                        except Exception:
+                            pass
+                except Exception as st_e:
+                    print(f"Warning: Supabase storage delete error: {st_e}")
+
+        # Delete database row
+        supabase.table("media").delete().eq("id", media_id).execute()
+        return None
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to delete media: {str(e)}")
+

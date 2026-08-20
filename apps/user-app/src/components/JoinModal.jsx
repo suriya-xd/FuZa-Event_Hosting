@@ -11,7 +11,7 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const symbol = event.currency === 'INR' ? '₹' : '£';
+  const symbol = '₹';
   const costFormatted = event.cost_cents === 0 ? 'FREE' : `${symbol}${(event.cost_cents / 100).toFixed(2)}`;
 
   const handleAuthSubmit = (e) => {

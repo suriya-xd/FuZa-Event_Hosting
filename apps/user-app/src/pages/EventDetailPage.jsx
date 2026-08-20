@@ -30,7 +30,7 @@ export default function EventDetailPage({
   const spotsLeft = Math.max(0, event.max_participants - (event.participant_count || (event.participants?.length || 0)));
   const isFull = spotsLeft === 0;
 
-  const costFormatted = event.cost_cents === 0 ? 'FREE' : `£${(event.cost_cents / 100).toFixed(2)}`;
+  const costFormatted = event.cost_cents === 0 ? 'FREE' : `₹${(event.cost_cents / 100).toFixed(2)}`;
 
   const handleCopyShareLink = () => {
     const url = `${window.location.origin}/event/${event.share_slug || event.id}`;
