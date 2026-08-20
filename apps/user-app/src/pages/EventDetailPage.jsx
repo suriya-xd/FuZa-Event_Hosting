@@ -230,6 +230,55 @@ export default function EventDetailPage({
           maxParticipants={event.max_participants}
         />
       </div>
+
+      {/* MOBILE FLOATING STICKY CTA BAR */}
+      <div 
+        className="mobile-only"
+        style={{
+          position: 'fixed',
+          bottom: user ? 'calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 8px)' : 'calc(var(--safe-area-bottom) + 12px)',
+          left: '12px',
+          right: '12px',
+          zIndex: 85,
+          background: 'rgba(15, 23, 42, 0.95)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
+          border: '1px solid rgba(16, 185, 129, 0.4)',
+          borderRadius: '16px',
+          padding: '12px 16px',
+          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.6)'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+          <div>
+            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '160px' }}>
+              {event.title}
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--pitch-neon)', fontWeight: 700 }}>
+              {costFormatted} • {isFull ? 'Full' : `${spotsLeft} spots`}
+            </div>
+          </div>
+
+          {isRegistered ? (
+            <button
+              onClick={() => onViewReceipt(event)}
+              className="btn-secondary"
+              style={{ padding: '8px 14px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
+            >
+              <Receipt size={14} /> Receipt
+            </button>
+          ) : (
+            <button
+              onClick={() => onJoinClick(event)}
+              disabled={isFull}
+              className="btn-primary"
+              style={{ padding: '10px 18px', fontSize: '0.85rem', whiteSpace: 'nowrap' }}
+            >
+              {isFull ? 'Full' : `Join (${costFormatted})`}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

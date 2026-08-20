@@ -36,6 +36,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [emailExistsPrompt, setEmailExistsPrompt] = useState(false);
 
   // Debounced Username availability check
   useEffect(() => {
@@ -66,9 +67,10 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
   // Reset errors when mode changes
   const switchMode = (newMode) => {
     setMode(newMode);
-    setStep(1);
     setErrorMsg('');
     setSuccessMsg('');
+    setEmailExistsPrompt(false);
+    setStep(1);
   };
 
   // Custom Image File Upload Handler
@@ -111,9 +113,10 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
   };
 
   // Step 1 -> Step 2 validation
-  const handleStep1Next = (e) => {
+  const handleStep1Next = async (e) => {
     e.preventDefault();
     setErrorMsg('');
+    setEmailExistsPrompt(false);
 
     const cleanUser = username.trim().replace(/^@/, '');
     if (!cleanUser || cleanUser.length < 3) {
@@ -137,7 +140,21 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
       return;
     }
 
-    setStep(2);
+    setLoading(true);
+    try {
+      const exists = await api.checkEmailExists(email.trim());
+      if (exists) {
+        setEmailExistsPrompt(true);
+        setErrorMsg(`An account with email address '${email.trim()}' already exists. Please sign in to your account.`);
+        return;
+      }
+      setStep(2);
+    } catch (err) {
+      console.warn('Backend email check warning:', err);
+      setStep(2);
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Send OTP handler
@@ -227,32 +244,23 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      zIndex: 1000,
-      background: 'rgba(5, 8, 16, 0.82)',
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '20px',
-      animation: 'fadeIn 0.2s ease-out'
-    }}>
-      <div style={{
-        width: '100%',
-        maxWidth: '480px',
-        background: 'rgba(15, 23, 42, 0.95)',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
-        borderRadius: '24px',
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 30px rgba(16, 185, 129, 0.15)',
-        overflow: 'hidden',
-        position: 'relative'
-      }}>
+    <div className="modal-overlay">
+      <div 
+        className="modal-content-responsive"
+        style={{
+          width: '100%',
+          maxWidth: '480px',
+          maxHeight: '90vh',
+          overflowY: 'auto',
+          background: 'rgba(15, 23, 42, 0.98)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          borderRadius: '24px',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 30px rgba(16, 185, 129, 0.15)',
+          position: 'relative'
+        }}
+      >
+        {/* Mobile Sheet Grab Handle */}
+        <div className="sheet-grab-handle mobile-only" style={{ marginTop: '12px' }} />
         {/* Header Bar */}
         <div style={{
           padding: '20px 24px 16px 24px',
@@ -570,13 +578,39 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 )}
               </div>
 
+              {emailExistsPrompt && (
+                <div style={{
+                  padding: '16px',
+                  borderRadius: '12px',
+                  background: 'rgba(16, 185, 129, 0.12)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  margin: '8px 0 14px 0',
+                  textAlign: 'center'
+                }}>
+                  <div style={{ fontSize: '0.88rem', color: 'var(--text-primary)', fontWeight: 600, marginBottom: '10px' }}>
+                    An account for <strong>{email.trim()}</strong> already exists in our database.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoginIdentifier(email.trim());
+                      switchMode('login');
+                    }}
+                    className="btn-primary"
+                    style={{ width: '100%', padding: '10px 16px', fontSize: '0.88rem', justifyContent: 'center' }}
+                  >
+                    Sign In with {email.trim()}
+                  </button>
+                </div>
+              )}
+
               <button
                 type="submit"
-                disabled={usernameStatus.state === 'taken'}
+                disabled={usernameStatus.state === 'taken' || loading}
                 className="btn-primary"
                 style={{ width: '100%', justifyContent: 'center', padding: '12px', marginTop: '8px' }}
               >
-                Next: Phone Verification <ArrowRight size={16} />
+                {loading ? 'Checking account...' : <>Next: Phone Verification <ArrowRight size={16} /></>}
               </button>
 
               <div style={{ textAlign: 'center', marginTop: '8px' }}>

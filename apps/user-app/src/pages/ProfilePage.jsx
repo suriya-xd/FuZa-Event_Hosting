@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { User, Phone, Shield, Save, CheckCircle2, AlertCircle, Upload, Trash2 } from 'lucide-react';
 
-export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
+export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPolicy }) {
   const [name, setName] = useState(user?.name || '');
   const [username, setUsername] = useState(user?.username || '');
   const [position, setPosition] = useState(user?.position || 'Midfielder');
@@ -216,22 +216,87 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
           </div>
 
           {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap-reverse',
+            gap: '12px',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginTop: '20px',
+            paddingTop: '16px',
+            borderTop: '1px solid var(--border-glass)'
+          }}>
             <button
               type="button"
               onClick={onLogout}
               className="btn-secondary"
-              style={{ color: '#ef4444' }}
+              style={{
+                color: '#ef4444',
+                borderColor: 'rgba(239, 68, 68, 0.3)',
+                height: '48px',
+                padding: '0 20px',
+                justifyContent: 'center',
+                whiteSpace: 'nowrap'
+              }}
             >
               Sign Out
             </button>
 
-            <button type="submit" className="btn-primary">
-              <Save size={16} />
-              Save Profile Changes
+            <button
+              type="submit"
+              className="btn-primary"
+              style={{
+                flex: 1,
+                minWidth: '180px',
+                height: '48px',
+                padding: '0 24px',
+                justifyContent: 'center',
+                whiteSpace: 'nowrap',
+                fontSize: '0.95rem',
+                fontWeight: 700
+              }}
+            >
+              <Save size={18} />
+              Save Changes
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Legal & Policy Links */}
+      <div className="glass-panel" style={{ padding: '24px', marginTop: '24px' }}>
+        <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>
+          Terms & Platform Policies
+        </div>
+        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.85rem' }}>
+          <span 
+            style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} 
+            onClick={() => onOpenPolicy && onOpenPolicy('terms')}
+          >
+            Terms & Conditions
+          </span>
+          <span 
+            style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} 
+            onClick={() => onOpenPolicy && onOpenPolicy('privacy')}
+          >
+            Privacy Policy
+          </span>
+          <span 
+            style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} 
+            onClick={() => onOpenPolicy && onOpenPolicy('refund')}
+          >
+            Refund & Cancellation
+          </span>
+          <span 
+            style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} 
+            onClick={() => onOpenPolicy && onOpenPolicy('contact')}
+          >
+            Contact Us
+          </span>
+        </div>
+        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '14px' }}>
+          © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
+        </div>
       </div>
     </div>
   );

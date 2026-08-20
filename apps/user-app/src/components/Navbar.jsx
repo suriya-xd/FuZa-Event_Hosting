@@ -63,8 +63,8 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
           </div>
         </div>
 
-        {/* Navigation Links */}
-        <nav style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {/* Navigation Links (Desktop Only) */}
+        <nav className="desktop-only" style={{ alignItems: 'center', gap: '8px' }}>
           <button
             onClick={() => setActivePage('browse')}
             style={{
@@ -82,11 +82,17 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
             }}
           >
             <Calendar size={16} />
-            Fixtures
+            Matches
           </button>
 
           <button
-            onClick={() => setActivePage('media')}
+            onClick={() => {
+              if (!user) {
+                if (onLogin) onLogin('login');
+              } else {
+                setActivePage('media');
+              }
+            }}
             style={{
               padding: '8px 14px',
               borderRadius: '10px',
@@ -106,7 +112,13 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
           </button>
 
           <button
-            onClick={() => setActivePage('my-events')}
+            onClick={() => {
+              if (!user) {
+                if (onLogin) onLogin('login');
+              } else {
+                setActivePage('my-events');
+              }
+            }}
             style={{
               padding: '8px 14px',
               borderRadius: '10px',
@@ -122,13 +134,13 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
             }}
           >
             <Trophy size={16} />
-            My Matches
+            History
           </button>
         </nav>
 
-        {/* User Profile / Auth Action */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {user ? (
+        {/* User Profile (If Logged In) / Sign In Action */}
+        {user ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div 
               onClick={() => setActivePage('profile')}
               style={{
@@ -153,26 +165,17 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
                 <div style={{ fontSize: '0.7rem', color: 'var(--pitch-neon)', fontWeight: 500 }}>@{user.username || 'player'}</div>
               </div>
             </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <button
-                onClick={() => onLogin('login')}
-                className="btn-secondary"
-                style={{ padding: '8px 14px', fontSize: '0.85rem' }}
-              >
-                <User size={15} />
-                Sign In
-              </button>
-              <button
-                onClick={() => onLogin('signup')}
-                className="btn-primary"
-                style={{ padding: '8px 16px', fontSize: '0.85rem' }}
-              >
-                Sign Up
-              </button>
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <button
+            onClick={() => onLogin('login')}
+            className="btn-primary"
+            style={{ padding: '8px 18px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          >
+            <User size={15} />
+            Sign In
+          </button>
+        )}
       </div>
     </header>
   );

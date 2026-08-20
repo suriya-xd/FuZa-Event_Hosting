@@ -42,8 +42,8 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
           </div>
         </div>
 
-        {/* Tabs */}
-        <nav style={{ display: 'flex', gap: '6px' }}>
+        {/* Tabs (Horizontal Swipeable on Mobile) */}
+        <nav className="admin-scroll-tabs" style={{ flex: 1, maxWidth: '100%' }}>
           <button
             onClick={() => setActiveTab('dashboard')}
             style={{
@@ -56,7 +56,8 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
               fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap'
             }}
           >
             <LayoutDashboard size={15} />
@@ -75,7 +76,8 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
               fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap'
             }}
           >
             <PlusCircle size={15} />
@@ -94,7 +96,8 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
               fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap'
             }}
           >
             <Image size={15} />
@@ -113,7 +116,8 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
               fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px'
+              gap: '6px',
+              whiteSpace: 'nowrap'
             }}
           >
             <BarChart3 size={15} />

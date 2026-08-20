@@ -21,8 +21,8 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
       {/* Grid Gallery */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-        gap: '20px'
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 160px), 1fr))',
+        gap: '12px'
       }}>
         {mediaList.map((photo) => (
           <div

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
+import MobileBottomNav from './components/MobileBottomNav';
 import EventBrowsePage from './pages/EventBrowsePage';
 import EventDetailPage from './pages/EventDetailPage';
 import MyEventsPage from './pages/MyEventsPage';
@@ -15,11 +16,19 @@ export default function App() {
   const [activePage, setActivePage] = useState('browse');
   const [events, setEvents] = useState(() => {
     const saved = localStorage.getItem('fuza_events');
-    return saved ? JSON.parse(saved) : INITIAL_EVENTS;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return parsed.filter(e => e.id && !e.id.startsWith('11111111') && !e.id.startsWith('22222222') && !e.id.startsWith('33333333') && !e.id.startsWith('44444444'));
+    }
+    return INITIAL_EVENTS;
   });
   const [mediaList, setMediaList] = useState(() => {
     const saved = localStorage.getItem('fuza_media');
-    return saved ? JSON.parse(saved) : INITIAL_MEDIA;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return parsed.filter(m => m.id && !m.id.startsWith('m-'));
+    }
+    return INITIAL_MEDIA;
   });
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('fuza_user');
@@ -28,7 +37,7 @@ export default function App() {
 
   const [registeredEventIds, setRegisteredEventIds] = useState(() => {
     const saved = localStorage.getItem('fuza_registered_ids');
-    return saved ? JSON.parse(saved) : ['11111111-1111-1111-1111-111111111111', '44444444-4444-4444-4444-444444444444'];
+    return saved ? JSON.parse(saved) : [];
   });
 
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -113,16 +122,18 @@ export default function App() {
     setShowPolicyModal(true);
   };
 
-  // Fetch initial data from backend API with fallback
+  // Fetch initial data from backend API
   useEffect(() => {
     async function loadData() {
       const backendEvents = await api.getEvents(true);
-      if (backendEvents && backendEvents.length > 0) {
+      if (Array.isArray(backendEvents)) {
         setEvents(backendEvents);
+        localStorage.setItem('fuza_events', JSON.stringify(backendEvents));
       }
       const backendMedia = await api.getMedia();
-      if (backendMedia && backendMedia.length > 0) {
+      if (Array.isArray(backendMedia)) {
         setMediaList(backendMedia);
+        localStorage.setItem('fuza_media', JSON.stringify(backendMedia));
       }
     }
     loadData();
@@ -153,7 +164,11 @@ export default function App() {
 
   const handleJoinClick = (event) => {
     setSelectedEvent(event);
-    setShowJoinModal(true);
+    if (!user) {
+      handleOpenAuth('login');
+    } else {
+      setShowJoinModal(true);
+    }
   };
 
   const handleConfirmJoin = async (event) => {
@@ -240,7 +255,7 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <main style={{ flex: 1 }}>
+      <main style={{ flex: 1, paddingBottom: user ? 'calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 20px)' : '40px' }}>
         {activePage === 'browse' && (
           <EventBrowsePage
             events={events}
@@ -260,7 +275,7 @@ export default function App() {
           />
         )}
 
-        {activePage === 'my-events' && (
+        {activePage === 'my-events' && user && (
           <MyEventsPage
             registeredEvents={registeredEvents}
             mediaList={mediaList}
@@ -269,25 +284,50 @@ export default function App() {
           />
         )}
 
-        {activePage === 'media' && (
+        {activePage === 'media' && user && (
           <MediaPage
             mediaList={mediaList}
             onSelectEvent={handleSelectEvent}
           />
         )}
 
-        {activePage === 'profile' && (
+        {activePage === 'profile' && user && (
           <ProfilePage
-            user={user || INITIAL_USER}
+            user={user}
             onUpdateProfile={handleUpdateProfile}
             onLogout={handleLogout}
+            onOpenPolicy={handleOpenPolicy}
           />
+        )}
+
+        {(activePage === 'profile' || activePage === 'media' || activePage === 'my-events') && !user && (
+          <div style={{ maxWidth: '540px', margin: '60px auto', padding: '40px 24px', textAlign: 'center' }} className="glass-panel">
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>⚽</div>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
+              Sign In Required
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '24px', lineHeight: '1.5' }}>
+              {activePage === 'media' 
+                ? 'Please sign in or create a player account to access the match photo gallery and action shots.'
+                : activePage === 'my-events'
+                  ? 'Please sign in or create a player account to view your squad bookings and match receipts.'
+                  : 'Please sign in or create a player account to access your player profile and emergency contact details.'}
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button onClick={() => handleOpenAuth('login')} className="btn-primary" style={{ padding: '12px 28px' }}>
+                Sign In to FuZa
+              </button>
+              <button onClick={() => handleOpenAuth('signup')} className="btn-secondary" style={{ padding: '12px 28px' }}>
+                Create Account
+              </button>
+            </div>
+          </div>
         )}
       </main>
 
       {/* Footer */}
       <footer style={{
-        padding: '32px 20px 24px 20px',
+        padding: user ? '32px 20px calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 24px) 20px' : '32px 20px 24px 20px',
         borderTop: '1px solid var(--border-glass)',
         color: 'var(--text-muted)',
         fontSize: '0.85rem',
@@ -303,12 +343,6 @@ export default function App() {
               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 Recreational match management & instant squad booking
               </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '20px', fontSize: '0.85rem' }}>
-              <span style={{ cursor: 'pointer', color: 'var(--text-secondary)' }} onClick={() => setActivePage('browse')}>Fixtures</span>
-              <span style={{ cursor: 'pointer', color: 'var(--text-secondary)' }} onClick={() => setActivePage('media')}>Gallery</span>
-              <span style={{ cursor: 'pointer', color: 'var(--text-secondary)' }} onClick={() => setActivePage('my-events')}>My Squad</span>
             </div>
           </div>
 
@@ -327,20 +361,22 @@ export default function App() {
               © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
             </div>
 
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('terms')}>
-                Terms & Conditions
-              </span>
-              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('privacy')}>
-                Privacy Policy
-              </span>
-              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('refund')}>
-                Refund & Cancellation
-              </span>
-              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('contact')}>
-                Contact Us
-              </span>
-            </div>
+            {!user && (
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('terms')}>
+                  Terms & Conditions
+                </span>
+                <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('privacy')}>
+                  Privacy Policy
+                </span>
+                <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('refund')}>
+                  Refund & Cancellation
+                </span>
+                <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('contact')}>
+                  Contact Us
+                </span>
+              </div>
+            )}
           </div>
 
         </div>
@@ -377,6 +413,20 @@ export default function App() {
         <PolicyPages
           initialTab={policyTab}
           onClose={() => setShowPolicyModal(false)}
+        />
+      )}
+
+      {/* MOBILE BOTTOM NAVIGATION BAR (Only for authenticated users) */}
+      {user && !showAuthModal && (
+        <MobileBottomNav
+          activePage={activePage}
+          setActivePage={(page) => {
+            setActivePage(page);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          registeredCount={registeredEvents.length}
+          user={user}
+          onLogin={handleOpenAuth}
         />
       )}
     </div>

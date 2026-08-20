@@ -72,3 +72,26 @@ def lookup_username(username: str):
     except Exception as e:
         raise HTTPException(status_code=404, detail=f"User not found for handle: {str(e)}")
 
+@router.get("/check-email/{email}")
+def check_email(email: str):
+    """Checks if an email address already exists in the database for sign-up validation."""
+    supabase = get_supabase_admin()
+    clean_email = email.strip().lower()
+    try:
+        # Check via RPC check_email_exists
+        rpc_res = supabase.rpc("check_email_exists", {"p_email": clean_email}).execute()
+        if rpc_res.data is True:
+            return {"email": clean_email, "exists": True}
+
+        # Alternative fallback check via list_users
+        users_res = supabase.auth.admin.list_users()
+        if hasattr(users_res, 'users') and users_res.users:
+            for u in users_res.users:
+                if u.email and u.email.strip().lower() == clean_email:
+                    return {"email": clean_email, "exists": True}
+
+        return {"email": clean_email, "exists": False}
+    except Exception as e:
+        return {"email": clean_email, "exists": False}
+
+

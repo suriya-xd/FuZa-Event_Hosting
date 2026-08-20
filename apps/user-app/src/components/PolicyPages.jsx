@@ -5,27 +5,16 @@ export default function PolicyPages({ initialTab = 'terms', onClose }) {
   const [activeTab, setActiveTab] = React.useState(initialTab);
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      zIndex: 100,
-      background: 'rgba(0, 0, 0, 0.85)',
-      backdropFilter: 'blur(10px)',
-      WebkitBackdropFilter: 'blur(10px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '20px'
-    }}>
+    <div className="modal-overlay">
       <div 
-        className="glass-panel"
+        className="glass-panel modal-content-responsive"
         style={{
           width: '100%',
           maxWidth: '780px',
-          maxHeight: '85vh',
+          maxHeight: '90vh',
           background: '#0d131f',
           border: '1px solid rgba(16, 185, 129, 0.35)',
-          borderRadius: '16px',
+          borderRadius: '24px',
           display: 'flex',
           flexDirection: 'column',
           position: 'relative',
@@ -33,6 +22,8 @@ export default function PolicyPages({ initialTab = 'terms', onClose }) {
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)'
         }}
       >
+        {/* Mobile Sheet Grab Handle */}
+        <div className="sheet-grab-handle mobile-only" style={{ marginTop: '12px' }} />
         {/* Header */}
         <div style={{
           padding: '20px 24px',

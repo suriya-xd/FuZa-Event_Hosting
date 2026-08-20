@@ -92,18 +92,20 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
           />
         </div>
 
-        {/* Filter Pills */}
-        <div style={{ display: 'flex', gap: '8px' }}>
+        {/* Filter Pills (Horizontally Swipeable on Mobile) */}
+        <div className="horizontal-scroll-container" style={{ width: '100%', maxWidth: '100%' }}>
           <button
             onClick={() => setFilterMode('upcoming')}
+            className="horizontal-scroll-item"
             style={{
-              padding: '8px 16px',
+              padding: '10px 18px',
               borderRadius: '20px',
               background: filterMode === 'upcoming' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
               color: filterMode === 'upcoming' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
               border: filterMode === 'upcoming' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-glass)',
               fontSize: '0.85rem',
-              fontWeight: 600
+              fontWeight: 600,
+              whiteSpace: 'nowrap'
             }}
           >
             Upcoming Fixtures
@@ -111,14 +113,16 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
 
           <button
             onClick={() => setFilterMode('available')}
+            className="horizontal-scroll-item"
             style={{
-              padding: '8px 16px',
+              padding: '10px 18px',
               borderRadius: '20px',
               background: filterMode === 'available' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
               color: filterMode === 'available' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
               border: filterMode === 'available' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-glass)',
               fontSize: '0.85rem',
-              fontWeight: 600
+              fontWeight: 600,
+              whiteSpace: 'nowrap'
             }}
           >
             Open Spots Only
@@ -126,14 +130,16 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
 
           <button
             onClick={() => setFilterMode('all')}
+            className="horizontal-scroll-item"
             style={{
-              padding: '8px 16px',
+              padding: '10px 18px',
               borderRadius: '20px',
               background: filterMode === 'all' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
               color: filterMode === 'all' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
               border: filterMode === 'all' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-glass)',
               fontSize: '0.85rem',
-              fontWeight: 600
+              fontWeight: 600,
+              whiteSpace: 'nowrap'
             }}
           >
             All Matches
@@ -145,8 +151,8 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
       {filteredEvents.length > 0 ? (
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-          gap: '24px'
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
+          gap: '20px'
         }}>
           {filteredEvents.map(event => (
             <EventCard

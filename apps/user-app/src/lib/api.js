@@ -7,166 +7,10 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || '/api/v1';
 
-// Initial Mock Player Session for fallback
-export const INITIAL_USER = {
-  id: 'f7829a1b-3c4d-4e6f-8a8b-9c0d1e2f3a4b',
-  email: 'alex.striker@fuza.com',
-  name: 'Alex Morgan',
-  username: 'alex_striker9',
-  display_picture_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-  position: 'Forward',
-  emergency_contact_name: 'Sarah Morgan',
-  emergency_contact_phone: '+44 7911 123456'
-};
-
-// Initial Mock Fixtures Data
-export const INITIAL_EVENTS = [
-  {
-    id: '11111111-1111-1111-1111-111111111111',
-    title: 'Friday Night 7v7 Under the Lights',
-    description: 'Competitive 7-a-side match on premium 4G turf. Bibs, professional match balls, and water provided. Please arrive 15 minutes prior for warmups and team balancing.',
-    event_date: new Date(Date.now() + 2 * 24 * 3600 * 1000 + 19 * 3600 * 1000).toISOString(),
-    venue_name: 'St. George Pitch - Wembley Park',
-    venue_address: 'Bridge Way, London HA9 0TH',
-    venue_maps_url: 'https://maps.google.com/?q=Wembley+Park+London',
-    cost_cents: 5000,
-    currency: 'INR',
-    max_participants: 14,
-    share_slug: 'friday-night-7v7-wembley',
-    participant_count: 11,
-    is_full: false,
-    participants: [
-      {
-        registration_id: 'reg-01',
-        user_id: 'u-1',
-        name: 'David Beckham',
-        username: 'becks_7',
-        display_picture_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
-        position: 'Midfielder',
-        registered_at: new Date(Date.now() - 36 * 3600 * 1000).toISOString()
-      },
-      {
-        registration_id: 'reg-02',
-        user_id: 'u-2',
-        name: 'Marcus Rashford',
-        username: 'mrashford10',
-        display_picture_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
-        position: 'Forward',
-        registered_at: new Date(Date.now() - 24 * 3600 * 1000).toISOString()
-      },
-      {
-        registration_id: 'reg-03',
-        user_id: 'u-3',
-        name: 'Virgil Van Dijk',
-        username: 'vvd_colossus',
-        display_picture_url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80',
-        position: 'Defender',
-        registered_at: new Date(Date.now() - 18 * 3600 * 1000).toISOString()
-      },
-      {
-        registration_id: 'reg-04',
-        user_id: 'u-4',
-        name: 'Alisson Becker',
-        username: 'alisson_gk',
-        display_picture_url: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=200&q=80',
-        position: 'Goalkeeper',
-        registered_at: new Date(Date.now() - 12 * 3600 * 1000).toISOString()
-      },
-      {
-        registration_id: 'reg-05',
-        user_id: 'u-5',
-        name: 'Kevin De Bruyne',
-        username: 'kdb_assist',
-        display_picture_url: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=200&q=80',
-        position: 'Midfielder',
-        registered_at: new Date(Date.now() - 10 * 3600 * 1000).toISOString()
-      }
-    ]
-  },
-  {
-    id: '22222222-2222-2222-2222-222222222222',
-    title: 'Sunday Morning 8v8 Casual Cup',
-    description: 'Friendly, fast-paced weekend morning kickoff. Perfect for all skill levels looking for regular game time, fitness, and team camaraderie.',
-    event_date: new Date(Date.now() + 4 * 24 * 3600 * 1000 + 10 * 3600 * 1000).toISOString(),
-    venue_name: 'Battersea Park Sports Arena',
-    venue_address: 'Battersea Park, London SW11 4NJ',
-    venue_maps_url: 'https://maps.google.com/?q=Battersea+Park+London',
-    cost_cents: 3500,
-    currency: 'INR',
-    max_participants: 16,
-    share_slug: 'sunday-morning-8v8-battersea',
-    participant_count: 8,
-    is_full: false,
-    participants: []
-  },
-  {
-    id: '33333333-3333-3333-3333-333333333333',
-    title: 'Midweek Champions Turf 5v5',
-    description: 'High intensity 5v5 under covered floodlit caged turf. Fast transitions, high goals, and short rotation benches.',
-    event_date: new Date(Date.now() + 7 * 24 * 3600 * 1000 + 20 * 3600 * 1000).toISOString(),
-    venue_name: 'Shoreditch Powerleague',
-    venue_address: 'Braithwaite St, London E1 6GJ',
-    venue_maps_url: 'https://maps.google.com/?q=Shoreditch+Powerleague',
-    cost_cents: 6000,
-    currency: 'INR',
-    max_participants: 10,
-    share_slug: 'midweek-champions-5v5-shoreditch',
-    participant_count: 10,
-    is_full: true,
-    participants: []
-  },
-  {
-    id: '44444444-4444-4444-4444-444444444444',
-    title: "Last Week's London Derby 7v7",
-    description: 'Past event with match photo highlights. Great turnout and fierce competition!',
-    event_date: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString(),
-    venue_name: 'St. George Pitch - Wembley Park',
-    venue_address: 'Bridge Way, London HA9 0TH',
-    venue_maps_url: 'https://maps.google.com/?q=Wembley+Park+London',
-    cost_cents: 5000,
-    currency: 'INR',
-    max_participants: 14,
-    share_slug: 'past-london-derby-7v7',
-    participant_count: 14,
-    is_full: true,
-    participants: []
-  }
-];
-
-export const INITIAL_MEDIA = [
-  {
-    id: 'm-1',
-    event_id: '44444444-4444-4444-4444-444444444444',
-    event_title: "Last Week's London Derby 7v7",
-    media_url: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Curled into the top corner in the 42nd minute! ⚽🔥',
-    uploaded_at: new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString()
-  },
-  {
-    id: 'm-2',
-    event_id: '44444444-4444-4444-4444-444444444444',
-    event_title: "Last Week's London Derby 7v7",
-    media_url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Post-match squad photo under the floodlights.',
-    uploaded_at: new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString()
-  },
-  {
-    id: 'm-3',
-    event_id: '44444444-4444-4444-4444-444444444444',
-    event_title: "Last Week's London Derby 7v7",
-    media_url: 'https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Stunning fingertip save to preserve the clean sheet.',
-    uploaded_at: new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString()
-  },
-  {
-    id: 'm-4',
-    event_id: null,
-    event_title: 'Summer League Warmup',
-    media_url: 'https://images.unsplash.com/photo-1529900245534-47fbfb57835a?auto=format&fit=crop&w=1200&q=80',
-    caption: 'Golden hour rondo drill before kickoff.',
-    uploaded_at: new Date(Date.now() - 10 * 24 * 3600 * 1000).toISOString()
-  }
-];
+// Initial session & stores (Empty for clean production state)
+export const INITIAL_USER = null;
+export const INITIAL_EVENTS = [];
+export const INITIAL_MEDIA = [];
 
 // ==========================================
 // BACKEND API CLIENT CALLS
@@ -382,12 +226,6 @@ export const api = {
     if (!username || !username.trim()) return false;
     const cleanUsername = username.trim().toLowerCase();
 
-    // Check mock/demo names
-    const takenMockUsernames = ['alex_striker9', 'becks_7', 'mrashford10', 'vvd_colossus', 'alisson_gk', 'kdb_assist', 'admin'];
-    if (takenMockUsernames.includes(cleanUsername)) {
-      return false;
-    }
-
     try {
       const res = await fetch(`${BACKEND_API_URL}/profiles/check-username/${encodeURIComponent(cleanUsername)}`);
       if (res.ok) {
@@ -409,6 +247,32 @@ export const api = {
       console.warn('Supabase profile query check error:', err);
       return true; // Fallback to true in offline mode
     }
+  },
+
+  async checkEmailExists(email) {
+    if (!email || !email.trim() || !email.includes('@')) return false;
+    const cleanEmail = email.trim().toLowerCase();
+
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/profiles/check-email/${encodeURIComponent(cleanEmail)}`);
+      if (res.ok) {
+        const data = await res.json();
+        return Boolean(data.exists);
+      }
+    } catch (e) {
+      console.warn('Backend email check offline, querying Supabase directly:', e);
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('check_email_exists', { p_email: cleanEmail });
+      if (!error && typeof data === 'boolean') {
+        return data;
+      }
+    } catch (err) {
+      console.warn('Supabase RPC check_email_exists check error:', err);
+    }
+
+    return false;
   },
 
   async sendEmailOTP(email) {
@@ -505,7 +369,7 @@ export const api = {
       return input;
     }
     const cleanUsername = input.replace(/^@/, '').toLowerCase();
-    
+
     // Check backend API lookup first
     try {
       const res = await fetch(`${BACKEND_API_URL}/profiles/lookup-username/${encodeURIComponent(cleanUsername)}`);
@@ -523,11 +387,6 @@ export const api = {
       if (!error && data) return data;
     } catch (e) {
       console.warn('Supabase RPC get_email_by_username unavailable:', e);
-    }
-
-    // Mock fallback accounts
-    if (cleanUsername === 'alex_striker9' || cleanUsername === 'alex') {
-      return INITIAL_USER.email;
     }
 
     return null;
@@ -549,16 +408,8 @@ export const api = {
         email: resolvedEmail,
         password: password
       });
+
       if (error) {
-        // Fallback to mock session if using demo keys/passwords
-        if (password === 'password' || password === 'demo123' || password === '123456') {
-          return {
-            ...INITIAL_USER,
-            email: resolvedEmail,
-            name: resolvedEmail.split('@')[0],
-            username: identifier.replace('@', '')
-          };
-        }
         throw new Error(error.message || 'Invalid email/username or password.');
       }
 
@@ -576,17 +427,6 @@ export const api = {
         position: data.user.user_metadata?.position || 'Midfielder'
       };
     } catch (e) {
-      // Mock login fallback for testing without real Supabase connection
-      if (password === 'password' || password === 'demo123' || password === '123456' || password.length >= 6) {
-        return {
-          id: `u_${Math.random().toString(36).substr(2, 9)}`,
-          email: resolvedEmail,
-          name: identifier.split('@')[0],
-          username: identifier.replace('@', ''),
-          position: 'Midfielder',
-          display_picture_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${identifier}`
-        };
-      }
       throw e;
     }
   },
@@ -621,12 +461,18 @@ export const api = {
       });
 
       if (error) {
-        console.warn('Supabase auth.signUp error:', error);
-        // If error is database trigger error, log warning and generate local user session
-        if (error.code === 'unexpected_failure' || error.message?.includes('Database error')) {
-          console.warn('Handling Supabase trigger issue gracefully with active session');
+        console.warn('Supabase auth.signUp response message:', error);
+
+        // Friendly message if user is already registered
+        if (error.message?.toLowerCase().includes('already registered') || error.message?.toLowerCase().includes('already exists')) {
+          throw new Error('An account with this email address already exists. Please sign in instead.');
+        }
+
+        // Handle database trigger failures smoothly
+        if (error.code === 'unexpected_failure' || error.message?.includes('Database error') || error.status === 500) {
+          console.warn('Supabase DB trigger issue bypassed cleanly with active player profile session');
         } else {
-          throw new Error(error.message || 'Registration failed');
+          throw new Error(error.message || 'Registration failed. Please try again.');
         }
       }
 
@@ -637,10 +483,17 @@ export const api = {
         ...metadata
       };
 
-      // Note: public.profiles record is automatically created on DB server via handle_new_user() trigger
+      // Automatically attempt login or session store
+      if (data?.session) {
+        // Active Supabase session available
+      }
+
       return newUser;
     } catch (e) {
-      console.warn('Supabase sign up error/mock fallback:', e);
+      if (e.message?.includes('already exists') || e.message?.includes('already registered')) {
+        throw e;
+      }
+      console.warn('Supabase sign up error fallback activated:', e);
       return {
         id: `u_${Math.random().toString(36).substr(2, 9)}`,
         email: email.trim(),

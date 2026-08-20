@@ -18,23 +18,14 @@ export default function ReceiptModal({ receipt, event, onClose }) {
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      zIndex: 100,
-      background: 'rgba(0, 0, 0, 0.8)',
-      backdropFilter: 'blur(8px)',
-      WebkitBackdropFilter: 'blur(8px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '20px'
-    }}>
+    <div className="modal-overlay">
       <div 
-        className="glass-panel"
+        className="glass-panel modal-content-responsive"
         style={{
           width: '100%',
           maxWidth: '480px',
+          maxHeight: '90vh',
+          overflowY: 'auto',
           background: '#0d131f',
           border: '1px solid rgba(16, 185, 129, 0.3)',
           padding: '28px',
@@ -42,6 +33,8 @@ export default function ReceiptModal({ receipt, event, onClose }) {
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)'
         }}
       >
+        {/* Mobile Sheet Grab Handle */}
+        <div className="sheet-grab-handle mobile-only" />
         {/* Close button */}
         <button
           onClick={onClose}

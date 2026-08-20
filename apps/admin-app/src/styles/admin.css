@@ -16,12 +16,18 @@
 
   --font-heading: 'Outfit', sans-serif;
   --font-body: 'Inter', sans-serif;
+  --touch-target-min: 44px;
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -30,6 +36,8 @@ body {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 
 h1, h2, h3, h4 {
@@ -41,6 +49,25 @@ button {
   cursor: pointer;
   border: none;
   outline: none;
+  touch-action: manipulation;
+}
+
+/* Responsive Utilities */
+.mobile-only {
+  display: block;
+}
+
+.desktop-only {
+  display: flex;
+}
+
+@media (max-width: 767px) {
+  .mobile-only {
+    display: block !important;
+  }
+  .desktop-only {
+    display: none !important;
+  }
 }
 
 .admin-card {
@@ -56,10 +83,12 @@ button {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #ffffff;
   font-weight: 600;
+  min-height: var(--touch-target-min);
   padding: 10px 20px;
   border-radius: 10px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   transition: all 0.2s ease;
   box-shadow: 0 4px 14px var(--primary-glow);
@@ -70,21 +99,31 @@ button {
   transform: translateY(-1px);
 }
 
+.admin-btn-primary:active {
+  transform: scale(0.97);
+}
+
 .admin-btn-secondary {
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-main);
   font-weight: 500;
+  min-height: var(--touch-target-min);
   padding: 9px 16px;
   border: 1px solid var(--admin-card-border);
   border-radius: 10px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   transition: all 0.2s ease;
 }
 
 .admin-btn-secondary:hover {
   background: rgba(255, 255, 255, 0.1);
+}
+
+.admin-btn-secondary:active {
+  transform: scale(0.97);
 }
 
 .admin-input {
@@ -94,7 +133,8 @@ button {
   border-radius: 8px;
   padding: 11px 14px;
   color: var(--text-main);
-  font-size: 0.9rem;
+  font-size: 16px; /* Prevents iOS Safari auto-zoom */
+  min-height: var(--touch-target-min);
   font-family: var(--font-body);
   transition: all 0.2s ease;
 }
@@ -103,6 +143,20 @@ button {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+/* Horizontal Scroll Bar for Tabs on Mobile */
+.admin-scroll-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+
+.admin-scroll-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 /* Tables */
@@ -132,3 +186,4 @@ button {
 .admin-table tr:hover td {
   background: rgba(255, 255, 255, 0.02);
 }
+

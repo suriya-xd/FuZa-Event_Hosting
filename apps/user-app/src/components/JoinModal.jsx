@@ -101,23 +101,14 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
   };
 
   return (
-    <div style={{
-      position: 'fixed',
-      inset: 0,
-      zIndex: 100,
-      background: 'rgba(0, 0, 0, 0.8)',
-      backdropFilter: 'blur(8px)',
-      WebkitBackdropFilter: 'blur(8px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '20px'
-    }}>
+    <div className="modal-overlay">
       <div 
-        className="glass-panel"
+        className="glass-panel modal-content-responsive"
         style={{
           width: '100%',
           maxWidth: '460px',
+          maxHeight: '90vh',
+          overflowY: 'auto',
           background: '#0d131f',
           border: '1px solid rgba(16, 185, 129, 0.35)',
           padding: '28px',
@@ -125,6 +116,8 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)'
         }}
       >
+        {/* Mobile Sheet Grab Handle */}
+        <div className="sheet-grab-handle mobile-only" />
         {/* Close Button */}
         {step !== 'success' && (
           <button
@@ -149,100 +142,40 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
           </button>
         )}
 
-        {/* STEP 1: AUTHENTICATION (if not logged in) */}
+        {/* STEP 1: AUTHENTICATION (Redirect to Login page if not authenticated) */}
         {step === 'auth' && (
-          <div>
-            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-              <div style={{
-                width: '48px',
-                height: '48px',
-                borderRadius: '12px',
-                background: 'rgba(16, 185, 129, 0.15)',
-                color: 'var(--pitch-neon)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 12px auto'
-              }}>
-                <ShieldCheck size={26} />
-              </div>
-              <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                Player Authentication
-              </h2>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '4px' }}>
-                Join the squad for <strong>{event.title}</strong>
-              </p>
+          <div style={{ textAlign: 'center', padding: '16px 0' }}>
+            <div style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '16px',
+              background: 'rgba(16, 185, 129, 0.15)',
+              color: 'var(--pitch-neon)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 16px auto'
+            }}>
+              <ShieldCheck size={30} />
             </div>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
+              Sign In to Book Match
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '24px', lineHeight: '1.5' }}>
+              Please sign in or create an account to register for <strong>{event.title}</strong> and join the squad.
+            </p>
 
-            {errorMsg && (
-              <div style={{ padding: '10px', borderRadius: '8px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#f87171', fontSize: '0.85rem', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <AlertCircle size={16} /> {errorMsg}
-              </div>
-            )}
-
-            <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  Full Name / Nickname *
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Leo Messi"
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  className="input-field"
-                  autoFocus
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  Email Address (for receipt & reminders)
-                </label>
-                <input
-                  type="email"
-                  placeholder="e.g. player@example.com"
-                  value={authEmail}
-                  onChange={(e) => setAuthEmail(e.target.value)}
-                  className="input-field"
-                />
-              </div>
-
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  Preferred Football Position
-                </label>
-                <select
-                  value={authPosition}
-                  onChange={(e) => setAuthPosition(e.target.value)}
-                  className="input-field"
-                  style={{ background: '#0a0e17' }}
-                >
-                  <option value="Goalkeeper">Goalkeeper (GK)</option>
-                  <option value="Defender">Defender (DEF)</option>
-                  <option value="Midfielder">Midfielder (MID)</option>
-                  <option value="Forward">Forward (FWD)</option>
-                </select>
-              </div>
-
-              <button type="submit" className="btn-primary" style={{ marginTop: '8px', width: '100%' }}>
-                Continue to Payment ({costFormatted})
-              </button>
-
-              <div style={{ textAlign: 'center', marginTop: '10px' }}>
-                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Already have a FuZa account? </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    if (window.openFuZaAuth) window.openFuZaAuth('login');
-                  }}
-                  style={{ background: 'none', border: 'none', color: 'var(--pitch-neon)', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
-                >
-                  Sign In Here
-                </button>
-              </div>
-            </form>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                if (window.openFuZaAuth) window.openFuZaAuth('login');
+              }}
+              className="btn-primary"
+              style={{ width: '100%', padding: '14px', fontSize: '1rem', justifyContent: 'center' }}
+            >
+              Sign In / Create Account
+            </button>
           </div>
         )}
 

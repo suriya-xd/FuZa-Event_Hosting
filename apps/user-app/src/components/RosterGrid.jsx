@@ -33,8 +33,8 @@ export default function RosterGrid({ participants = [], maxParticipants = 14 }) 
 
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-        gap: '12px'
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))',
+        gap: '10px'
       }}>
         {participants.map((player, idx) => (
           <div 
