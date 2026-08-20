@@ -41,7 +41,7 @@ export default function AnalyticsPage({ events = [] }) {
           <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--primary)', margin: '8px 0' }}>
             £{(totalRevenue / 100).toFixed(2)}
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Stripe webhook verified</div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Razorpay webhook verified</div>
         </div>
 
         <div className="admin-card" style={{ padding: '20px' }}>

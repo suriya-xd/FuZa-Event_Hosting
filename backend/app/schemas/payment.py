@@ -9,12 +9,26 @@ class PaymentStatus(str, Enum):
     FAILED = "failed"
     REFUNDED = "refunded"
 
-class CreateCheckoutSessionRequest(BaseModel):
+class CreateOrderRequest(BaseModel):
     event_id: str
 
-class CreateCheckoutSessionResponse(BaseModel):
-    checkout_url: str
-    session_id: str
+class CreateOrderResponse(BaseModel):
+    order_id: str
+    amount_cents: int
+    currency: str
+    key_id: str
+    registration_id: str
+
+class VerifyPaymentRequest(BaseModel):
+    registration_id: str
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+class VerifyPaymentResponse(BaseModel):
+    status: str
+    message: str
+    registration_id: str
 
 class PaymentReceiptResponse(BaseModel):
     payment_id: str

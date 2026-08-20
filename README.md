@@ -1,6 +1,6 @@
 # FuZa Football Event Management Platform ⚽
 
-A complete two-app system sharing a single Supabase backend (Authentication, PostgreSQL Database, Storage) and a Python FastAPI backend for payment processing via Stripe, attendance analytics, and RFC 5545 `.ics` calendar generation.
+A complete two-app system sharing a single Supabase backend (Authentication, PostgreSQL Database, Storage) and a Python FastAPI backend for payment processing via Razorpay, attendance analytics, and RFC 5545 `.ics` calendar generation.
 
 ---
 
@@ -8,9 +8,9 @@ A complete two-app system sharing a single Supabase backend (Authentication, Pos
 
 | Component | Technology | Hosting Target | Description |
 |---|---|---|---|
-| **User App** | React + Vite | Cloudflare Pages (`app.yourdomain.com`) | Public player web app: event browsing, transparent squad rosters, profile setup, Stripe payments, celebration animations, and match gallery. |
+| **User App** | React + Vite | Cloudflare Pages (`app.yourdomain.com`) | Public player web app: event browsing, transparent squad rosters, profile setup, Razorpay payments, celebration animations, and match gallery. |
 | **Admin App** | React + Vite | Cloudflare Pages (`admin.yourdomain.com`) | Organizer portal: 2FA TOTP login, fixture creation with live slug preview, photo upload & tagging, turnout and revenue analytics. |
-| **Backend API** | Python + FastAPI | Render Free Tier (`api.yourdomain.com`) | Stripe checkout session creation, webhook listener, business capacity checks, calendar `.ics` export. |
+| **Backend API** | Python + FastAPI | Render Free Tier (`api.yourdomain.com`) | Razorpay order creation & signature verification, webhook listener, business capacity checks, calendar `.ics` export. |
 | **Data Layer** | Supabase (PostgreSQL + Auth + Storage) | Supabase Cloud | Single source of truth, RLS security policies, MFA authentication, avatar & media buckets. |
 
 ---
@@ -22,12 +22,12 @@ FuZa App/
 ├── apps/
 │   ├── user-app/            # Player-facing React + Vite Web App (Port 5173)
 │   └── admin-app/           # Organizer React + Vite Web App (Port 5174)
-├── backend/                 # Python FastAPI API & Stripe Webhooks (Port 8000)
+├── backend/                 # Python FastAPI API & Razorpay Webhooks (Port 8000)
 │   ├── app/
 │   │   ├── api/v1/          # Events, Registrations, Payments, Media, Profiles, Analytics, Calendar
 │   │   ├── core/            # Config, Supabase Client initialization, CORS
 │   │   ├── schemas/         # Pydantic validation models
-│   │   └── services/        # Stripe, Supabase, Calendar services
+│   │   └── services/        # Razorpay, Supabase, Calendar services
 │   ├── tests/               # Pytest test suite
 │   ├── Dockerfile           # Production container for Render
 │   └── requirements.txt
@@ -47,7 +47,7 @@ FuZa App/
 - **Node.js**: v18+ (v20 LTS recommended)
 - **Python**: 3.11+
 - **Supabase Account**: (Free tier)
-- **Stripe Account**: (Test mode keys)
+- **Razorpay Account**: (Test mode keys)
 
 ---
 
@@ -66,8 +66,9 @@ FuZa App/
    SUPABASE_URL=https://your-project.supabase.co
    SUPABASE_ANON_KEY=your-anon-public-key
    SUPABASE_SERVICE_ROLE_KEY=your-service-role-secret-key
-   STRIPE_SECRET_KEY=sk_test_...
-   STRIPE_WEBHOOK_SECRET=whsec_...
+   RAZORPAY_KEY_ID=rzp_test_...
+   RAZORPAY_KEY_SECRET=your-secret...
+   RAZORPAY_WEBHOOK_SECRET=your-webhook-secret...
    ```
 
 3. Run automated backend tests:
@@ -115,7 +116,7 @@ FuZa App/
 ## 🔒 Security & RLS Model
 - **2FA TOTP on Admin Sessions**: Organizers must supply a verified TOTP security code to access admin management.
 - **Strict Row-Level Security (RLS)**: Public read for match fixtures and player rosters (display picture, name, handle, football position); private RLS security for emergency contact details.
-- **Server-Side Stripe Webhooks**: Registration confirmation is captured atomically upon `checkout.session.completed` webhooks to prevent incomplete registrations.
+- **Server-Side Razorpay Webhooks**: Registration confirmation is verified client-side via HMAC SHA256 signatures and captured asynchronously upon `order.paid` webhooks to prevent incomplete registrations.
 
 ---
 

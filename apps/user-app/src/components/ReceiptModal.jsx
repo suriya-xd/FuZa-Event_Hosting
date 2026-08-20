@@ -107,7 +107,7 @@ export default function ReceiptModal({ receipt, event, onClose }) {
           }}>
             <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Total Paid</span>
             <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-              £{((receipt.amount_cents || event.cost_cents || 0) / 100).toFixed(2)}
+              {(receipt.currency || event.currency) === 'INR' ? '₹' : '£'}{((receipt.amount_cents || event.cost_cents || 0) / 100).toFixed(2)}
             </span>
           </div>
 
@@ -135,7 +135,7 @@ export default function ReceiptModal({ receipt, event, onClose }) {
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: 'var(--text-muted)' }}>Payment Method:</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-primary)' }}>
-                <CreditCard size={14} style={{ color: 'var(--pitch-neon)' }} /> Card / Stripe
+                <CreditCard size={14} style={{ color: 'var(--pitch-neon)' }} /> Razorpay UPI / Card
               </span>
             </div>
           </div>

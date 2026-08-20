@@ -15,11 +15,10 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str = "placeholder-anon-key"
     SUPABASE_SERVICE_ROLE_KEY: str = "placeholder-service-role-key"
 
-    # Stripe configuration
-    STRIPE_SECRET_KEY: str = "sk_test_placeholder"
-    STRIPE_WEBHOOK_SECRET: str = "whsec_placeholder"
-    STRIPE_SUCCESS_URL: str = "http://localhost:5173/event/{event_id}?success=true&session_id={CHECKOUT_SESSION_ID}"
-    STRIPE_CANCEL_URL: str = "http://localhost:5173/event/{event_id}?canceled=true"
+    # Razorpay configuration
+    RAZORPAY_KEY_ID: str = "rzp_test_placeholder"
+    RAZORPAY_KEY_SECRET: str = "rzp_secret_placeholder"
+    RAZORPAY_WEBHOOK_SECRET: str = "rzp_webhook_secret_placeholder"
 
     # CORS configuration
     CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"

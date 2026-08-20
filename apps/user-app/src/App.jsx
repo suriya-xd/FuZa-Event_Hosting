@@ -7,6 +7,7 @@ import MediaPage from './pages/MediaPage';
 import ProfilePage from './pages/ProfilePage';
 import JoinModal from './components/JoinModal';
 import ReceiptModal from './components/ReceiptModal';
+import PolicyPages from './components/PolicyPages';
 import { INITIAL_EVENTS, INITIAL_MEDIA, INITIAL_USER, api } from './lib/api';
 
 export default function App() {
@@ -32,6 +33,14 @@ export default function App() {
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
   const [receiptData, setReceiptData] = useState(null);
+
+  const [showPolicyModal, setShowPolicyModal] = useState(false);
+  const [policyTab, setPolicyTab] = useState('terms');
+
+  const handleOpenPolicy = (tab) => {
+    setPolicyTab(tab);
+    setShowPolicyModal(true);
+  };
 
   // Fetch initial data from backend API with fallback
   useEffect(() => {
@@ -122,7 +131,7 @@ export default function App() {
   const handleViewReceipt = (event) => {
     setReceiptData({
       paid_at: new Date().toISOString(),
-      transaction_id: `tx_stripe_${event.id.slice(0, 8)}_${Math.random().toString(36).substr(2, 6)}`,
+      transaction_id: `tx_rzp_${event.id.slice(0, 8)}_${Math.random().toString(36).substr(2, 6)}`,
       amount_cents: event.cost_cents,
       currency: event.currency || 'GBP'
     });
@@ -205,20 +214,62 @@ export default function App() {
 
       {/* Footer */}
       <footer style={{
-        padding: '24px 20px',
+        padding: '32px 20px 24px 20px',
         borderTop: '1px solid var(--border-glass)',
-        textAlign: 'center',
         color: 'var(--text-muted)',
         fontSize: '0.85rem',
-        background: 'rgba(10, 14, 23, 0.9)'
+        background: 'rgba(10, 14, 23, 0.95)'
       }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <div>⚽ <strong>FuZa Community Football</strong> • All matches organized with passion</div>
-          <div style={{ display: 'flex', gap: '16px' }}>
-            <span style={{ cursor: 'pointer' }} onClick={() => setActivePage('browse')}>Fixtures</span>
-            <span style={{ cursor: 'pointer' }} onClick={() => setActivePage('media')}>Gallery</span>
-            <span style={{ cursor: 'pointer' }} onClick={() => setActivePage('my-events')}>My Squad</span>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+            <div>
+              <div style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '1rem', marginBottom: '4px' }}>
+                ⚽ FuZa Community Football
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Recreational match management & instant squad booking
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '20px', fontSize: '0.85rem' }}>
+              <span style={{ cursor: 'pointer', color: 'var(--text-secondary)' }} onClick={() => setActivePage('browse')}>Fixtures</span>
+              <span style={{ cursor: 'pointer', color: 'var(--text-secondary)' }} onClick={() => setActivePage('media')}>Gallery</span>
+              <span style={{ cursor: 'pointer', color: 'var(--text-secondary)' }} onClick={() => setActivePage('my-events')}>My Squad</span>
+            </div>
           </div>
+
+          {/* Razorpay Merchant Compliance Footer Bar */}
+          <div style={{
+            paddingTop: '16px',
+            borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+            display: 'flex',
+            justify: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '12px',
+            fontSize: '0.78rem'
+          }}>
+            <div style={{ color: 'var(--text-muted)' }}>
+              © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
+            </div>
+
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('terms')}>
+                Terms & Conditions
+              </span>
+              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('privacy')}>
+                Privacy Policy
+              </span>
+              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('refund')}>
+                Refund & Cancellation
+              </span>
+              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('contact')}>
+                Contact Us
+              </span>
+            </div>
+          </div>
+
         </div>
       </footer>
 
@@ -238,6 +289,13 @@ export default function App() {
           receipt={receiptData}
           event={selectedEvent}
           onClose={() => setShowReceiptModal(false)}
+        />
+      )}
+
+      {showPolicyModal && (
+        <PolicyPages
+          initialTab={policyTab}
+          onClose={() => setShowPolicyModal(false)}
         />
       )}
     </div>

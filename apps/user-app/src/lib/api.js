@@ -9,7 +9,7 @@ export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || '/api/v1'
 
 // Initial Mock Player Session for fallback
 export const INITIAL_USER = {
-  id: 'usr_f7829a1b-3c4d-5e6f-7a8b-9c0d1e2f3a4b',
+  id: 'f7829a1b-3c4d-4e6f-8a8b-9c0d1e2f3a4b',
   email: 'alex.striker@fuza.com',
   name: 'Alex Morgan',
   username: 'alex_striker9',
@@ -29,8 +29,8 @@ export const INITIAL_EVENTS = [
     venue_name: 'St. George Pitch - Wembley Park',
     venue_address: 'Bridge Way, London HA9 0TH',
     venue_maps_url: 'https://maps.google.com/?q=Wembley+Park+London',
-    cost_cents: 1000,
-    currency: 'GBP',
+    cost_cents: 5000,
+    currency: 'INR',
     max_participants: 14,
     share_slug: 'friday-night-7v7-wembley',
     participant_count: 11,
@@ -91,8 +91,8 @@ export const INITIAL_EVENTS = [
     venue_name: 'Battersea Park Sports Arena',
     venue_address: 'Battersea Park, London SW11 4NJ',
     venue_maps_url: 'https://maps.google.com/?q=Battersea+Park+London',
-    cost_cents: 850,
-    currency: 'GBP',
+    cost_cents: 3500,
+    currency: 'INR',
     max_participants: 16,
     share_slug: 'sunday-morning-8v8-battersea',
     participant_count: 8,
@@ -107,8 +107,8 @@ export const INITIAL_EVENTS = [
     venue_name: 'Shoreditch Powerleague',
     venue_address: 'Braithwaite St, London E1 6GJ',
     venue_maps_url: 'https://maps.google.com/?q=Shoreditch+Powerleague',
-    cost_cents: 1200,
-    currency: 'GBP',
+    cost_cents: 6000,
+    currency: 'INR',
     max_participants: 10,
     share_slug: 'midweek-champions-5v5-shoreditch',
     participant_count: 10,
@@ -123,8 +123,8 @@ export const INITIAL_EVENTS = [
     venue_name: 'St. George Pitch - Wembley Park',
     venue_address: 'Bridge Way, London HA9 0TH',
     venue_maps_url: 'https://maps.google.com/?q=Wembley+Park+London',
-    cost_cents: 1000,
-    currency: 'GBP',
+    cost_cents: 5000,
+    currency: 'INR',
     max_participants: 14,
     share_slug: 'past-london-derby-7v7',
     participant_count: 14,
@@ -256,10 +256,10 @@ export const api = {
     }
   },
 
-  // Payments & Stripe API
-  async createCheckoutSession(eventId, userId, userEmail) {
+  // Payments & Razorpay API
+  async createOrder(eventId, userId, userEmail) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/payments/create-checkout-session`, {
+      const res = await fetch(`${BACKEND_API_URL}/payments/create-order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -268,10 +268,28 @@ export const api = {
         },
         body: JSON.stringify({ event_id: eventId })
       });
-      if (!res.ok) throw new Error('Failed to create Stripe checkout session');
+      if (!res.ok) throw new Error('Failed to create Razorpay order');
       return await res.json();
     } catch (e) {
-      console.warn('Backend error on createCheckoutSession:', e);
+      console.warn('Backend error on createOrder:', e);
+      return null;
+    }
+  },
+
+  async verifyPayment(paymentPayload, userId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/payments/verify`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId
+        },
+        body: JSON.stringify(paymentPayload)
+      });
+      if (!res.ok) throw new Error('Failed to verify Razorpay payment');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend error on verifyPayment:', e);
       return null;
     }
   },

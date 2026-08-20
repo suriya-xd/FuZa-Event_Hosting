@@ -9,7 +9,7 @@
 | Backend | Python + FastAPI |
 | Backend Hosting | Render (free tier) |
 | Auth, Database, Storage | Supabase |
-| Payments | Stripe |
+| Payments | Razorpay |
 | Domain / DNS | Not yet purchased — recommend Cloudflare Registrar |
 
 Expected scale: **< 50 users**. Infra choices below are optimized for near-zero cost at this scale, with a clear upgrade path as usage grows.
@@ -35,7 +35,7 @@ Expected scale: **< 50 users**. Infra choices below are optimized for near-zero 
 
 ### Why this fits despite the free-tier sleep behavior
 Render's free tier spins down after ~15 minutes of inactivity and takes 30–60s to wake on the next request. At <50 users, this is an acceptable tradeoff because:
-- **Stripe automatically retries webhooks** with backoff if the endpoint doesn't respond immediately — a cold start delays confirmation, it doesn't lose it.
+- **Razorpay automatically retries webhooks** with backoff if the endpoint doesn't respond immediately — a cold start delays confirmation, it doesn't lose it.
 - Low traffic means the service will rarely be "hot" anyway.
 - Frontend should poll registration status briefly after payment (or use Supabase Realtime) rather than relying solely on an instant webhook response, so a delayed webhook doesn't create a broken-feeling UI.
 
@@ -65,11 +65,11 @@ Render's free tier spins down after ~15 minutes of inactivity and takes 30–60s
 
 ---
 
-## 5. Payments — Stripe
+## 5. Payments — Razorpay
 
-- Stripe handles payment processing for event registration fees.
-- **Webhook-based confirmation**: registration is finalized only after a Stripe webhook confirms successful payment server-side — not on client-side redirect alone. This avoids marking a user "registered" if payment silently fails post-redirect.
-- Separate **Stripe test mode** keys for dev/staging; live keys only in production.
+- Razorpay handles payment processing for event registration fees.
+- **Dual-verified confirmation**: registration signature is verified client-side via HMAC SHA256 instantly, and backed up by server-side webhooks (`order.paid`).
+- Separate **Razorpay test mode** keys for dev/staging; live keys only in production.
 
 ---
 
@@ -78,7 +78,7 @@ Render's free tier spins down after ~15 minutes of inactivity and takes 30–60s
 - No domain purchased yet.
 - **Recommendation**: Cloudflare Registrar (at-cost pricing, no markup) since the frontend is already hosted on Cloudflare Pages — keeps DNS and hosting in one place.
 - A domain is needed for:
-  - Stable, trustworthy Stripe redirect/webhook URLs.
+  - Stable, trustworthy Razorpay webhook URLs.
   - Clean subdomains for Admin App vs. User App.
   - Custom backend API subdomain (e.g. `api.yourdomain.com`).
 
@@ -109,7 +109,7 @@ Render's free tier spins down after ~15 minutes of inactivity and takes 30–60s
 | Frontend hosting (Cloudflare Pages) | $0 |
 | Backend hosting (Render free tier) | $0 |
 | Supabase (free tier likely sufficient at this scale) | $0 |
-| Stripe | No monthly fee — per-transaction fee only |
+| Razorpay | No monthly fee — per-transaction fee only |
 | Domain | ~$10–15/year (one-time annual, not monthly) |
 | **Total recurring** | **~$0/month** (+ small annual domain cost) |
 

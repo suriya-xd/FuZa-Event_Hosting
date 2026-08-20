@@ -17,7 +17,7 @@ def register_for_event(
     - Verifies event is not full.
     - Prevents double registration for the same user.
     - For free events (cost = 0), immediately marks status as 'confirmed'.
-    - For paid events, marks as 'pending' awaiting Stripe payment.
+    - For paid events, marks as 'pending' awaiting Razorpay payment.
     """
     supabase = get_supabase_admin()
     try:
