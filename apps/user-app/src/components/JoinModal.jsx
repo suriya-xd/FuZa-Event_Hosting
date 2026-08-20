@@ -14,25 +14,6 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
   const symbol = '₹';
   const costFormatted = event.cost_cents === 0 ? 'FREE' : `${symbol}${(event.cost_cents / 100).toFixed(2)}`;
 
-  const handleAuthSubmit = (e) => {
-    e.preventDefault();
-    if (!authName.trim()) {
-      setErrorMsg('Please enter your player name');
-      return;
-    }
-    const newUser = {
-      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'f7829a1b-3c4d-4e6f-8a8b-9c0d1e2f3a4b',
-      name: authName.trim(),
-      email: authEmail.trim() || 'player@fuza.com',
-      username: authName.toLowerCase().replace(/\s+/g, '_') + Math.floor(Math.random() * 90 + 10),
-      position: authPosition,
-      display_picture_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${authName}`
-    };
-    onAuthenticate(newUser);
-    setStep('payment');
-    setErrorMsg('');
-  };
-
   const handlePayAndJoin = async () => {
     setIsProcessing(true);
     setErrorMsg('');
@@ -60,7 +41,7 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
             name: user?.name || '',
             email: user?.email || 'player@fuza.com'
           },
-          theme: { color: "#10b981" },
+          theme: { color: "#2F7842" },
           handler: async function (response) {
             try {
               await api.verifyPayment({
@@ -109,11 +90,11 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
           maxWidth: '460px',
           maxHeight: '90vh',
           overflowY: 'auto',
-          background: '#0d131f',
-          border: '1px solid rgba(16, 185, 129, 0.35)',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-gold)',
           padding: '28px',
           position: 'relative',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)'
+          boxShadow: '0 20px 45px -10px rgba(0, 0, 0, 0.45)'
         }}
       >
         {/* Mobile Sheet Grab Handle */}
@@ -126,7 +107,7 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
               position: 'absolute',
               top: '18px',
               right: '18px',
-              background: 'rgba(255, 255, 255, 0.05)',
+              background: 'rgba(255, 255, 255, 0.1)',
               border: 'none',
               borderRadius: '50%',
               width: '32px',
@@ -134,7 +115,7 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--text-secondary)',
+              color: '#ffffff',
               cursor: 'pointer'
             }}
           >
@@ -149,8 +130,8 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
               width: '56px',
               height: '56px',
               borderRadius: '16px',
-              background: 'rgba(16, 185, 129, 0.15)',
-              color: 'var(--pitch-neon)',
+              background: 'rgba(236, 199, 46, 0.15)',
+              color: 'var(--accent-gold)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -187,8 +168,8 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
                 width: '48px',
                 height: '48px',
                 borderRadius: '12px',
-                background: 'rgba(16, 185, 129, 0.15)',
-                color: 'var(--pitch-neon)',
+                background: 'rgba(236, 199, 46, 0.15)',
+                color: 'var(--accent-gold)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -206,7 +187,7 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
 
             {/* Fee summary box */}
             <div style={{
-              background: 'rgba(255, 255, 255, 0.03)',
+              background: 'var(--bg-subtle)',
               border: '1px solid var(--border-glass)',
               borderRadius: '12px',
               padding: '16px',
@@ -214,15 +195,15 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.88rem' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Player:</span>
-                <strong style={{ color: 'var(--text-primary)' }}>{user?.name} (@{user?.username})</strong>
+                <strong style={{ color: '#ffffff' }}>{user?.name} (@{user?.username})</strong>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.88rem' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Position:</span>
-                <span style={{ color: 'var(--pitch-neon)', fontWeight: 600 }}>{user?.position}</span>
+                <span style={{ color: 'var(--accent-gold)', fontWeight: 600 }}>{user?.position}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px dashed var(--border-glass)', fontSize: '1rem', fontWeight: 700 }}>
-                <span style={{ color: 'var(--text-primary)' }}>Registration Total:</span>
-                <span style={{ color: 'var(--pitch-neon)' }}>{costFormatted}</span>
+                <span style={{ color: '#ffffff' }}>Registration Total:</span>
+                <span style={{ color: 'var(--accent-gold)' }}>{costFormatted}</span>
               </div>
             </div>
 
@@ -233,8 +214,8 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
                   <Lock size={12} /> SECURED BY RAZORPAY
                 </label>
                 <div style={{
-                  background: 'rgba(15, 23, 42, 0.9)',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-gold)',
                   borderRadius: '10px',
                   padding: '12px 14px',
                   display: 'flex',
@@ -242,12 +223,12 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
                   justifyContent: 'space-between'
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <CreditCard size={18} style={{ color: 'var(--pitch-neon)' }} />
+                    <CreditCard size={18} style={{ color: 'var(--accent-gold)' }} />
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-primary)', fontWeight: 500 }}>
                       UPI • Cards • NetBanking • Wallets
                     </span>
                   </div>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--pitch-neon)', background: 'rgba(16,185,129,0.12)', padding: '3px 8px', borderRadius: '4px', fontWeight: 600 }}>Instant Checkout</span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--accent-gold)', background: 'rgba(236, 199, 46, 0.15)', padding: '3px 8px', borderRadius: '4px', fontWeight: 600 }}>Instant Checkout</span>
                 </div>
               </div>
             )}
@@ -274,19 +255,19 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
               width: '72px',
               height: '72px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: '#ffffff',
+              background: 'linear-gradient(135deg, #ECC72E 0%, #d8b224 100%)',
+              color: '#0d2615',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               margin: '0 auto 18px auto',
-              boxShadow: '0 0 30px var(--pitch-green-glow)'
+              boxShadow: '0 0 30px var(--accent-gold-glow)'
             }}
             className="glow-animation"
             >
               <CheckCircle2 size={42} />
             </div>
-            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ffffff', marginBottom: '8px' }}>
+            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
               Registration Confirmed!
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>

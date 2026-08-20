@@ -38,7 +38,7 @@ export default function AnalyticsPage({ events = [] }) {
       }}>
         <div className="admin-card" style={{ padding: '20px' }}>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Total Collected Revenue</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--primary)', margin: '8px 0' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--accent-gold)', margin: '8px 0' }}>
             ₹{(totalRevenue / 100).toFixed(2)}
           </div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Razorpay webhook verified</div>
@@ -46,7 +46,7 @@ export default function AnalyticsPage({ events = [] }) {
 
         <div className="admin-card" style={{ padding: '20px' }}>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Average Squad Occupancy</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#38bdf8', margin: '8px 0' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#60a5fa', margin: '8px 0' }}>
             {avgOccupancy}%
           </div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Across all active fixtures</div>
@@ -54,7 +54,7 @@ export default function AnalyticsPage({ events = [] }) {
 
         <div className="admin-card" style={{ padding: '20px' }}>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Total Match Registrations</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#f59e0b', margin: '8px 0' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--accent-gold)', margin: '8px 0' }}>
             {totalRegistered}
           </div>
           <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Confirmed players</div>
@@ -63,8 +63,8 @@ export default function AnalyticsPage({ events = [] }) {
 
       {/* 1. Fixture Turnout Table */}
       <div className="admin-card" style={{ padding: '24px', marginBottom: '32px', overflowX: 'auto' }}>
-        <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#ffffff', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
+        <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <TrendingUp size={18} style={{ color: 'var(--accent-gold)' }} />
           Event Participation & Turnout Breakdown
         </h2>
 
@@ -94,19 +94,19 @@ export default function AnalyticsPage({ events = [] }) {
                   <td>₹{((ev.cost_cents || 0) / 100).toFixed(2)}</td>
                   <td>{cap}</td>
                   <td>
-                    <span style={{ color: regCount >= cap ? '#ef4444' : 'var(--primary)', fontWeight: 700 }}>
+                    <span style={{ color: regCount >= cap ? '#f87171' : 'var(--accent-gold)', fontWeight: 700 }}>
                       {regCount} / {cap}
                     </span>
                   </td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '80px', height: '6px', background: 'rgba(255, 255, 255, 0.1)', borderRadius: '3px', overflow: 'hidden' }}>
-                        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--primary)' }} />
+                      <div style={{ width: '80px', height: '6px', background: 'rgba(255, 255, 255, 0.15)', borderRadius: '3px', overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent-gold)' }} />
                       </div>
                       <span>{pct}%</span>
                     </div>
                   </td>
-                  <td style={{ fontWeight: 700, color: 'var(--primary)' }}>₹{rev.toFixed(2)}</td>
+                  <td style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>₹{rev.toFixed(2)}</td>
                 </tr>
               );
             })}
@@ -116,8 +116,8 @@ export default function AnalyticsPage({ events = [] }) {
 
       {/* 2. Regular Participants Frequency */}
       <div className="admin-card" style={{ padding: '24px', overflowX: 'auto' }}>
-        <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#ffffff', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Users size={18} style={{ color: 'var(--primary)' }} />
+        <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Users size={18} style={{ color: 'var(--accent-gold)' }} />
           Regular Community Participants (Frequency & Loyalty)
         </h2>
 
@@ -138,13 +138,13 @@ export default function AnalyticsPage({ events = [] }) {
                 <td style={{ fontWeight: 600 }}>{p.name}</td>
                 <td style={{ color: 'var(--text-muted)' }}>@{p.username}</td>
                 <td>
-                  <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(255, 255, 255, 0.05)', fontSize: '0.78rem' }}>
+                  <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.78rem', border: '1px solid rgba(236, 199, 46, 0.35)' }}>
                     {p.position}
                   </span>
                 </td>
                 <td style={{ fontWeight: 700 }}>{p.matches} matches</td>
-                <td style={{ color: 'var(--primary)', fontWeight: 600 }}>{p.attendanceRate}</td>
-                <td style={{ fontWeight: 700, color: '#ffffff' }}>{p.totalPaid}</td>
+                <td style={{ color: '#4ade80', fontWeight: 600 }}>{p.attendanceRate}</td>
+                <td style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>{p.totalPaid}</td>
               </tr>
             ))}
           </tbody>

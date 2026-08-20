@@ -49,14 +49,15 @@ export default function LoginPage({ onLoginSuccess }) {
       alignItems: 'center',
       justifyContent: 'center',
       padding: '20px',
-      background: 'radial-gradient(circle at 50% 30%, rgba(16, 185, 129, 0.12), transparent 60%)'
+      background: 'radial-gradient(circle at 50% 30%, rgba(47, 120, 66, 0.35), transparent 60%)'
     }}>
       <div 
         className="admin-card"
         style={{
           width: '100%',
           maxWidth: '420px',
-          padding: '36px 32px'
+          padding: '36px 32px',
+          border: '1px solid var(--admin-card-border)'
         }}
       >
         {/* Logo & Header */}
@@ -65,13 +66,14 @@ export default function LoginPage({ onLoginSuccess }) {
             width: '52px',
             height: '52px',
             borderRadius: '14px',
-            background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+            background: 'linear-gradient(135deg, #2F7842 0%, #1e4d29 100%)',
+            border: '1px solid rgba(236, 199, 46, 0.35)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '1.5rem',
             margin: '0 auto 14px auto',
-            boxShadow: '0 0 20px rgba(16, 185, 129, 0.4)'
+            boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)'
           }}>
             🛡️
           </div>
@@ -139,12 +141,12 @@ export default function LoginPage({ onLoginSuccess }) {
         {step === 'mfa' && (
           <form onSubmit={handleTotpSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div style={{
-              background: 'rgba(16, 185, 129, 0.1)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
+              background: 'rgba(236, 199, 46, 0.12)',
+              border: '1px solid rgba(236, 199, 46, 0.3)',
               borderRadius: '10px',
               padding: '12px 14px',
               fontSize: '0.82rem',
-              color: 'var(--primary)',
+              color: 'var(--accent-gold)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px'

@@ -31,8 +31,9 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
           marginBottom: '36px',
           position: 'relative',
           overflow: 'hidden',
-          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(15, 23, 42, 0.8) 100%)',
-          border: '1px solid rgba(16, 185, 129, 0.25)'
+          background: 'linear-gradient(135deg, rgba(47, 120, 66, 0.45) 0%, rgba(26, 69, 38, 0.95) 50%, rgba(236, 199, 46, 0.15) 100%)',
+          border: '1px solid var(--border-gold)',
+          boxShadow: '0 8px 30px -4px rgba(0, 0, 0, 0.35)'
         }}
       >
         <div style={{
@@ -42,22 +43,22 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
           width: '200px',
           height: '200px',
           borderRadius: '50%',
-          background: 'rgba(16, 185, 129, 0.15)',
+          background: 'rgba(236, 199, 46, 0.18)',
           filter: 'blur(50px)'
         }} />
 
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '30px', background: 'rgba(16, 185, 129, 0.15)', border: '1px solid rgba(16, 185, 129, 0.3)', color: 'var(--pitch-neon)', fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px' }}>
-          <Sparkles size={14} /> Weekly London Community Fixtures
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '30px', background: 'rgba(236, 199, 46, 0.15)', border: '1px solid rgba(236, 199, 46, 0.35)', color: 'var(--accent-gold)', fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px' }}>
+          <Sparkles size={14} style={{ color: 'var(--accent-gold)' }} /> Weekly London Community Fixtures
         </div>
 
         <h1 style={{
           fontSize: 'clamp(1.8rem, 4vw, 2.6rem)',
           fontWeight: 800,
-          color: '#ffffff',
+          color: 'var(--text-primary)',
           marginBottom: '12px',
           lineHeight: '1.2'
         }}>
-          Find Your Next Match. <span style={{ color: 'var(--pitch-neon)' }}>Step On The Pitch.</span>
+          Find Your Next Match. <span style={{ color: 'var(--accent-gold)' }}>Step On The Pitch.</span>
         </h1>
 
         <p style={{
@@ -100,12 +101,15 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
             style={{
               padding: '10px 18px',
               borderRadius: '20px',
-              background: filterMode === 'upcoming' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-              color: filterMode === 'upcoming' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
-              border: filterMode === 'upcoming' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-glass)',
+              background: filterMode === 'upcoming' ? 'var(--accent-gold)' : 'var(--bg-card)',
+              color: filterMode === 'upcoming' ? '#0d2615' : 'var(--text-secondary)',
+              border: filterMode === 'upcoming' ? '1px solid var(--accent-gold)' : '1px solid var(--border-glass)',
               fontSize: '0.85rem',
-              fontWeight: 600,
-              whiteSpace: 'nowrap'
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              boxShadow: filterMode === 'upcoming' ? '0 4px 12px var(--accent-gold-glow)' : '0 2px 6px rgba(0, 0, 0, 0.15)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
             }}
           >
             Upcoming Fixtures
@@ -117,12 +121,15 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
             style={{
               padding: '10px 18px',
               borderRadius: '20px',
-              background: filterMode === 'available' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-              color: filterMode === 'available' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
-              border: filterMode === 'available' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-glass)',
+              background: filterMode === 'available' ? 'var(--accent-gold)' : 'var(--bg-card)',
+              color: filterMode === 'available' ? '#0d2615' : 'var(--text-secondary)',
+              border: filterMode === 'available' ? '1px solid var(--accent-gold)' : '1px solid var(--border-glass)',
               fontSize: '0.85rem',
-              fontWeight: 600,
-              whiteSpace: 'nowrap'
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              boxShadow: filterMode === 'available' ? '0 4px 12px var(--accent-gold-glow)' : '0 2px 6px rgba(0, 0, 0, 0.15)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
             }}
           >
             Open Spots Only
@@ -134,12 +141,15 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
             style={{
               padding: '10px 18px',
               borderRadius: '20px',
-              background: filterMode === 'all' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-              color: filterMode === 'all' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
-              border: filterMode === 'all' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-glass)',
+              background: filterMode === 'all' ? 'var(--accent-gold)' : 'var(--bg-card)',
+              color: filterMode === 'all' ? '#0d2615' : 'var(--text-secondary)',
+              border: filterMode === 'all' ? '1px solid var(--accent-gold)' : '1px solid var(--border-glass)',
               fontSize: '0.85rem',
-              fontWeight: 600,
-              whiteSpace: 'nowrap'
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+              boxShadow: filterMode === 'all' ? '0 4px 12px var(--accent-gold-glow)' : '0 2px 6px rgba(0, 0, 0, 0.15)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
             }}
           >
             All Matches
@@ -164,7 +174,7 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
           ))}
         </div>
       ) : (
-        <div className="glass-panel" style={{ padding: '60px 20px', textAlign: 'center' }}>
+        <div className="glass-panel" style={{ padding: '60px 20px', textAlign: 'center', background: 'var(--bg-card)' }}>
           <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>🔍</div>
           <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>No fixtures found</h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>

@@ -124,9 +124,9 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
           style={{
             padding: '12px 22px',
             borderRadius: '10px 10px 0 0',
-            background: activeTab === 'upload' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-            color: activeTab === 'upload' ? 'var(--primary)' : 'var(--text-muted)',
-            borderBottom: activeTab === 'upload' ? '3px solid var(--primary)' : '3px solid transparent',
+            background: activeTab === 'upload' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+            color: activeTab === 'upload' ? 'var(--accent-gold)' : 'var(--text-muted)',
+            borderBottom: activeTab === 'upload' ? '3px solid var(--accent-gold)' : '3px solid transparent',
             fontWeight: 700,
             fontSize: '0.92rem',
             display: 'flex',
@@ -140,8 +140,8 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
           Image Bulk Upload
           {stagedImages.length > 0 && (
             <span style={{
-              background: 'var(--primary)',
-              color: '#000000',
+              background: 'var(--accent-gold)',
+              color: '#0d2615',
               fontSize: '0.75rem',
               fontWeight: 800,
               padding: '2px 8px',
@@ -158,9 +158,9 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
           style={{
             padding: '12px 22px',
             borderRadius: '10px 10px 0 0',
-            background: activeTab === 'view' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-            color: activeTab === 'view' ? 'var(--primary)' : 'var(--text-muted)',
-            borderBottom: activeTab === 'view' ? '3px solid var(--primary)' : '3px solid transparent',
+            background: activeTab === 'view' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+            color: activeTab === 'view' ? 'var(--accent-gold)' : 'var(--text-muted)',
+            borderBottom: activeTab === 'view' ? '3px solid var(--accent-gold)' : '3px solid transparent',
             fontWeight: 700,
             fontSize: '0.92rem',
             display: 'flex',
@@ -173,8 +173,8 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
           <Image size={18} />
           View Uploaded Images
           <span style={{
-            background: 'rgba(255, 255, 255, 0.1)',
-            color: 'var(--text-main)',
+            background: 'rgba(255, 255, 255, 0.15)',
+            color: '#ffffff',
             fontSize: '0.75rem',
             fontWeight: 700,
             padding: '2px 8px',
@@ -194,16 +194,16 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
             <div style={{
               padding: '16px 20px',
               borderRadius: '12px',
-              background: 'rgba(16, 185, 129, 0.15)',
-              border: '1px solid rgba(16, 185, 129, 0.4)',
-              color: '#ffffff',
+              background: 'rgba(236, 199, 46, 0.15)',
+              border: '1px solid rgba(236, 199, 46, 0.35)',
+              color: 'var(--text-main)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '12px'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle2 size={20} style={{ color: 'var(--primary)' }} />
+                <CheckCircle2 size={20} style={{ color: 'var(--accent-gold)' }} />
                 <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>
                   Successfully published {uploadSuccessCount} photo{uploadSuccessCount > 1 ? 's' : ''} to the community gallery!
                 </span>
@@ -220,8 +220,8 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
 
           {/* Bulk Dropzone & URL Input Container */}
           <div className="admin-card" style={{ padding: '24px' }}>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#ffffff', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <FolderPlus size={18} style={{ color: 'var(--primary)' }} />
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <FolderPlus size={18} style={{ color: 'var(--accent-gold)' }} />
               Add Images to Bulk Staging List
             </h2>
 
@@ -230,11 +230,11 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
               <div
                 onClick={() => fileInputRef.current?.click()}
                 style={{
-                  border: '2px dashed rgba(16, 185, 129, 0.4)',
+                  border: '2px dashed rgba(236, 199, 46, 0.35)',
                   borderRadius: '12px',
                   padding: '36px 20px',
                   textAlign: 'center',
-                  background: 'rgba(16, 185, 129, 0.03)',
+                  background: 'rgba(18, 51, 28, 0.5)',
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   display: 'flex',
@@ -243,8 +243,8 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                   justifyContent: 'center',
                   gap: '12px'
                 }}
-                onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--primary)'}
-                onMouseOut={(e) => e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.4)'}
+                onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--accent-gold)'}
+                onMouseOut={(e) => e.currentTarget.style.borderColor = 'rgba(236, 199, 46, 0.35)'}
               >
                 <input
                   type="file"
@@ -258,16 +258,16 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                   width: '52px',
                   height: '52px',
                   borderRadius: '50%',
-                  background: 'rgba(16, 185, 129, 0.15)',
+                  background: 'rgba(236, 199, 46, 0.15)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: 'var(--primary)'
+                  color: 'var(--accent-gold)'
                 }}>
                   <Upload size={24} />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '1rem', color: '#ffffff' }}>
+                  <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-main)' }}>
                     Click or Drag & Drop multiple images here to bulk upload
                   </div>
                   <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '4px' }}>
@@ -306,7 +306,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                   style={{ fontSize: '0.82rem' }}
                   title="Apply default event tag to all staged items below"
                 >
-                  <Tag size={14} style={{ color: 'var(--primary)' }} />
+                  <Tag size={14} style={{ color: 'var(--accent-gold)' }} />
                   Apply Default Tag to All Staged ({stagedImages.length})
                 </button>
               )}
@@ -317,7 +317,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
           <div className="admin-card" style={{ padding: '24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
               <div>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   Staged Upload List ({stagedImages.length})
                 </h2>
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -330,7 +330,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                   <button
                     type="button"
                     onClick={() => setStagedImages([])}
-                    style={{ background: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600 }}
+                    style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600 }}
                   >
                     Clear List
                   </button>
@@ -402,7 +402,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
 
                         {/* Image Name / Info */}
                         <td>
-                          <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#ffffff' }}>
+                          <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-main)' }}>
                             #{index + 1}. {item.name}
                           </div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '2px' }}>
@@ -432,7 +432,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                           <button
                             type="button"
                             onClick={() => handleRemoveStaged(item.id)}
-                            style={{ background: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', padding: '6px' }}
+                            style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', padding: '6px' }}
                             title="Remove photo from staged list"
                           >
                             <Trash2 size={16} />
@@ -447,7 +447,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
               <div style={{
                 textAlign: 'center',
                 padding: '50px 20px',
-                background: 'rgba(255, 255, 255, 0.01)',
+                background: 'rgba(18, 51, 28, 0.6)',
                 borderRadius: '10px',
                 border: '1px dashed var(--border-subtle)'
               }}>
@@ -488,8 +488,8 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
           {/* Controls & Filter Bar */}
           <div className="admin-card" style={{ padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Image size={20} style={{ color: 'var(--primary)' }} />
-              <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#ffffff' }}>
+              <Image size={20} style={{ color: 'var(--accent-gold)' }} />
+              <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)' }}>
                 Published Media Library ({filteredMediaList.length})
               </h2>
             </div>
@@ -541,17 +541,18 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                         position: 'absolute',
                         top: '10px',
                         left: '10px',
-                        background: 'rgba(10, 14, 23, 0.85)',
+                        background: 'rgba(18, 51, 28, 0.9)',
                         backdropFilter: 'blur(6px)',
                         padding: '4px 10px',
                         borderRadius: '16px',
-                        border: '1px solid rgba(255,255,255,0.1)',
+                        border: '1px solid var(--border-subtle)',
                         fontSize: '0.75rem',
                         fontWeight: 600,
-                        color: 'var(--primary)',
+                        color: 'var(--accent-gold)',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '4px'
+                        gap: '4px',
+                        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.3)'
                       }}>
                         <Tag size={12} /> {media.event_title}
                       </div>
@@ -581,7 +582,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                     </span>
                     <button
                       onClick={() => onDeleteMedia(media.id)}
-                      style={{ background: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', padding: '4px' }}
+                      style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', padding: '4px' }}
                       title="Delete photo"
                     >
                       <Trash2 size={16} />
@@ -593,7 +594,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
           ) : (
             <div className="admin-card" style={{ padding: '60px 20px', textAlign: 'center' }}>
               <Image size={36} style={{ color: 'var(--text-dim)', marginBottom: '12px' }} />
-              <h3 style={{ fontSize: '1.1rem', color: '#ffffff', marginBottom: '6px' }}>
+              <h3 style={{ fontSize: '1.1rem', color: 'var(--text-main)', marginBottom: '6px' }}>
                 No uploaded media found
               </h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
@@ -612,7 +613,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
             position: 'fixed',
             inset: 0,
             zIndex: 9999,
-            background: 'rgba(0, 0, 0, 0.88)',
+            background: 'rgba(10, 26, 15, 0.92)',
             backdropFilter: 'blur(10px)',
             display: 'flex',
             alignItems: 'center',
@@ -647,13 +648,13 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                 maxHeight: '75vh',
                 objectFit: 'contain',
                 borderRadius: '12px',
-                border: '1px solid rgba(255,255,255,0.1)'
+                border: '1px solid rgba(236, 199, 46, 0.35)'
               }}
             />
 
             {previewPhoto.event_title && (
               <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ padding: '4px 12px', borderRadius: '16px', background: 'rgba(16, 185, 129, 0.2)', color: 'var(--primary)', fontSize: '0.82rem', fontWeight: 700 }}>
+                <span style={{ padding: '4px 12px', borderRadius: '16px', background: 'rgba(236, 199, 46, 0.2)', color: 'var(--accent-gold)', fontSize: '0.82rem', fontWeight: 700 }}>
                   <Tag size={13} style={{ display: 'inline', marginRight: '4px' }} />
                   {previewPhoto.event_title}
                 </span>

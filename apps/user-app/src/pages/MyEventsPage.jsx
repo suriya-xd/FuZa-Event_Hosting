@@ -40,15 +40,17 @@ export default function MyEventsPage({
           style={{
             padding: '10px 20px',
             borderRadius: '12px',
-            background: tab === 'upcoming' ? 'rgba(16, 185, 129, 0.2)' : 'transparent',
-            color: tab === 'upcoming' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
-            border: tab === 'upcoming' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid transparent',
+            background: tab === 'upcoming' ? 'var(--accent-gold)' : 'var(--bg-card)',
+            color: tab === 'upcoming' ? '#0d2615' : 'var(--text-secondary)',
+            border: tab === 'upcoming' ? '1px solid var(--accent-gold)' : '1px solid var(--border-glass)',
+            boxShadow: tab === 'upcoming' ? '0 4px 12px var(--accent-gold-glow)' : '0 2px 6px rgba(0, 0, 0, 0.15)',
             fontWeight: 700,
             fontSize: '0.92rem',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            cursor: 'pointer'
+            cursor: 'pointer',
+            transition: 'all 0.2s ease'
           }}
         >
           <Clock size={16} />
@@ -60,15 +62,17 @@ export default function MyEventsPage({
           style={{
             padding: '10px 20px',
             borderRadius: '12px',
-            background: tab === 'past' ? 'rgba(16, 185, 129, 0.2)' : 'transparent',
-            color: tab === 'past' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
-            border: tab === 'past' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid transparent',
+            background: tab === 'past' ? 'var(--accent-gold)' : 'var(--bg-card)',
+            color: tab === 'past' ? '#0d2615' : 'var(--text-secondary)',
+            border: tab === 'past' ? '1px solid var(--accent-gold)' : '1px solid var(--border-glass)',
+            boxShadow: tab === 'past' ? '0 4px 12px var(--accent-gold-glow)' : '0 2px 6px rgba(0, 0, 0, 0.15)',
             fontWeight: 700,
             fontSize: '0.92rem',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            cursor: 'pointer'
+            cursor: 'pointer',
+            transition: 'all 0.2s ease'
           }}
         >
           <Trophy size={16} />
@@ -96,14 +100,14 @@ export default function MyEventsPage({
             const eventPhotos = mediaList.filter(m => m.event_id === match.id);
 
             return (
-              <div key={match.id} className="glass-panel" style={{ padding: '24px' }}>
+              <div key={match.id} className="glass-panel" style={{ padding: '24px', background: 'var(--bg-card)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--pitch-neon)', fontWeight: 700, textTransform: 'uppercase' }}>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--accent-gold)', fontWeight: 700, textTransform: 'uppercase' }}>
                         {dateStr} • {timeStr}
                       </span>
-                      <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--pitch-neon)', fontSize: '0.72rem', fontWeight: 600 }}>
+                      <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.72rem', fontWeight: 700 }}>
                         Confirmed Squad
                       </span>
                     </div>
@@ -114,7 +118,7 @@ export default function MyEventsPage({
                       {match.title}
                     </h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '0.86rem', marginTop: '4px' }}>
-                      <MapPin size={14} style={{ color: 'var(--pitch-neon)' }} />
+                      <MapPin size={14} style={{ color: 'var(--accent-gold)' }} />
                       {match.venue_name}
                     </div>
                   </div>
@@ -148,7 +152,7 @@ export default function MyEventsPage({
                     borderTop: '1px solid var(--border-glass)'
                   }}>
                     <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
-                      <Image size={15} style={{ color: 'var(--pitch-neon)' }} />
+                      <Image size={15} style={{ color: 'var(--accent-gold)' }} />
                       Match Photography Highlights ({eventPhotos.length})
                     </div>
 
@@ -162,7 +166,8 @@ export default function MyEventsPage({
                               overflow: 'hidden',
                               border: '1px solid var(--border-glass)',
                               position: 'relative',
-                              aspectRatio: '16/10'
+                              aspectRatio: '16/10',
+                              boxShadow: '0 2px 6px rgba(0,0,0,0.2)'
                             }}
                           >
                             <img 
@@ -185,7 +190,7 @@ export default function MyEventsPage({
           })}
         </div>
       ) : (
-        <div className="glass-panel" style={{ padding: '60px 20px', textAlign: 'center' }}>
+        <div className="glass-panel" style={{ padding: '60px 20px', textAlign: 'center', background: 'var(--bg-card)' }}>
           <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>⚽</div>
           <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>
             No {tab} matches found

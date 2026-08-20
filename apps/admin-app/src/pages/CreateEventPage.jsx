@@ -71,11 +71,11 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
           <div style={{
             padding: '14px 18px',
             borderRadius: '10px',
-            background: 'rgba(16, 185, 129, 0.15)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-            color: 'var(--primary)',
+            background: 'rgba(236, 199, 46, 0.15)',
+            border: '1px solid rgba(236, 199, 46, 0.35)',
+            color: 'var(--accent-gold)',
             fontSize: '0.92rem',
-            fontWeight: 600,
+            fontWeight: 700,
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -211,15 +211,15 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
 
           {/* Share Slug Preview */}
           <div style={{
-            background: 'rgba(255, 255, 255, 0.02)',
+            background: 'rgba(18, 51, 28, 0.6)',
             border: '1px solid var(--border-subtle)',
             borderRadius: '10px',
             padding: '14px 16px'
           }}>
             <label style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-              <LinkIcon size={14} style={{ color: 'var(--primary)' }} /> Auto-Generated Share URL Preview
+              <LinkIcon size={14} style={{ color: 'var(--accent-gold)' }} /> Auto-Generated Share URL Preview
             </label>
-            <div style={{ fontFamily: 'monospace', fontSize: '0.86rem', color: 'var(--primary)' }}>
+            <div style={{ fontFamily: 'monospace', fontSize: '0.86rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
               https://app.fuza.com/event/{shareSlug || 'fixture-slug'}
             </div>
           </div>

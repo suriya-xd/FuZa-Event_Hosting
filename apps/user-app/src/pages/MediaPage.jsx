@@ -7,7 +7,7 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
       <div style={{ marginBottom: '32px' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 12px', borderRadius: '20px', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--pitch-neon)', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 12px', borderRadius: '20px', background: 'rgba(236, 199, 46, 0.15)', border: '1px solid rgba(236, 199, 46, 0.35)', color: 'var(--accent-gold)', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px' }}>
           <Image size={14} /> Match Photography & Action Shots
         </div>
         <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
@@ -34,7 +34,8 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
               overflow: 'hidden',
               cursor: 'pointer',
               display: 'flex',
-              flexDirection: 'column'
+              flexDirection: 'column',
+              background: 'var(--bg-card)'
             }}
           >
             <div style={{ position: 'relative', aspectRatio: '4/3', overflow: 'hidden' }}>
@@ -55,17 +56,18 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
                   position: 'absolute',
                   top: '12px',
                   left: '12px',
-                  background: 'rgba(10, 14, 23, 0.8)',
+                  background: 'rgba(18, 51, 28, 0.88)',
                   backdropFilter: 'blur(8px)',
                   padding: '4px 10px',
                   borderRadius: '20px',
-                  border: '1px solid var(--border-glass)',
+                  border: '1px solid var(--border-gold)',
                   fontSize: '0.75rem',
                   fontWeight: 600,
-                  color: 'var(--pitch-neon)',
+                  color: 'var(--accent-gold)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '4px'
+                  gap: '4px',
+                  boxShadow: '0 2px 6px rgba(0, 0, 0, 0.3)'
                 }}>
                   <Tag size={12} /> {photo.event_title}
                 </div>
@@ -83,7 +85,7 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
             position: 'fixed',
             inset: 0,
             zIndex: 100,
-            background: 'rgba(0, 0, 0, 0.9)',
+            background: 'rgba(10, 26, 15, 0.92)',
             backdropFilter: 'blur(12px)',
             display: 'flex',
             alignItems: 'center',
@@ -118,13 +120,13 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
                 maxHeight: '75vh',
                 objectFit: 'contain',
                 borderRadius: '12px',
-                border: '1px solid var(--border-glass)'
+                border: '1px solid var(--border-gold)'
               }}
             />
 
             {selectedPhoto.event_title && (
               <div style={{ marginTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                <div style={{ fontSize: '0.88rem', color: 'var(--pitch-neon)', fontWeight: 600 }}>
+                <div style={{ fontSize: '0.92rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
                   ⚽ {selectedPhoto.event_title}
                 </div>
               </div>

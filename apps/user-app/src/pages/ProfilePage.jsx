@@ -53,16 +53,16 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
         </p>
       </div>
 
-      <div className="glass-panel" style={{ padding: '32px' }}>
+      <div className="glass-panel" style={{ padding: '32px', background: 'var(--bg-card)', border: '1px solid var(--border-gold)' }}>
         {savedSuccess && (
           <div style={{
             padding: '12px 16px',
             borderRadius: '10px',
-            background: 'rgba(16, 185, 129, 0.15)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
-            color: 'var(--pitch-neon)',
+            background: 'rgba(236, 199, 46, 0.15)',
+            border: '1px solid rgba(236, 199, 46, 0.35)',
+            color: 'var(--accent-gold)',
             fontSize: '0.9rem',
-            fontWeight: 600,
+            fontWeight: 700,
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -83,7 +83,8 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
                 height: '72px',
                 borderRadius: '50%',
                 objectFit: 'cover',
-                border: '2px solid var(--pitch-neon)'
+                border: '2px solid var(--accent-gold)',
+                boxShadow: '0 4px 12px var(--accent-gold-glow)'
               }}
             />
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -164,7 +165,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
               value={position}
               onChange={(e) => setPosition(e.target.value)}
               className="input-field"
-              style={{ background: '#0a0e17' }}
+              style={{ background: 'var(--bg-input)', color: '#ffffff' }}
             >
               <option value="Goalkeeper">Goalkeeper (GK)</option>
               <option value="Defender">Defender (DEF)</option>
@@ -177,12 +178,12 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
           <div style={{
             marginTop: '8px',
             padding: '20px',
-            background: 'rgba(255, 255, 255, 0.02)',
+            background: 'var(--bg-subtle)',
             border: '1px solid var(--border-glass)',
             borderRadius: '12px'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>
-              <Phone size={16} style={{ color: 'var(--pitch-neon)' }} />
+              <Phone size={16} style={{ color: 'var(--accent-gold)' }} />
               Emergency Safety Contact (Admin/Organizer only)
             </div>
 
@@ -231,7 +232,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
               onClick={onLogout}
               className="btn-secondary"
               style={{
-                color: '#ef4444',
+                color: '#f87171',
                 borderColor: 'rgba(239, 68, 68, 0.3)',
                 height: '48px',
                 padding: '0 20px',
@@ -264,31 +265,31 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
       </div>
 
       {/* Legal & Policy Links */}
-      <div className="glass-panel" style={{ padding: '24px', marginTop: '24px' }}>
+      <div className="glass-panel" style={{ padding: '24px', marginTop: '24px', background: 'var(--bg-card)' }}>
         <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>
           Terms & Platform Policies
         </div>
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.85rem' }}>
           <span 
-            style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} 
+            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }} 
             onClick={() => onOpenPolicy && onOpenPolicy('terms')}
           >
             Terms & Conditions
           </span>
           <span 
-            style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} 
+            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }} 
             onClick={() => onOpenPolicy && onOpenPolicy('privacy')}
           >
             Privacy Policy
           </span>
           <span 
-            style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} 
+            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }} 
             onClick={() => onOpenPolicy && onOpenPolicy('refund')}
           >
             Refund & Cancellation
           </span>
           <span 
-            style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} 
+            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }} 
             onClick={() => onOpenPolicy && onOpenPolicy('contact')}
           >
             Contact Us

@@ -23,7 +23,7 @@ export default function RosterGrid({ participants = [], maxParticipants = 14 }) 
         marginBottom: '16px'
       }}>
         <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Shield size={18} style={{ color: 'var(--pitch-neon)' }} />
+          <Shield size={18} style={{ color: 'var(--accent-gold)' }} />
           Squad Lineup ({participants.length}/{maxParticipants})
         </h3>
         <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
@@ -45,8 +45,9 @@ export default function RosterGrid({ participants = [], maxParticipants = 14 }) 
               gap: '12px',
               padding: '12px 14px',
               borderRadius: '12px',
-              background: 'rgba(255, 255, 255, 0.03)',
+              background: 'var(--bg-card)',
               border: '1px solid var(--border-glass)',
+              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.15)',
               transition: 'all 0.2s ease'
             }}
           >
@@ -60,7 +61,7 @@ export default function RosterGrid({ participants = [], maxParticipants = 14 }) 
                   height: '42px',
                   borderRadius: '10px',
                   objectFit: 'cover',
-                  border: '1px solid rgba(255, 255, 255, 0.15)'
+                  border: '1.5px solid var(--accent-gold)'
                 }}
               />
               <div style={{
@@ -70,14 +71,14 @@ export default function RosterGrid({ participants = [], maxParticipants = 14 }) 
                 width: '18px',
                 height: '18px',
                 borderRadius: '50%',
-                background: '#0f172a',
-                border: '1px solid var(--border-glass)',
+                background: 'var(--accent-gold)',
+                border: '1px solid #12331c',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: '0.65rem',
                 fontWeight: 800,
-                color: 'var(--pitch-neon)'
+                color: '#0d2615'
               }}>
                 {idx + 1}
               </div>
@@ -122,16 +123,16 @@ export default function RosterGrid({ participants = [], maxParticipants = 14 }) 
               gap: '12px',
               padding: '12px 14px',
               borderRadius: '12px',
-              background: 'rgba(255, 255, 255, 0.01)',
-              border: '1px dashed rgba(255, 255, 255, 0.1)',
-              opacity: 0.6
+              background: 'var(--bg-subtle)',
+              border: '1px dashed rgba(255, 255, 255, 0.15)',
+              opacity: 0.8
             }}
           >
             <div style={{
               width: '42px',
               height: '42px',
               borderRadius: '10px',
-              background: 'rgba(255, 255, 255, 0.03)',
+              background: 'var(--bg-input)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

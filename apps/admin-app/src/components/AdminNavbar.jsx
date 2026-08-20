@@ -4,8 +4,11 @@ import { LayoutDashboard, PlusCircle, Image, BarChart3, LogOut, Shield } from 'l
 export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogout }) {
   return (
     <header style={{
-      background: 'var(--admin-sidebar)',
+      background: 'rgba(18, 51, 28, 0.95)',
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
       borderBottom: '1px solid var(--admin-card-border)',
+      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)',
       position: 'sticky',
       top: 0,
       zIndex: 40
@@ -26,17 +29,19 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
             width: '34px',
             height: '34px',
             borderRadius: '8px',
-            background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+            background: 'linear-gradient(135deg, #2F7842 0%, #1e4d29 100%)',
+            border: '1px solid rgba(236, 199, 46, 0.35)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '1.1rem'
+            fontSize: '1.1rem',
+            boxShadow: '0 4px 10px rgba(0, 0, 0, 0.3)'
           }}>
             🛡️
           </div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#ffffff' }}>FuZa Admin</div>
-            <div style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#FFFFFF' }}>FuZa Admin</div>
+            <div style={{ fontSize: '0.68rem', color: 'var(--accent-gold)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Shield size={10} /> 2FA Verified Session
             </div>
           </div>
@@ -49,10 +54,10 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
             style={{
               padding: '8px 14px',
               borderRadius: '8px',
-              background: activeTab === 'dashboard' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-              color: activeTab === 'dashboard' ? 'var(--primary)' : 'var(--text-muted)',
-              border: activeTab === 'dashboard' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
-              fontWeight: 600,
+              background: activeTab === 'dashboard' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+              color: activeTab === 'dashboard' ? 'var(--accent-gold)' : 'var(--text-muted)',
+              border: activeTab === 'dashboard' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
+              fontWeight: 700,
               fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',
@@ -69,10 +74,10 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
             style={{
               padding: '8px 14px',
               borderRadius: '8px',
-              background: activeTab === 'create-event' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-              color: activeTab === 'create-event' ? 'var(--primary)' : 'var(--text-muted)',
-              border: activeTab === 'create-event' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
-              fontWeight: 600,
+              background: activeTab === 'create-event' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+              color: activeTab === 'create-event' ? 'var(--accent-gold)' : 'var(--text-muted)',
+              border: activeTab === 'create-event' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
+              fontWeight: 700,
               fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',
@@ -89,10 +94,10 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
             style={{
               padding: '8px 14px',
               borderRadius: '8px',
-              background: activeTab === 'media-manager' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-              color: activeTab === 'media-manager' ? 'var(--primary)' : 'var(--text-muted)',
-              border: activeTab === 'media-manager' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
-              fontWeight: 600,
+              background: activeTab === 'media-manager' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+              color: activeTab === 'media-manager' ? 'var(--accent-gold)' : 'var(--text-muted)',
+              border: activeTab === 'media-manager' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
+              fontWeight: 700,
               fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',
@@ -109,10 +114,10 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
             style={{
               padding: '8px 14px',
               borderRadius: '8px',
-              background: activeTab === 'analytics' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-              color: activeTab === 'analytics' ? 'var(--primary)' : 'var(--text-muted)',
-              border: activeTab === 'analytics' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
-              fontWeight: 600,
+              background: activeTab === 'analytics' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+              color: activeTab === 'analytics' ? 'var(--accent-gold)' : 'var(--text-muted)',
+              border: activeTab === 'analytics' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
+              fontWeight: 700,
               fontSize: '0.86rem',
               display: 'flex',
               alignItems: 'center',

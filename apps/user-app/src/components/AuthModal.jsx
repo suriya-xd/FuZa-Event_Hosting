@@ -252,10 +252,10 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
           maxWidth: '480px',
           maxHeight: '90vh',
           overflowY: 'auto',
-          background: 'rgba(15, 23, 42, 0.98)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-gold)',
           borderRadius: '24px',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 30px rgba(16, 185, 129, 0.15)',
+          boxShadow: '0 20px 45px -10px rgba(0, 0, 0, 0.45)',
           position: 'relative'
         }}
       >
@@ -274,17 +274,18 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               width: '34px',
               height: '34px',
               borderRadius: '10px',
-              background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+              background: 'linear-gradient(135deg, #2F7842 0%, #1a4526 100%)',
+              border: '1px solid rgba(236, 199, 46, 0.35)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: '1.1rem',
-              boxShadow: '0 0 12px rgba(16, 185, 129, 0.4)'
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
             }}>
               ⚽
             </div>
             <div>
-              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: '1.15rem', color: '#ffffff' }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-primary)' }}>
                 {mode === 'login' && 'Welcome Back to FuZa'}
                 {mode === 'signup' && 'Create Player Account'}
                 {mode === 'forgot' && 'Reset Password'}
@@ -300,9 +301,9 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
           <button
             onClick={onClose}
             style={{
-              background: 'rgba(255, 255, 255, 0.06)',
+              background: 'rgba(255, 255, 255, 0.1)',
               border: 'none',
-              color: 'var(--text-muted)',
+              color: '#ffffff',
               borderRadius: '50%',
               width: '32px',
               height: '32px',
@@ -321,7 +322,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
         {mode === 'signup' && (
           <div style={{
             padding: '12px 24px',
-            background: 'rgba(10, 14, 23, 0.6)',
+            background: 'var(--bg-subtle)',
             borderBottom: '1px solid var(--border-glass)',
             display: 'flex',
             alignItems: 'center',
@@ -332,10 +333,10 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               <div style={{
                 height: '4px',
                 borderRadius: '2px',
-                background: step >= 1 ? 'var(--pitch-neon)' : 'rgba(255,255,255,0.1)',
+                background: step >= 1 ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.15)',
                 transition: 'all 0.3s ease'
               }} />
-              <div style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '4px', color: step === 1 ? 'var(--pitch-neon)' : 'var(--text-muted)' }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '4px', color: step === 1 ? 'var(--accent-gold)' : 'var(--text-muted)' }}>
                 1. Account
               </div>
             </div>
@@ -344,10 +345,10 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               <div style={{
                 height: '4px',
                 borderRadius: '2px',
-                background: step >= 2 ? 'var(--pitch-neon)' : 'rgba(255,255,255,0.1)',
+                background: step >= 2 ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.15)',
                 transition: 'all 0.3s ease'
               }} />
-              <div style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '4px', color: step === 2 ? 'var(--pitch-neon)' : 'var(--text-muted)' }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '4px', color: step === 2 ? 'var(--accent-gold)' : 'var(--text-muted)' }}>
                 2. Phone OTP
               </div>
             </div>
@@ -356,10 +357,10 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               <div style={{
                 height: '4px',
                 borderRadius: '2px',
-                background: step >= 3 ? 'var(--pitch-neon)' : 'rgba(255,255,255,0.1)',
+                background: step >= 3 ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.15)',
                 transition: 'all 0.3s ease'
               }} />
-              <div style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '4px', color: step === 3 ? 'var(--pitch-neon)' : 'var(--text-muted)' }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '4px', color: step === 3 ? 'var(--accent-gold)' : 'var(--text-muted)' }}>
                 3. Profile
               </div>
             </div>
@@ -582,8 +583,8 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 <div style={{
                   padding: '16px',
                   borderRadius: '12px',
-                  background: 'rgba(16, 185, 129, 0.12)',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  background: 'rgba(236, 199, 46, 0.12)',
+                  border: '1px solid rgba(236, 199, 46, 0.35)',
                   margin: '8px 0 14px 0',
                   textAlign: 'center'
                 }}>
@@ -618,7 +619,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 <button
                   type="button"
                   onClick={() => switchMode('login')}
-                  style={{ background: 'none', border: 'none', color: 'var(--pitch-neon)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
+                  style={{ background: 'none', border: 'none', color: 'var(--accent-gold)', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
                 >
                   Sign In
                 </button>
@@ -659,7 +660,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                   </button>
                 </div>
                 {otpNotice && (
-                  <div style={{ fontSize: '0.78rem', color: 'var(--pitch-neon)', marginTop: '6px', fontWeight: 500 }}>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--accent-gold)', marginTop: '6px', fontWeight: 500 }}>
                     {otpNotice}
                   </div>
                 )}
@@ -731,8 +732,8 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 
                 <div style={{
                   padding: '16px',
-                  background: 'rgba(255, 255, 255, 0.03)',
-                  border: '1px dashed var(--border-glass)',
+                  background: 'var(--bg-subtle)',
+                  border: '1px dashed rgba(236, 199, 46, 0.35)',
                   borderRadius: '16px',
                   display: 'flex',
                   alignItems: 'center',
@@ -747,8 +748,8 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                         height: '64px',
                         borderRadius: '50%',
                         objectFit: 'cover',
-                        border: '2px solid var(--pitch-neon)',
-                        boxShadow: '0 0 12px rgba(16, 185, 129, 0.3)'
+                        border: '2px solid var(--accent-gold)',
+                        boxShadow: '0 4px 12px var(--accent-gold-glow)'
                       }}
                     />
                   ) : (
@@ -756,7 +757,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                       width: '64px',
                       height: '64px',
                       borderRadius: '50%',
-                      background: 'rgba(255, 255, 255, 0.06)',
+                      background: 'var(--bg-input)',
                       border: '2px dashed rgba(255, 255, 255, 0.2)',
                       display: 'flex',
                       alignItems: 'center',
@@ -824,7 +825,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
                   className="input-field"
-                  style={{ background: '#0a0e17' }}
+                  style={{ background: 'var(--bg-input)', color: '#ffffff' }}
                 >
                   <option value="Goalkeeper">Goalkeeper (GK)</option>
                   <option value="Defender">Defender (DEF)</option>
@@ -836,7 +837,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               {/* Emergency Safety Contact (Optional) */}
               <div style={{
                 padding: '14px',
-                background: 'rgba(255, 255, 255, 0.02)',
+                background: 'var(--bg-subtle)',
                 border: '1px solid var(--border-glass)',
                 borderRadius: '14px',
                 display: 'flex',

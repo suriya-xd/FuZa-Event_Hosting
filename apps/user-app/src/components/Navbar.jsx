@@ -7,10 +7,11 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
       position: 'sticky',
       top: 0,
       zIndex: 50,
-      background: 'rgba(10, 14, 23, 0.85)',
+      background: 'rgba(18, 51, 28, 0.92)',
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',
-      borderBottom: '1px solid var(--border-glass)'
+      borderBottom: '1px solid var(--border-glass)',
+      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)'
     }}>
       <div style={{
         maxWidth: '1200px',
@@ -36,12 +37,13 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
             width: '38px',
             height: '38px',
             borderRadius: '10px',
-            background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+            background: 'linear-gradient(135deg, #2F7842 0%, #1e4d29 100%)',
+            border: '1px solid rgba(236, 199, 46, 0.35)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '1.25rem',
-            boxShadow: '0 0 16px rgba(16, 185, 129, 0.4)'
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
           }}>
             ⚽
           </div>
@@ -51,7 +53,7 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
               fontSize: '1.35rem',
               fontWeight: 800,
               letterSpacing: '-0.02em',
-              background: 'linear-gradient(90deg, #ffffff 0%, #34d399 100%)',
+              background: 'linear-gradient(90deg, #FFFFFF 0%, #ECC72E 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent'
             }}>
@@ -70,10 +72,10 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
             style={{
               padding: '8px 14px',
               borderRadius: '10px',
-              background: activePage === 'browse' || activePage === 'event-detail' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-              color: activePage === 'browse' || activePage === 'event-detail' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
-              border: activePage === 'browse' || activePage === 'event-detail' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
-              fontWeight: 600,
+              background: activePage === 'browse' || activePage === 'event-detail' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+              color: activePage === 'browse' || activePage === 'event-detail' ? 'var(--accent-gold)' : 'var(--text-secondary)',
+              border: activePage === 'browse' || activePage === 'event-detail' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
+              fontWeight: 700,
               fontSize: '0.9rem',
               display: 'flex',
               alignItems: 'center',
@@ -96,10 +98,10 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
             style={{
               padding: '8px 14px',
               borderRadius: '10px',
-              background: activePage === 'media' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-              color: activePage === 'media' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
-              border: activePage === 'media' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
-              fontWeight: 600,
+              background: activePage === 'media' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+              color: activePage === 'media' ? 'var(--accent-gold)' : 'var(--text-secondary)',
+              border: activePage === 'media' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
+              fontWeight: 700,
               fontSize: '0.9rem',
               display: 'flex',
               alignItems: 'center',
@@ -122,10 +124,10 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
             style={{
               padding: '8px 14px',
               borderRadius: '10px',
-              background: activePage === 'my-events' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-              color: activePage === 'my-events' ? 'var(--pitch-neon)' : 'var(--text-secondary)',
-              border: activePage === 'my-events' ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid transparent',
-              fontWeight: 600,
+              background: activePage === 'my-events' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+              color: activePage === 'my-events' ? 'var(--accent-gold)' : 'var(--text-secondary)',
+              border: activePage === 'my-events' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
+              fontWeight: 700,
               fontSize: '0.9rem',
               display: 'flex',
               alignItems: 'center',
@@ -147,10 +149,11 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
-                padding: '6px 12px',
+                padding: '6px 14px',
                 borderRadius: '30px',
-                background: 'rgba(255, 255, 255, 0.05)',
+                background: 'var(--bg-card)',
                 border: '1px solid var(--border-glass)',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease'
               }}
@@ -158,11 +161,11 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
               <img 
                 src={user.display_picture_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'} 
                 alt={user.name}
-                style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }}
+                style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--accent-gold)' }}
               />
               <div style={{ textAlign: 'left' }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>{user.name.split(' ')[0]}</div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--pitch-neon)', fontWeight: 500 }}>@{user.username || 'player'}</div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--accent-gold)', fontWeight: 600 }}>@{user.username || 'player'}</div>
               </div>
             </div>
           </div>

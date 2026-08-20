@@ -26,11 +26,11 @@ export default function ReceiptModal({ receipt, event, onClose }) {
           maxWidth: '480px',
           maxHeight: '90vh',
           overflowY: 'auto',
-          background: '#0d131f',
-          border: '1px solid rgba(16, 185, 129, 0.3)',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-gold)',
           padding: '28px',
           position: 'relative',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)'
+          boxShadow: '0 20px 45px -10px rgba(0, 0, 0, 0.45)'
         }}
       >
         {/* Mobile Sheet Grab Handle */}
@@ -42,7 +42,7 @@ export default function ReceiptModal({ receipt, event, onClose }) {
             position: 'absolute',
             top: '20px',
             right: '20px',
-            background: 'rgba(255, 255, 255, 0.05)',
+            background: 'rgba(255, 255, 255, 0.1)',
             border: 'none',
             borderRadius: '50%',
             width: '32px',
@@ -50,7 +50,7 @@ export default function ReceiptModal({ receipt, event, onClose }) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: 'var(--text-secondary)',
+            color: '#ffffff',
             cursor: 'pointer'
           }}
         >
@@ -63,27 +63,27 @@ export default function ReceiptModal({ receipt, event, onClose }) {
             width: '54px',
             height: '54px',
             borderRadius: '50%',
-            background: 'rgba(16, 185, 129, 0.15)',
-            border: '1px solid rgba(16, 185, 129, 0.3)',
+            background: 'rgba(236, 199, 46, 0.15)',
+            border: '1px solid var(--border-gold)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             margin: '0 auto 12px auto',
-            color: 'var(--pitch-neon)'
+            color: 'var(--accent-gold)'
           }}>
             <Receipt size={26} />
           </div>
           <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-primary)' }}>
             Official Match Receipt
           </h2>
-          <div style={{ fontSize: '0.85rem', color: 'var(--pitch-neon)', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '4px' }}>
+          <div style={{ fontSize: '0.85rem', color: '#4ade80', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '4px' }}>
             <CheckCircle2 size={15} /> Payment Confirmed
           </div>
         </div>
 
         {/* Receipt Content */}
         <div style={{
-          background: 'rgba(255, 255, 255, 0.02)',
+          background: 'var(--bg-subtle)',
           border: '1px solid var(--border-glass)',
           borderRadius: '12px',
           padding: '20px',
@@ -99,7 +99,7 @@ export default function ReceiptModal({ receipt, event, onClose }) {
             marginBottom: '16px'
           }}>
             <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Total Paid</span>
-            <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+            <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
               ₹{((receipt.amount_cents || event.cost_cents || 0) / 100).toFixed(2)}
             </span>
           </div>
@@ -107,7 +107,7 @@ export default function ReceiptModal({ receipt, event, onClose }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.86rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: 'var(--text-muted)' }}>Fixture:</span>
-              <strong style={{ color: 'var(--text-primary)', textAlign: 'right', maxWidth: '240px' }}>{event.title}</strong>
+              <strong style={{ color: '#ffffff', textAlign: 'right', maxWidth: '240px' }}>{event.title}</strong>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -128,7 +128,7 @@ export default function ReceiptModal({ receipt, event, onClose }) {
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: 'var(--text-muted)' }}>Payment Method:</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-primary)' }}>
-                <CreditCard size={14} style={{ color: 'var(--pitch-neon)' }} /> Razorpay UPI / Card
+                <CreditCard size={14} style={{ color: 'var(--accent-gold)' }} /> Razorpay UPI / Card
               </span>
             </div>
           </div>

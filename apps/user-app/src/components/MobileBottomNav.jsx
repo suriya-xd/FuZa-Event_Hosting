@@ -31,13 +31,13 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
         left: 0,
         right: 0,
         zIndex: 90,
-        background: 'rgba(10, 14, 23, 0.92)',
+        background: 'rgba(18, 51, 28, 0.95)',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
         borderTop: '1px solid var(--border-glass)',
         paddingBottom: 'calc(6px + var(--safe-area-bottom))',
         paddingTop: '6px',
-        boxShadow: '0 -10px 25px rgba(0, 0, 0, 0.5)'
+        boxShadow: '0 -4px 20px rgba(0, 0, 0, 0.35)'
       }}
     >
       <div style={{
@@ -58,7 +58,7 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
             justifyContent: 'center',
             padding: '6px 0',
             background: 'transparent',
-            color: isFixturesActive ? 'var(--pitch-neon)' : 'var(--text-muted)',
+            color: isFixturesActive ? 'var(--accent-gold)' : 'var(--text-muted)',
             position: 'relative',
             transition: 'all 0.2s ease'
           }}
@@ -70,8 +70,8 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
               width: '28px',
               height: '3px',
               borderRadius: '2px',
-              background: 'var(--pitch-neon)',
-              boxShadow: '0 0 10px var(--pitch-neon)'
+              background: 'var(--accent-gold)',
+              boxShadow: '0 0 8px var(--accent-gold-glow)'
             }} />
           )}
           <Calendar size={22} style={{ marginBottom: '3px', transform: isFixturesActive ? 'scale(1.1)' : 'scale(1)', transition: 'transform 0.2s ease' }} />
@@ -89,7 +89,7 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
             justifyContent: 'center',
             padding: '6px 0',
             background: 'transparent',
-            color: activePage === 'media' ? 'var(--pitch-neon)' : 'var(--text-muted)',
+            color: activePage === 'media' ? 'var(--accent-gold)' : 'var(--text-muted)',
             position: 'relative',
             transition: 'all 0.2s ease'
           }}
@@ -101,8 +101,8 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
               width: '28px',
               height: '3px',
               borderRadius: '2px',
-              background: 'var(--pitch-neon)',
-              boxShadow: '0 0 10px var(--pitch-neon)'
+              background: 'var(--accent-gold)',
+              boxShadow: '0 0 8px var(--accent-gold-glow)'
             }} />
           )}
           <Image size={22} style={{ marginBottom: '3px', transform: activePage === 'media' ? 'scale(1.1)' : 'scale(1)', transition: 'transform 0.2s ease' }} />
@@ -120,7 +120,7 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
             justifyContent: 'center',
             padding: '6px 0',
             background: 'transparent',
-            color: activePage === 'my-events' ? 'var(--pitch-neon)' : 'var(--text-muted)',
+            color: activePage === 'my-events' ? 'var(--accent-gold)' : 'var(--text-muted)',
             position: 'relative',
             transition: 'all 0.2s ease'
           }}
@@ -132,8 +132,8 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
               width: '28px',
               height: '3px',
               borderRadius: '2px',
-              background: 'var(--pitch-neon)',
-              boxShadow: '0 0 10px var(--pitch-neon)'
+              background: 'var(--accent-gold)',
+              boxShadow: '0 0 8px var(--accent-gold-glow)'
             }} />
           )}
           <div style={{ position: 'relative' }}>
@@ -143,8 +143,8 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
                 position: 'absolute',
                 top: '-4px',
                 right: '-8px',
-                background: 'var(--pitch-neon)',
-                color: '#0a0e17',
+                background: 'var(--accent-gold)',
+                color: '#0d2615',
                 fontSize: '0.62rem',
                 fontWeight: 800,
                 width: '16px',
@@ -153,7 +153,7 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 0 6px var(--pitch-neon)'
+                boxShadow: '0 0 6px var(--accent-gold-glow)'
               }}>
                 {registeredCount}
               </span>
@@ -173,7 +173,7 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
             justifyContent: 'center',
             padding: '6px 0',
             background: 'transparent',
-            color: activePage === 'profile' ? 'var(--pitch-neon)' : 'var(--text-muted)',
+            color: activePage === 'profile' ? 'var(--accent-gold)' : 'var(--text-muted)',
             position: 'relative',
             transition: 'all 0.2s ease'
           }}
@@ -185,8 +185,8 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
               width: '28px',
               height: '3px',
               borderRadius: '2px',
-              background: 'var(--pitch-neon)',
-              boxShadow: '0 0 10px var(--pitch-neon)'
+              background: 'var(--accent-gold)',
+              boxShadow: '0 0 8px var(--accent-gold-glow)'
             }} />
           )}
           {user?.display_picture_url ? (
@@ -199,7 +199,7 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
                 borderRadius: '50%',
                 objectFit: 'cover',
                 marginBottom: '3px',
-                border: activePage === 'profile' ? '2px solid var(--pitch-neon)' : '1px solid var(--border-glass)'
+                border: activePage === 'profile' ? '2px solid var(--accent-gold)' : '1px solid var(--border-glass)'
               }}
             />
           ) : (

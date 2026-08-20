@@ -1,25 +1,45 @@
 :root {
-  --bg-main: #0a0e17;
-  --bg-card: rgba(18, 26, 38, 0.7);
-  --bg-card-hover: rgba(28, 40, 58, 0.85);
-  --bg-glass: rgba(15, 23, 42, 0.65);
-  
-  --pitch-green: #10b981;
-  --pitch-green-glow: rgba(16, 185, 129, 0.35);
-  --pitch-accent: #059669;
-  --pitch-neon: #34d399;
-  
-  --border-glass: rgba(255, 255, 255, 0.08);
-  --border-focus: rgba(16, 185, 129, 0.5);
+  /* Green Primary Canvas & Forest Surfaces */
+  --bg-main: #12331c;
+  --bg-card: #1a4526;
+  --bg-card-hover: #20532f;
+  --bg-glass: rgba(26, 69, 38, 0.88);
+  --bg-subtle: #153c20;
+  --bg-input: #0f2b17;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  /* Primary Color: Rich Forest / Pitch Green (#2F7842) */
+  --pitch-green: #2F7842;
+  --pitch-green-hover: #3b9653;
+  --pitch-green-light: rgba(47, 120, 66, 0.25);
+  --pitch-green-glow: rgba(47, 120, 66, 0.45);
+  --pitch-accent: #38a154;
+  --pitch-neon: #ECC72E;
 
-  --pos-gk: #f59e0b;
+  /* Secondary Accent: Gold / Sun Yellow (#ECC72E) */
+  --accent-gold: #ECC72E;
+  --accent-gold-hover: #f5d54c;
+  --accent-gold-light: rgba(236, 199, 46, 0.18);
+  --accent-gold-glow: rgba(236, 199, 46, 0.4);
+  --accent-gold-dark: #ECC72E;
+
+  /* Borders & Dividers */
+  --border-glass: rgba(255, 255, 255, 0.12);
+  --border-gold: rgba(236, 199, 46, 0.35);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-focus: #ECC72E;
+
+  /* Pure White Primary Typography */
+  --text-primary: #FFFFFF;
+  --text-secondary: rgba(255, 255, 255, 0.86);
+  --text-muted: rgba(255, 255, 255, 0.65);
+  --text-dim: rgba(255, 255, 255, 0.45);
+  --text-inverse: #0d2615;
+
+  /* Position Badges */
+  --pos-gk: #ECC72E;
   --pos-def: #38bdf8;
-  --pos-mid: #10b981;
-  --pos-fwd: #f43f5e;
+  --pos-mid: #4ade80;
+  --pos-fwd: #f87171;
 
   --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -47,8 +67,11 @@ body {
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   background-image: 
-    radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.15), transparent 45%),
-    radial-gradient(circle at 100% 100%, rgba(56, 189, 248, 0.08), transparent 35%);
+    linear-gradient(rgba(18, 51, 28, 0.88), rgba(15, 43, 23, 0.94)),
+    url('/turf-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: repeat;
   background-attachment: fixed;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
@@ -57,6 +80,7 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 button {
@@ -90,33 +114,33 @@ a {
   }
 }
 
-/* Glass Panels */
+/* Forest Green Glass Panels */
 .glass-panel {
   background: var(--bg-card);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-glass);
   border-radius: 16px;
-  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.25), 0 2px 8px -2px rgba(0, 0, 0, 0.15);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-panel-hover:hover {
   background: var(--bg-card-hover);
-  border-color: rgba(16, 185, 129, 0.3);
+  border-color: rgba(236, 199, 46, 0.35);
   transform: translateY(-3px);
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5), 0 0 20px 0 var(--pitch-green-glow);
+  box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.35), 0 0 15px 0 var(--accent-gold-glow);
 }
 
 .glass-panel-hover:active {
   transform: scale(0.985);
 }
 
-/* Buttons & Touch Targets */
+/* Primary CTA Button (Vibrant Gold with Dark Green Text) */
 .btn-primary {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
-  font-weight: 600;
+  background: linear-gradient(135deg, #ECC72E 0%, #d8b224 100%);
+  color: var(--text-inverse);
+  font-weight: 700;
   min-height: var(--touch-target-min);
   padding: 12px 24px;
   border-radius: 12px;
@@ -124,13 +148,13 @@ a {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+  box-shadow: 0 4px 14px var(--accent-gold-glow);
   transition: all 0.2s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5);
+  background: linear-gradient(135deg, #f5d54c 0%, #ECC72E 100%);
+  box-shadow: 0 6px 20px rgba(236, 199, 46, 0.55);
   transform: translateY(-1px);
 }
 
@@ -144,10 +168,11 @@ a {
   box-shadow: none;
 }
 
+/* Secondary Button on Green Canvas */
 .btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-primary);
-  font-weight: 500;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-weight: 600;
   min-height: var(--touch-target-min);
   padding: 10px 20px;
   border: 1px solid var(--border-glass);
@@ -156,16 +181,62 @@ a {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   transition: all 0.2s ease;
 }
 
 .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(236, 199, 46, 0.4);
+  color: #ffffff;
 }
 
 .btn-secondary:active {
   transform: scale(0.97);
+}
+
+/* Green Brand Button */
+.btn-green {
+  background: linear-gradient(135deg, #2F7842 0%, #246034 100%);
+  color: #ffffff;
+  font-weight: 600;
+  min-height: var(--touch-target-min);
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px var(--pitch-green-glow);
+  transition: all 0.2s ease;
+}
+
+.btn-green:hover {
+  background: linear-gradient(135deg, #3b9653 0%, #2F7842 100%);
+  transform: translateY(-1px);
+}
+
+/* Gold Accent Button */
+.btn-gold {
+  background: linear-gradient(135deg, #ECC72E 0%, #d8b224 100%);
+  color: #0d2615;
+  font-weight: 700;
+  min-height: var(--touch-target-min);
+  padding: 10px 20px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px var(--accent-gold-glow);
+  transition: all 0.2s ease;
+}
+
+.btn-gold:hover {
+  background: linear-gradient(135deg, #f5d54c 0%, #ECC72E 100%);
+  box-shadow: 0 6px 20px rgba(236, 199, 46, 0.5);
+  transform: translateY(-1px);
 }
 
 /* Position Badges */
@@ -181,27 +252,27 @@ a {
 }
 
 .badge-pos-gk {
-  background: rgba(245, 158, 11, 0.15);
+  background: rgba(236, 199, 46, 0.2);
   color: var(--pos-gk);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  border: 1px solid rgba(236, 199, 46, 0.45);
 }
 
 .badge-pos-def {
-  background: rgba(56, 189, 248, 0.15);
+  background: rgba(56, 189, 248, 0.18);
   color: var(--pos-def);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  border: 1px solid rgba(56, 189, 248, 0.35);
 }
 
 .badge-pos-mid {
-  background: rgba(16, 185, 129, 0.15);
+  background: rgba(74, 222, 128, 0.18);
   color: var(--pos-mid);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  border: 1px solid rgba(74, 222, 128, 0.35);
 }
 
 .badge-pos-fwd {
-  background: rgba(244, 63, 94, 0.15);
+  background: rgba(248, 113, 113, 0.18);
   color: var(--pos-fwd);
-  border: 1px solid rgba(244, 63, 94, 0.3);
+  border: 1px solid rgba(248, 113, 113, 0.35);
 }
 
 /* Capacity Badge */
@@ -213,8 +284,9 @@ a {
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 20px;
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(15, 43, 23, 0.7);
   border: 1px solid var(--border-glass);
+  color: var(--text-primary);
 }
 
 .capacity-indicator {
@@ -224,18 +296,18 @@ a {
 }
 
 .capacity-available .capacity-indicator {
-  background-color: var(--pitch-neon);
-  box-shadow: 0 0 8px var(--pitch-neon);
+  background-color: #4ade80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.5);
 }
 
 .capacity-limited .capacity-indicator {
-  background-color: #f59e0b;
-  box-shadow: 0 0 8px #f59e0b;
+  background-color: var(--accent-gold);
+  box-shadow: 0 0 6px var(--accent-gold-glow);
 }
 
 .capacity-full .capacity-indicator {
-  background-color: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
+  background-color: #f87171;
+  box-shadow: 0 0 6px rgba(248, 113, 113, 0.5);
 }
 
 /* Animations */
@@ -263,7 +335,7 @@ a {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(5, 8, 15, 0.75);
+  background: rgba(10, 26, 15, 0.78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex;
@@ -305,12 +377,12 @@ a {
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: none;
   padding-bottom: 4px;
 }
 
 .horizontal-scroll-container::-webkit-scrollbar {
-  display: none; /* Chrome, Safari */
+  display: none;
 }
 
 .horizontal-scroll-item {
@@ -321,21 +393,26 @@ a {
 /* Form Controls */
 .input-field {
   width: 100%;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--bg-input);
   border: 1px solid var(--border-glass);
   border-radius: 10px;
   padding: 12px 16px;
-  color: var(--text-primary);
+  color: #FFFFFF;
   font-family: var(--font-body);
-  font-size: 16px; /* Prevents Safari auto-zoom on mobile */
+  font-size: 16px;
   min-height: var(--touch-target-min);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: all 0.2s ease;
 }
 
 .input-field:focus {
   outline: none;
-  border-color: var(--pitch-green);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 3px rgba(236, 199, 46, 0.25);
+}
+
+.input-field::placeholder {
+  color: var(--text-dim);
 }
 
 /* Custom Scrollbar */
@@ -344,13 +421,12 @@ a {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0e17;
+  background: var(--bg-subtle);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: var(--pitch-green);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: var(--accent-gold);
 }
-

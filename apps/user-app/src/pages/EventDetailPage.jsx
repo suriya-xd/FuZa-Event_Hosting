@@ -57,13 +57,13 @@ export default function EventDetailPage({
           className="btn-secondary"
           style={{ padding: '8px 14px', fontSize: '0.85rem' }}
         >
-          {copied ? <Check size={16} style={{ color: 'var(--pitch-neon)' }} /> : <Share2 size={16} />}
+          {copied ? <Check size={16} style={{ color: 'var(--accent-gold)' }} /> : <Share2 size={16} />}
           {copied ? 'Link Copied!' : 'Share Match'}
         </button>
       </div>
 
       {/* Main Header Card */}
-      <div className="glass-panel" style={{ padding: '32px', marginBottom: '24px', position: 'relative' }}>
+      <div className="glass-panel" style={{ padding: '32px', marginBottom: '24px', position: 'relative', background: 'var(--bg-card)', border: '1px solid var(--border-gold)' }}>
         {/* Status indicator bar */}
         <div style={{
           display: 'flex',
@@ -75,17 +75,20 @@ export default function EventDetailPage({
         }}>
           <div className="capacity-pill">
             <span className={`capacity-indicator ${isFull ? 'capacity-full' : spotsLeft <= 3 ? 'capacity-limited' : 'capacity-available'}`} />
-            <span style={{ color: isFull ? '#ef4444' : spotsLeft <= 3 ? '#f59e0b' : '#34d399' }}>
+            <span style={{ 
+              color: isFull ? '#f87171' : spotsLeft <= 3 ? 'var(--accent-gold)' : '#4ade80',
+              fontWeight: 700 
+            }}>
               {isFull ? 'Fixture Full' : `${spotsLeft} spots available`}
             </span>
           </div>
 
           <div style={{
-            fontSize: '1.25rem',
+            fontSize: '1.2rem',
             fontWeight: 800,
-            color: 'var(--pitch-neon)',
-            background: 'rgba(16, 185, 129, 0.1)',
-            border: '1px solid rgba(16, 185, 129, 0.25)',
+            color: 'var(--accent-gold)',
+            background: 'rgba(236, 199, 46, 0.15)',
+            border: '1px solid rgba(236, 199, 46, 0.35)',
             padding: '6px 14px',
             borderRadius: '10px'
           }}>
@@ -96,7 +99,7 @@ export default function EventDetailPage({
         <h1 style={{
           fontSize: 'clamp(1.6rem, 3vw, 2.3rem)',
           fontWeight: 800,
-          color: '#ffffff',
+          color: 'var(--text-primary)',
           marginBottom: '16px',
           lineHeight: '1.25'
         }}>
@@ -109,32 +112,32 @@ export default function EventDetailPage({
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: '16px',
           padding: '20px',
-          background: 'rgba(255, 255, 255, 0.02)',
+          background: 'var(--bg-subtle)',
           border: '1px solid var(--border-glass)',
           borderRadius: '12px',
           marginBottom: '20px'
         }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-            <Calendar size={18} style={{ color: 'var(--pitch-neon)', marginTop: '2px' }} />
+            <Calendar size={18} style={{ color: 'var(--accent-gold)', marginTop: '2px' }} />
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Date & Time</div>
-              <div style={{ fontSize: '0.92rem', color: 'var(--text-primary)', fontWeight: 600 }}>{formattedDate}</div>
-              <div style={{ fontSize: '0.85rem', color: 'var(--pitch-neon)', fontWeight: 700 }}>{formattedTime} Kickoff</div>
+              <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>{formattedDate}</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--accent-gold)', fontWeight: 700 }}>{formattedTime} Kickoff</div>
             </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-            <MapPin size={18} style={{ color: 'var(--pitch-neon)', marginTop: '2px' }} />
+            <MapPin size={18} style={{ color: 'var(--accent-gold)', marginTop: '2px' }} />
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Venue</div>
-              <div style={{ fontSize: '0.92rem', color: 'var(--text-primary)', fontWeight: 600 }}>{event.venue_name}</div>
+              <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>{event.venue_name}</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{event.venue_address}</div>
               {event.venue_maps_url && (
                 <a 
                   href={event.venue_maps_url} 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--pos-def)', marginTop: '4px', textDecoration: 'underline' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--accent-gold)', marginTop: '4px', textDecoration: 'underline', fontWeight: 600 }}
                 >
                   Open in Maps <ExternalLink size={11} />
                 </a>
@@ -143,10 +146,10 @@ export default function EventDetailPage({
           </div>
 
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
-            <Users size={18} style={{ color: 'var(--pitch-neon)', marginTop: '2px' }} />
+            <Users size={18} style={{ color: 'var(--accent-gold)', marginTop: '2px' }} />
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Squad Capacity</div>
-              <div style={{ fontSize: '0.92rem', color: 'var(--text-primary)', fontWeight: 600 }}>
+              <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>
                 {event.participant_count || (event.participants?.length || 0)} / {event.max_participants} Players
               </div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Balanced Game Format</div>
@@ -166,9 +169,9 @@ export default function EventDetailPage({
           padding: '20px',
           borderRadius: '12px',
           background: isRegistered 
-            ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.05) 100%)' 
-            : 'rgba(255, 255, 255, 0.03)',
-          border: isRegistered ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-glass)',
+            ? 'rgba(236, 199, 46, 0.12)' 
+            : 'var(--bg-subtle)',
+          border: isRegistered ? '1px solid var(--border-gold)' : '1px solid var(--border-glass)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -178,12 +181,12 @@ export default function EventDetailPage({
           {isRegistered ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(16, 185, 129, 0.2)', color: 'var(--pitch-neon)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <ShieldCheck size={24} />
                 </div>
                 <div>
                   <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>You are registered for this fixture!</div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--pitch-neon)' }}>See you on the pitch. Don't forget your kit & shinpads.</div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--accent-gold)', fontWeight: 600 }}>See you on the pitch. Don't forget your kit & shinpads.</div>
                 </div>
               </div>
 
@@ -224,7 +227,7 @@ export default function EventDetailPage({
       </div>
 
       {/* PARTICIPANT ROSTER */}
-      <div className="glass-panel" style={{ padding: '28px' }}>
+      <div className="glass-panel" style={{ padding: '28px', background: 'var(--bg-card)' }}>
         <RosterGrid 
           participants={event.participants || []}
           maxParticipants={event.max_participants}
@@ -240,13 +243,13 @@ export default function EventDetailPage({
           left: '12px',
           right: '12px',
           zIndex: 85,
-          background: 'rgba(15, 23, 42, 0.95)',
+          background: 'rgba(26, 69, 38, 0.95)',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
-          border: '1px solid rgba(16, 185, 129, 0.4)',
+          border: '1px solid var(--border-gold)',
           borderRadius: '16px',
           padding: '12px 16px',
-          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.6)'
+          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
@@ -254,7 +257,7 @@ export default function EventDetailPage({
             <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '160px' }}>
               {event.title}
             </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--pitch-neon)', fontWeight: 700 }}>
+            <div style={{ fontSize: '0.78rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
               {costFormatted} • {isFull ? 'Full' : `${spotsLeft} spots`}
             </div>
           </div>

@@ -1,18 +1,20 @@
 :root {
-  --admin-bg: #0b0f19;
-  --admin-sidebar: #111827;
-  --admin-card: rgba(17, 24, 39, 0.85);
-  --admin-card-border: rgba(255, 255, 255, 0.08);
+  --admin-bg: #12331c;
+  --admin-sidebar: #173e22;
+  --admin-card: #1c4828;
+  --admin-card-border: rgba(255, 255, 255, 0.12);
   
-  --primary: #10b981;
-  --primary-hover: #059669;
-  --primary-glow: rgba(16, 185, 129, 0.25);
+  --primary: #ECC72E;
+  --primary-hover: #f5d54c;
+  --primary-glow: rgba(236, 199, 46, 0.4);
+  --accent-gold: #ECC72E;
+  --pitch-green: #2F7842;
 
-  --text-main: #f9fafb;
-  --text-muted: #9ca3af;
-  --text-dim: #6b7280;
+  --text-main: #FFFFFF;
+  --text-muted: rgba(255, 255, 255, 0.80);
+  --text-dim: rgba(255, 255, 255, 0.55);
 
-  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-subtle: rgba(255, 255, 255, 0.1);
 
   --font-heading: 'Outfit', sans-serif;
   --font-body: 'Inter', sans-serif;
@@ -38,10 +40,18 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  background-image: 
+    linear-gradient(rgba(18, 51, 28, 0.88), rgba(15, 43, 23, 0.94)),
+    url('/turf-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: repeat;
+  background-attachment: fixed;
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-heading);
+  color: var(--text-main);
 }
 
 button {
@@ -76,13 +86,13 @@ button {
   border-radius: 14px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.35);
 }
 
 .admin-btn-primary {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  color: #ffffff;
-  font-weight: 600;
+  background: linear-gradient(135deg, #ECC72E 0%, #d8b224 100%);
+  color: #0d2615;
+  font-weight: 700;
   min-height: var(--touch-target-min);
   padding: 10px 20px;
   border-radius: 10px;
@@ -95,7 +105,7 @@ button {
 }
 
 .admin-btn-primary:hover {
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  background: linear-gradient(135deg, #f5d54c 0%, #ECC72E 100%);
   transform: translateY(-1px);
 }
 
@@ -104,8 +114,8 @@ button {
 }
 
 .admin-btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-main);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
   font-weight: 500;
   min-height: var(--touch-target-min);
   padding: 9px 16px;
@@ -115,11 +125,13 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: all 0.2s ease;
 }
 
 .admin-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(236, 199, 46, 0.4);
 }
 
 .admin-btn-secondary:active {
@@ -128,14 +140,15 @@ button {
 
 .admin-input {
   width: 100%;
-  background: #0f172a;
-  border: 1px solid var(--admin-card-border);
+  background: #0f2b17;
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
   padding: 11px 14px;
-  color: var(--text-main);
+  color: #ffffff;
   font-size: 16px; /* Prevents iOS Safari auto-zoom */
   min-height: var(--touch-target-min);
   font-family: var(--font-body);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
   transition: all 0.2s ease;
 }
 
@@ -175,6 +188,7 @@ button {
   font-size: 0.75rem;
   letter-spacing: 0.05em;
   border-bottom: 1px solid var(--border-subtle);
+  background: rgba(18, 51, 28, 0.6);
 }
 
 .admin-table td {
@@ -184,6 +198,5 @@ button {
 }
 
 .admin-table tr:hover td {
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(236, 199, 46, 0.06);
 }
-
