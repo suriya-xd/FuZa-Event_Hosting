@@ -33,20 +33,18 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
             cursor: 'pointer'
           }}
         >
-          <div style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, #2F7842 0%, #1e4d29 100%)',
-            border: '1px solid rgba(236, 199, 46, 0.35)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.25rem',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
-          }}>
-            ⚽
-          </div>
+          <img 
+            src="/logo.svg" 
+            alt="FuZa Logo" 
+            style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '10px',
+              objectFit: 'contain',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+              border: '1px solid rgba(236, 199, 46, 0.35)'
+            }}
+          />
           <div>
             <div style={{
               fontFamily: 'var(--font-heading)',

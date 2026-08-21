@@ -2,7 +2,12 @@ import logging
 import hmac
 import hashlib
 from typing import Dict, Any, Optional
-import razorpay
+
+try:
+    import razorpay
+except ImportError:
+    razorpay = None
+
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -12,7 +17,7 @@ class RazorpayService:
         self._client = None
 
     @property
-    def client(self) -> Optional[razorpay.Client]:
+    def client(self) -> Optional[Any]:
         if self._client is None and settings.RAZORPAY_KEY_ID and settings.RAZORPAY_KEY_SECRET:
             try:
                 self._client = razorpay.Client(

@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, PlusCircle, Image, BarChart3, LogOut, Shield } from 'lucide-react';
+import { LayoutDashboard, PlusCircle, Image, BarChart3, Users, LogOut, Shield } from 'lucide-react';
 
 export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogout }) {
   return (
@@ -25,20 +25,18 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
       }}>
         {/* Brand */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <div style={{
-            width: '34px',
-            height: '34px',
-            borderRadius: '8px',
-            background: 'linear-gradient(135deg, #2F7842 0%, #1e4d29 100%)',
-            border: '1px solid rgba(236, 199, 46, 0.35)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.1rem',
-            boxShadow: '0 4px 10px rgba(0, 0, 0, 0.3)'
-          }}>
-            🛡️
-          </div>
+          <img 
+            src="/logo.svg" 
+            alt="FuZa Admin" 
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '8px',
+              objectFit: 'contain',
+              boxShadow: '0 4px 10px rgba(0, 0, 0, 0.3)',
+              border: '1px solid rgba(236, 199, 46, 0.35)'
+            }}
+          />
           <div>
             <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#FFFFFF' }}>FuZa Admin</div>
             <div style={{ fontSize: '0.68rem', color: 'var(--accent-gold)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -127,6 +125,26 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
           >
             <BarChart3 size={15} />
             Analytics & Turnout
+          </button>
+
+          <button
+            onClick={() => setActiveTab('users')}
+            style={{
+              padding: '8px 14px',
+              borderRadius: '8px',
+              background: activeTab === 'users' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
+              color: activeTab === 'users' ? 'var(--accent-gold)' : 'var(--text-muted)',
+              border: activeTab === 'users' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
+              fontWeight: 700,
+              fontSize: '0.86rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <Users size={15} />
+            Team & Admins
           </button>
         </nav>
 

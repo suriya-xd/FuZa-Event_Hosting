@@ -336,12 +336,19 @@ export default function App() {
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-            <div>
-              <div style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '1rem', marginBottom: '4px' }}>
-                ⚽ FuZa Community Football
-              </div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Recreational match management & instant squad booking
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <img 
+                src="/logo.svg" 
+                alt="FuZa" 
+                style={{ width: '28px', height: '28px', borderRadius: '7px', objectFit: 'contain', border: '1px solid rgba(236, 199, 46, 0.3)' }} 
+              />
+              <div>
+                <div style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.95rem' }}>
+                  FuZa Community Football
+                </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  Recreational match management & instant squad booking
+                </div>
               </div>
             </div>
           </div>

@@ -104,5 +104,86 @@ export const adminApi = {
       console.warn('Backend error on getDashboardAnalytics:', e);
       return null;
     }
+  },
+
+  // Admin User & Invite Management
+  async getAdmins() {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/admins`);
+      if (!res.ok) throw new Error('Failed to fetch admins');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend error on getAdmins:', e);
+      return null;
+    }
+  },
+
+  async inviteAdmin(inviteData) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/admins/invite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inviteData)
+      });
+      if (!res.ok) throw new Error('Failed to create invitation');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend error on inviteAdmin:', e);
+      return null;
+    }
+  },
+
+  async resendInvite(inviteId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/admins/invite/${inviteId}/resend`, {
+        method: 'POST'
+      });
+      if (!res.ok) throw new Error('Failed to resend invite');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend error on resendInvite:', e);
+      return null;
+    }
+  },
+
+  async revokeInvite(inviteId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/admins/invite/${inviteId}`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) throw new Error('Failed to revoke invite');
+      return true;
+    } catch (e) {
+      console.warn('Backend error on revokeInvite:', e);
+      return false;
+    }
+  },
+
+  async updateAdminRole(adminId, role) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/admins/${adminId}/role`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role })
+      });
+      if (!res.ok) throw new Error('Failed to update role');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend error on updateAdminRole:', e);
+      return null;
+    }
+  },
+
+  async removeAdmin(adminId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/admins/${adminId}`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) throw new Error('Failed to remove admin');
+      return true;
+    } catch (e) {
+      console.warn('Backend error on removeAdmin:', e);
+      return false;
+    }
   }
 };

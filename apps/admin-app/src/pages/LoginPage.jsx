@@ -62,21 +62,20 @@ export default function LoginPage({ onLoginSuccess }) {
       >
         {/* Logo & Header */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-          <div style={{
-            width: '52px',
-            height: '52px',
-            borderRadius: '14px',
-            background: 'linear-gradient(135deg, #2F7842 0%, #1e4d29 100%)',
-            border: '1px solid rgba(236, 199, 46, 0.35)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.5rem',
-            margin: '0 auto 14px auto',
-            boxShadow: '0 4px 14px rgba(0, 0, 0, 0.3)'
-          }}>
-            🛡️
-          </div>
+          <img 
+            src="/logo.svg" 
+            alt="FuZa Admin" 
+            style={{
+              width: '56px',
+              height: '56px',
+              borderRadius: '14px',
+              objectFit: 'contain',
+              margin: '0 auto 14px auto',
+              display: 'block',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35)',
+              border: '1px solid rgba(236, 199, 46, 0.4)'
+            }}
+          />
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)' }}>
             FuZa Admin Portal
           </h1>

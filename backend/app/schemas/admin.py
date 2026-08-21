@@ -1,0 +1,44 @@
+from pydantic import BaseModel
+from typing import Optional, List
+from datetime import datetime
+
+class AdminUserResponse(BaseModel):
+    id: str
+    name: str
+    email: str
+    username: Optional[str] = None
+    role: str = "organizer"  # 'super_admin' | 'organizer' | 'media_manager'
+    display_picture_url: Optional[str] = None
+    two_factor_enabled: bool = True
+    status: str = "active"
+    created_at: Optional[datetime] = None
+    last_active: Optional[datetime] = None
+
+class AdminInviteCreate(BaseModel):
+    name: str
+    email: str
+    role: str = "organizer"  # 'super_admin' | 'organizer' | 'media_manager'
+    custom_message: Optional[str] = None
+    expiry_days: int = 7
+
+class AdminInviteResponse(BaseModel):
+    id: str
+    email: str
+    name: str
+    role: str
+    token: str
+    invite_url: str
+    status: str  # 'pending' | 'accepted' | 'revoked' | 'expired'
+    invited_by_name: Optional[str] = "Head Organizer"
+    custom_message: Optional[str] = None
+    expires_at: datetime
+    created_at: datetime
+
+class AdminRoleUpdate(BaseModel):
+    role: str  # 'super_admin' | 'organizer' | 'media_manager'
+
+class AdminListResponse(BaseModel):
+    admins: List[AdminUserResponse]
+    invitations: List[AdminInviteResponse]
+    total_admins: int
+    pending_invitations_count: int

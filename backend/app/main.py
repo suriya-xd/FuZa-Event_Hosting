@@ -11,6 +11,7 @@ from app.api.v1.media import router as media_router
 from app.api.v1.profiles import router as profiles_router
 from app.api.v1.calendar import router as calendar_router
 from app.api.v1.analytics import router as analytics_router
+from app.api.v1.admins import router as admins_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("fuza-api")
@@ -41,6 +42,7 @@ app.include_router(media_router, prefix=api_v1_prefix)
 app.include_router(profiles_router, prefix=api_v1_prefix)
 app.include_router(calendar_router, prefix=api_v1_prefix)
 app.include_router(analytics_router, prefix=api_v1_prefix)
+app.include_router(admins_router, prefix=api_v1_prefix)
 
 @app.get("/health", tags=["Health"])
 def health_check():
