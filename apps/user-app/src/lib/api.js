@@ -101,22 +101,29 @@ export const api = {
   },
 
   // Payments & Razorpay API
-  async createOrder(eventId, userId, userEmail) {
+  async createOrder(eventIdOrPayload, userId, userEmail) {
     try {
+      const payload = typeof eventIdOrPayload === 'object'
+        ? eventIdOrPayload
+        : { event_id: eventIdOrPayload };
+
       const res = await fetch(`${BACKEND_API_URL}/payments/create-order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-id': userId,
-          'x-user-email': userEmail
+          ...(userId ? { 'x-user-id': userId } : {}),
+          ...(userEmail ? { 'x-user-email': userEmail } : {})
         },
-        body: JSON.stringify({ event_id: eventId })
+        body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error('Failed to create Razorpay order');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.detail || 'Failed to create Razorpay order');
+      }
       return await res.json();
     } catch (e) {
       console.warn('Backend error on createOrder:', e);
-      return null;
+      throw e;
     }
   },
 
@@ -126,15 +133,18 @@ export const api = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-id': userId
+          ...(userId ? { 'x-user-id': userId } : {})
         },
         body: JSON.stringify(paymentPayload)
       });
-      if (!res.ok) throw new Error('Failed to verify Razorpay payment');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.detail || 'Failed to verify Razorpay payment');
+      }
       return await res.json();
     } catch (e) {
       console.warn('Backend error on verifyPayment:', e);
-      return null;
+      throw e;
     }
   },
 

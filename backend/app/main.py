@@ -44,6 +44,14 @@ app.include_router(calendar_router, prefix=api_v1_prefix)
 app.include_router(analytics_router, prefix=api_v1_prefix)
 app.include_router(admins_router, prefix=api_v1_prefix)
 
+# Standard root endpoints aliases (/api/create-order and /api/verify-payment)
+from app.api.v1.payments import create_order, verify_payment
+app.add_api_route("/api/create-order", create_order, methods=["POST"], tags=["Payments"], summary="Standard Razorpay Create Order")
+app.add_api_route("/api/verify-payment", verify_payment, methods=["POST"], tags=["Payments"], summary="Standard Razorpay Verify Signature")
+app.add_api_route("/create-order", create_order, methods=["POST"], tags=["Payments"], include_in_schema=False)
+app.add_api_route("/verify-payment", verify_payment, methods=["POST"], tags=["Payments"], include_in_schema=False)
+
+
 @app.get("/health", tags=["Health"])
 def health_check():
     """Service health check endpoint."""

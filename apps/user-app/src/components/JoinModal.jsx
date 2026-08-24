@@ -27,36 +27,51 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
     }
 
     try {
-      const orderData = await api.createOrder(event.id, user?.id || 'f7829a1b-3c4d-4e6f-8a8b-9c0d1e2f3a4b', user?.email || 'player@fuza.com');
+      const orderData = await api.createOrder(
+        event.id,
+        user?.id || 'f7829a1b-3c4d-4e6f-8a8b-9c0d1e2f3a4b',
+        user?.email || 'player@fuza.com'
+      );
 
-      if (typeof window !== 'undefined' && window.Razorpay && orderData) {
+      const razorpayKey = orderData?.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TTe3Sy8CgV9u69';
+
+      if (typeof window !== 'undefined' && window.Razorpay && orderData?.order_id) {
         const options = {
-          key: orderData.key_id,
-          amount: orderData.amount_cents,
-          currency: orderData.currency,
+          key: razorpayKey,
+          amount: orderData.amount || orderData.amount_cents || event.cost_cents,
+          currency: orderData.currency || 'INR',
           name: "FuZa Football Events",
           description: `Registration: ${event.title}`,
           order_id: orderData.order_id,
           prefill: {
             name: user?.name || '',
-            email: user?.email || 'player@fuza.com'
+            email: user?.email || 'player@fuza.com',
+            contact: user?.phone || ''
           },
           theme: { color: "#2F7842" },
           handler: async function (response) {
             try {
-              await api.verifyPayment({
+              setIsProcessing(true);
+              const verifyRes = await api.verifyPayment({
                 registration_id: orderData.registration_id,
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature
               }, user?.id);
+
+              if (verifyRes && verifyRes.status === 'success') {
+                setIsProcessing(false);
+                setStep('success');
+                try { confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } }); } catch (e) {}
+                setTimeout(() => { onConfirmJoin(event); }, 1800);
+              } else {
+                throw new Error(verifyRes?.detail || 'Payment signature verification failed.');
+              }
             } catch (err) {
-              console.warn("Payment signature verification warning:", err);
+              console.error("Payment verification error:", err);
+              setErrorMsg(err.message || 'Payment verification failed. Please contact support.');
+              setIsProcessing(false);
             }
-            setIsProcessing(false);
-            setStep('success');
-            try { confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } }); } catch (e) {}
-            setTimeout(() => { onConfirmJoin(event); }, 1800);
           },
           modal: {
             ondismiss: function () {
@@ -64,21 +79,24 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
             }
           }
         };
+
         const rzp = new window.Razorpay(options);
+        rzp.on('payment.failed', function (response) {
+          console.error("Razorpay payment failed:", response.error);
+          setErrorMsg(response.error?.description || 'Payment transaction failed. Please try again.');
+          setIsProcessing(false);
+        });
+
         rzp.open();
         return;
+      } else {
+        throw new Error('Razorpay SDK failed to load. Please refresh and try again.');
       }
     } catch (e) {
-      console.warn("Order creation error, executing fallback:", e);
-    }
-
-    // Fallback simulation for dev environment
-    setTimeout(() => {
+      console.error("Order creation error:", e);
+      setErrorMsg(e.message || 'Unable to initiate checkout. Please try again.');
       setIsProcessing(false);
-      setStep('success');
-      try { confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } }); } catch (e) {}
-      setTimeout(() => { onConfirmJoin(event); }, 1800);
-    }, 1200);
+    }
   };
 
   return (
@@ -230,6 +248,24 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
                   </div>
                   <span style={{ fontSize: '0.72rem', color: 'var(--accent-gold)', background: 'rgba(236, 199, 46, 0.15)', padding: '3px 8px', borderRadius: '4px', fontWeight: 600 }}>Instant Checkout</span>
                 </div>
+              </div>
+            )}
+
+            {errorMsg && (
+              <div style={{
+                background: 'rgba(239, 68, 68, 0.12)',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                borderRadius: '8px',
+                padding: '10px 14px',
+                marginBottom: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                color: '#f87171',
+                fontSize: '0.86rem'
+              }}>
+                <AlertCircle size={18} style={{ flexShrink: 0 }} />
+                <span>{errorMsg}</span>
               </div>
             )}
 

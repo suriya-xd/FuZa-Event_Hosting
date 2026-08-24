@@ -2,15 +2,29 @@ import logging
 import hmac
 import hashlib
 from typing import Dict, Any, Optional
+import uuid
 
 try:
     import razorpay
+    import razorpay.errors
 except ImportError:
     razorpay = None
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+class RazorpayAuthError(Exception):
+    """Raised when Razorpay credentials fail authentication."""
+    pass
+
+class RazorpayAPIError(Exception):
+    """Raised when Razorpay API returns a server or gateway error."""
+    pass
+
+class RazorpayValidationError(Exception):
+    """Raised when order parameters are invalid."""
+    pass
 
 class RazorpayService:
     def __init__(self):
@@ -29,51 +43,87 @@ class RazorpayService:
 
     def create_order(
         self,
-        event_id: str,
-        event_title: str,
-        user_id: str,
-        user_email: str,
-        cost_cents: int,
-        currency: str = "INR"
+        amount: int,
+        currency: str = "INR",
+        receipt: Optional[str] = None,
+        notes: Optional[Dict[str, Any]] = None,
+        event_id: Optional[str] = None,
+        event_title: Optional[str] = None,
+        user_id: Optional[str] = None,
+        user_email: Optional[str] = None
     ) -> Dict[str, Any]:
         """
-        Creates a Razorpay Order for registering to a fixture.
-        Returns order_id, amount_cents, currency, and key_id.
+        Creates a Razorpay Order.
+        - amount: Amount in paise (minimum 100 paise = 1 INR).
+        - currency: Default INR.
+        - receipt: Unique receipt identifier.
+        - notes: Optional metadata key-value dict.
+        Returns: Dict with order_id, amount, amount_cents, currency, key_id, receipt.
         """
-        notes = {
-            "event_id": event_id,
-            "user_id": user_id,
-            "event_title": event_title,
-            "user_email": user_email
-        }
+        # Validate minimum amount
+        if amount is None or int(amount) < 100:
+            raise RazorpayValidationError("Order amount must be at least 100 paise (1 INR).")
+
+        order_notes = notes or {}
+        if event_id:
+            order_notes["event_id"] = str(event_id)
+        if event_title:
+            order_notes["event_title"] = str(event_title)
+        if user_id:
+            order_notes["user_id"] = str(user_id)
+        if user_email:
+            order_notes["user_email"] = str(user_email)
+
+        clean_receipt = receipt or f"rcpt_{uuid.uuid4().hex[:12]}"
+
         order_data = {
-            "amount": cost_cents,
+            "amount": int(amount),
             "currency": currency.upper(),
-            "receipt": f"rcpt_{event_id[:8]}_{user_id[:8]}",
-            "notes": notes
+            "receipt": clean_receipt,
+            "notes": order_notes
         }
 
-        if self.client and settings.RAZORPAY_KEY_ID != "rzp_test_placeholder":
+        # Check if real Razorpay credentials are present
+        is_live_key = (
+            settings.RAZORPAY_KEY_ID
+            and settings.RAZORPAY_KEY_ID != "rzp_test_placeholder"
+            and settings.RAZORPAY_KEY_SECRET
+            and settings.RAZORPAY_KEY_SECRET != "rzp_secret_placeholder"
+        )
+
+        if self.client and is_live_key:
             try:
                 order = self.client.order.create(data=order_data)
+                logger.info(f"Razorpay order created successfully: {order.get('id')}")
                 return {
                     "order_id": order["id"],
+                    "amount": order["amount"],
                     "amount_cents": order["amount"],
                     "currency": order["currency"],
-                    "key_id": settings.RAZORPAY_KEY_ID
+                    "key_id": settings.RAZORPAY_KEY_ID,
+                    "receipt": order.get("receipt", clean_receipt)
                 }
             except Exception as e:
-                logger.error(f"Razorpay order creation API error: {e}")
-                raise e
+                err_str = str(e)
+                logger.error(f"Razorpay order creation API error: {err_str}")
+                if "auth" in err_str.lower() or "unauthorized" in err_str.lower() or "authentication failed" in err_str.lower():
+                    raise RazorpayAuthError(f"Razorpay Authentication Failed: {err_str}")
+                if isinstance(e, getattr(razorpay.errors, "BadRequestError", tuple())):
+                    if "authentication failed" in err_str.lower():
+                        raise RazorpayAuthError(f"Razorpay Authentication Failed: {err_str}")
+                    raise RazorpayValidationError(f"Invalid order request: {err_str}")
+                raise RazorpayAPIError(f"Razorpay API Error: {err_str}")
 
         # Fallback / mock mode for development if key is unconfigured
         logger.info("Generating mock Razorpay order ID for development environment")
-        mock_order_id = f"order_mock_{event_id[:8]}_{user_id[:8]}"
+        mock_id = f"order_mock_{uuid.uuid4().hex[:14]}"
         return {
-            "order_id": mock_order_id,
-            "amount_cents": cost_cents,
+            "order_id": mock_id,
+            "amount": int(amount),
+            "amount_cents": int(amount),
             "currency": currency.upper(),
-            "key_id": settings.RAZORPAY_KEY_ID
+            "key_id": settings.RAZORPAY_KEY_ID or "rzp_test_mock",
+            "receipt": clean_receipt
         }
 
     def verify_payment_signature(
@@ -84,22 +134,36 @@ class RazorpayService:
     ) -> bool:
         """
         Verifies client-side payment signature from Razorpay Modal.
-        HMAC SHA256 of (razorpay_order_id + "|" + razorpay_payment_id) with RAZORPAY_KEY_SECRET.
+        Algorithm: HMAC-SHA256(order_id + "|" + payment_id, KEY_SECRET)
+        Returns True if signatures match, False otherwise.
         """
+        if not razorpay_order_id or not razorpay_payment_id or not razorpay_signature:
+            logger.warning("Payment signature verification failed: Missing required verification parameters.")
+            return False
+
         # Development / mock mode validation fallback
-        if razorpay_order_id.startswith("order_mock_") or razorpay_signature == "mock_signature":
-            logger.info("Accepting mock Razorpay signature in dev mode")
+        if (
+            (razorpay_order_id.startswith("order_mock_") or razorpay_signature == "mock_signature")
+            and settings.APP_ENV == "development"
+        ):
+            logger.info("Accepting mock Razorpay signature in development mode")
             return True
 
-        # Pure python HMAC verification check
-        generated_sig = hmac.new(
-            settings.RAZORPAY_KEY_SECRET.encode("utf-8"),
-            f"{razorpay_order_id}|{razorpay_payment_id}".encode("utf-8"),
-            hashlib.sha256
-        ).hexdigest()
-        if hmac.compare_digest(generated_sig, razorpay_signature):
-            return True
+        # HMAC-SHA256 calculation
+        try:
+            generated_sig = hmac.new(
+                settings.RAZORPAY_KEY_SECRET.encode("utf-8"),
+                f"{razorpay_order_id}|{razorpay_payment_id}".encode("utf-8"),
+                hashlib.sha256
+            ).hexdigest()
 
+            if hmac.compare_digest(generated_sig, razorpay_signature):
+                logger.info(f"Signature verified successfully for order {razorpay_order_id}")
+                return True
+        except Exception as e:
+            logger.error(f"Error computing HMAC-SHA256 signature: {e}")
+
+        # Check via Razorpay SDK utility as secondary verification
         if self.client and settings.RAZORPAY_KEY_SECRET != "rzp_secret_placeholder":
             try:
                 self.client.utility.verify_payment_signature({
@@ -108,12 +172,8 @@ class RazorpayService:
                     "razorpay_signature": razorpay_signature
                 })
                 return True
-            except razorpay.errors.SignatureVerificationError as e:
-                logger.error(f"Razorpay signature verification failed: {e}")
-                return False
             except Exception as e:
-                logger.error(f"Error during signature verification: {e}")
-                return False
+                logger.warning(f"Razorpay SDK signature verification failed: {e}")
 
         return False
 

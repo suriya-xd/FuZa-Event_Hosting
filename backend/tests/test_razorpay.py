@@ -1,41 +1,41 @@
 import hmac
 import hashlib
-from app.services.razorpay_service import razorpay_service
+import pytest
+from fastapi.testclient import TestClient
+from app.main import app
+from app.core.config import settings
+from app.services.razorpay_service import razorpay_service, RazorpayValidationError
+
+client = TestClient(app)
 
 def test_razorpay_service_order_creation():
+    """Test Razorpay service order creation with valid amount."""
     order = razorpay_service.create_order(
+        amount=50000,
+        currency="INR",
         event_id="evt_test123",
         event_title="Friday Night Football",
         user_id="usr_player1",
-        user_email="player@test.com",
-        cost_cents=50000,
-        currency="INR"
+        user_email="player@test.com"
     )
     assert "order_id" in order
+    assert order["amount"] == 50000
     assert order["amount_cents"] == 50000
     assert order["currency"] == "INR"
     assert "key_id" in order
 
-def test_razorpay_signature_verification_fallback():
-    order_id = "order_mock_12345"
-    payment_id = "pay_mock_67890"
-    signature = "mock_signature"
+def test_razorpay_service_minimum_amount_validation():
+    """Test Razorpay service validates minimum amount >= 100 paise."""
+    with pytest.raises(RazorpayValidationError):
+        razorpay_service.create_order(amount=50)
 
-    is_valid = razorpay_service.verify_payment_signature(
-        razorpay_order_id=order_id,
-        razorpay_payment_id=payment_id,
-        razorpay_signature=signature
-    )
-    assert is_valid is True
-
-from app.core.config import settings
-
-def test_razorpay_hmac_calculation():
-    order_id = "order_9999"
-    payment_id = "pay_8888"
+def test_razorpay_hmac_signature_verification_success():
+    """Test HMAC-SHA256 signature calculation and verification."""
+    order_id = "order_test_9999"
+    payment_id = "pay_test_8888"
     secret = settings.RAZORPAY_KEY_SECRET
 
-    sig = hmac.new(
+    generated_sig = hmac.new(
         secret.encode("utf-8"),
         f"{order_id}|{payment_id}".encode("utf-8"),
         hashlib.sha256
@@ -44,6 +44,87 @@ def test_razorpay_hmac_calculation():
     is_valid = razorpay_service.verify_payment_signature(
         razorpay_order_id=order_id,
         razorpay_payment_id=payment_id,
-        razorpay_signature=sig
+        razorpay_signature=generated_sig
     )
     assert is_valid is True
+
+def test_razorpay_hmac_signature_verification_failure():
+    """Test signature verification fails on tampered/invalid signature."""
+    order_id = "order_test_9999"
+    payment_id = "pay_test_8888"
+    tampered_sig = "invalid_tampered_signature_123456789"
+
+    is_valid = razorpay_service.verify_payment_signature(
+        razorpay_order_id=order_id,
+        razorpay_payment_id=payment_id,
+        razorpay_signature=tampered_sig
+    )
+    assert is_valid is False
+
+def test_api_create_order_endpoint_direct_amount():
+    """Test standard POST /api/create-order endpoint with direct amount."""
+    response = client.post(
+        "/api/create-order",
+        json={"amount": 75000, "currency": "INR", "receipt": "rcpt_test_001"}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert "order_id" in data
+    assert data["amount"] == 75000
+    assert data["currency"] == "INR"
+    assert data["key_id"] == settings.RAZORPAY_KEY_ID
+
+def test_api_create_order_endpoint_invalid_amount():
+    """Test POST /api/create-order returns 400 for amount < 100 paise."""
+    response = client.post(
+        "/api/create-order",
+        json={"amount": 50, "currency": "INR"}
+    )
+    assert response.status_code == 400
+
+def test_api_verify_payment_endpoint_success():
+    """Test standard POST /api/verify-payment endpoint with valid HMAC signature."""
+    order_id = "order_api_test_123"
+    payment_id = "pay_api_test_456"
+    secret = settings.RAZORPAY_KEY_SECRET
+
+    sig = hmac.new(
+        secret.encode("utf-8"),
+        f"{order_id}|{payment_id}".encode("utf-8"),
+        hashlib.sha256
+    ).hexdigest()
+
+    response = client.post(
+        "/api/verify-payment",
+        json={
+            "razorpay_order_id": order_id,
+            "razorpay_payment_id": payment_id,
+            "razorpay_signature": sig
+        }
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "success"
+    assert data["order_id"] == order_id
+    assert data["payment_id"] == payment_id
+
+def test_api_verify_payment_endpoint_invalid_signature():
+    """Test POST /api/verify-payment returns 400 on signature mismatch."""
+    response = client.post(
+        "/api/verify-payment",
+        json={
+            "razorpay_order_id": "order_xyz",
+            "razorpay_payment_id": "pay_xyz",
+            "razorpay_signature": "fake_wrong_signature"
+        }
+    )
+    assert response.status_code == 400
+    assert "Invalid payment signature" in response.json()["detail"]
+
+def test_api_verify_payment_endpoint_missing_fields():
+    """Test POST /api/verify-payment returns 422/400 on missing required fields."""
+    response = client.post(
+        "/api/verify-payment",
+        json={"razorpay_order_id": "order_xyz"}
+    )
+    assert response.status_code in [400, 422]
