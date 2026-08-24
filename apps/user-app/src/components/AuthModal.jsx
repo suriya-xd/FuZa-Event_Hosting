@@ -274,9 +274,9 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               src="/logo.svg" 
               alt="FuZa" 
               style={{
-                width: '34px',
-                height: '34px',
-                borderRadius: '10px',
+                width: '40px',
+                height: '40px',
+                borderRadius: '11px',
                 objectFit: 'contain',
                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
                 border: '1px solid rgba(236, 199, 46, 0.35)'

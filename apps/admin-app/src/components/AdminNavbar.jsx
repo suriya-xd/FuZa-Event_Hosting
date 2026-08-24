@@ -29,11 +29,11 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
             src="/logo.svg" 
             alt="FuZa Admin" 
             style={{
-              width: '34px',
-              height: '34px',
-              borderRadius: '8px',
+              width: '42px',
+              height: '42px',
+              borderRadius: '11px',
               objectFit: 'contain',
-              boxShadow: '0 4px 10px rgba(0, 0, 0, 0.3)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
               border: '1px solid rgba(236, 199, 46, 0.35)'
             }}
           />

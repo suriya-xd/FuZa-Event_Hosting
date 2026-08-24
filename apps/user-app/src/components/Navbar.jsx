@@ -37,12 +37,12 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
             src="/logo.svg" 
             alt="FuZa Logo" 
             style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '10px',
+              width: '44px',
+              height: '44px',
+              borderRadius: '12px',
               objectFit: 'contain',
-              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-              border: '1px solid rgba(236, 199, 46, 0.35)'
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
+              border: '1px solid rgba(236, 199, 46, 0.4)'
             }}
           />
           <div>

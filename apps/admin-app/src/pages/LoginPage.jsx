@@ -66,13 +66,13 @@ export default function LoginPage({ onLoginSuccess }) {
             src="/logo.svg" 
             alt="FuZa Admin" 
             style={{
-              width: '56px',
-              height: '56px',
-              borderRadius: '14px',
+              width: '64px',
+              height: '64px',
+              borderRadius: '16px',
               objectFit: 'contain',
-              margin: '0 auto 14px auto',
+              margin: '0 auto 16px auto',
               display: 'block',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35)',
+              boxShadow: '0 6px 20px rgba(0, 0, 0, 0.35)',
               border: '1px solid rgba(236, 199, 46, 0.4)'
             }}
           />

@@ -327,65 +327,42 @@ export default function App() {
 
       {/* Footer */}
       <footer style={{
-        padding: user ? '32px 20px calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 24px) 20px' : '32px 20px 24px 20px',
+        padding: user ? '24px 20px calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 20px) 20px' : '24px 20px',
         borderTop: '1px solid var(--border-glass)',
         color: 'var(--text-muted)',
         fontSize: '0.85rem',
         background: 'rgba(10, 14, 23, 0.95)'
       }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <img 
-                src="/logo.svg" 
-                alt="FuZa" 
-                style={{ width: '28px', height: '28px', borderRadius: '7px', objectFit: 'contain', border: '1px solid rgba(236, 199, 46, 0.3)' }} 
-              />
-              <div>
-                <div style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '0.95rem' }}>
-                  FuZa Community Football
-                </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  Recreational match management & instant squad booking
-                </div>
-              </div>
-            </div>
+        <div style={{
+          maxWidth: '1200px',
+          margin: '0 auto',
+          display: 'flex',
+          justify: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          fontSize: '0.78rem'
+        }}>
+          <div style={{ color: 'var(--text-muted)' }}>
+            © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
           </div>
 
-          {/* Razorpay Merchant Compliance Footer Bar */}
-          <div style={{
-            paddingTop: '16px',
-            borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-            display: 'flex',
-            justify: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '12px',
-            fontSize: '0.78rem'
-          }}>
-            <div style={{ color: 'var(--text-muted)' }}>
-              © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
+          {!user && (
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('terms')}>
+                Terms & Conditions
+              </span>
+              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('privacy')}>
+                Privacy Policy
+              </span>
+              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('refund')}>
+                Refund & Cancellation
+              </span>
+              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('contact')}>
+                Contact Us
+              </span>
             </div>
-
-            {!user && (
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-                <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('terms')}>
-                  Terms & Conditions
-                </span>
-                <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('privacy')}>
-                  Privacy Policy
-                </span>
-                <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('refund')}>
-                  Refund & Cancellation
-                </span>
-                <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('contact')}>
-                  Contact Us
-                </span>
-              </div>
-            )}
-          </div>
-
+          )}
         </div>
       </footer>
 
