@@ -9,7 +9,7 @@ from app.services.razorpay_service import razorpay_service, RazorpayValidationEr
 client = TestClient(app)
 
 def test_razorpay_service_order_creation():
-    """Test Razorpay service order creation with valid amount."""
+    """Test Razorpay service order creation with valid amount. Ok"""
     order = razorpay_service.create_order(
         amount=50000,
         currency="INR",
