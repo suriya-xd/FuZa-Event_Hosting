@@ -122,14 +122,38 @@ export default function App() {
     setShowPolicyModal(true);
   };
 
-  // Fetch initial data from backend API
+  // Helper to extract event slug/id from current window URL
+  const getEventSlugFromUrl = () => {
+    const pathname = window.location.pathname;
+    if (pathname.startsWith('/event/')) {
+      return decodeURIComponent(pathname.replace(/^\/event\/?/, '')).trim();
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('event')) {
+      return params.get('event').trim();
+    }
+    return null;
+  };
+
+  // Fetch initial data from backend API & resolve deep linked event
   useEffect(() => {
     async function loadData() {
       const backendEvents = await api.getEvents(true);
       if (Array.isArray(backendEvents)) {
         setEvents(backendEvents);
         localStorage.setItem('fuza_events', JSON.stringify(backendEvents));
+
+        // Check if user entered via /event/:slug or ?event=:slug
+        const targetSlug = getEventSlugFromUrl();
+        if (targetSlug) {
+          const matched = backendEvents.find(e => e.share_slug === targetSlug || e.id === targetSlug);
+          if (matched) {
+            setSelectedEvent(matched);
+            setActivePage('event-detail');
+          }
+        }
       }
+
       const backendMedia = await api.getMedia();
       if (Array.isArray(backendMedia)) {
         setMediaList(backendMedia);
@@ -137,6 +161,54 @@ export default function App() {
       }
     }
     loadData();
+  }, []);
+
+  // Initial deep link resolution check from cache/direct API call
+  useEffect(() => {
+    async function checkInitialRoute() {
+      const targetSlug = getEventSlugFromUrl();
+      if (!targetSlug) return;
+
+      const cachedEvents = localStorage.getItem('fuza_events');
+      if (cachedEvents) {
+        try {
+          const parsed = JSON.parse(cachedEvents);
+          const found = parsed.find(e => e.share_slug === targetSlug || e.id === targetSlug);
+          if (found) {
+            setSelectedEvent(found);
+            setActivePage('event-detail');
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Fetch fixture directly if not yet in cache
+      try {
+        const fetched = await api.getEvent(targetSlug);
+        if (fetched && fetched.id) {
+          setSelectedEvent(fetched);
+          setActivePage('event-detail');
+        }
+      } catch (err) {
+        console.warn('Unable to resolve share URL fixture:', err);
+      }
+    }
+
+    checkInitialRoute();
+
+    // Listen to browser forward/back button navigation
+    const handlePopState = () => {
+      const targetSlug = getEventSlugFromUrl();
+      if (targetSlug) {
+        checkInitialRoute();
+      } else {
+        setActivePage('browse');
+        setSelectedEvent(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
   // Sync to local storage
@@ -159,6 +231,18 @@ export default function App() {
   const handleSelectEvent = (event) => {
     setSelectedEvent(event);
     setActivePage('event-detail');
+    const slug = event.share_slug || event.id;
+    if (window.location.pathname !== `/event/${slug}`) {
+      window.history.pushState({ page: 'event-detail', eventId: event.id }, '', `/event/${slug}`);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavigatePage = (page) => {
+    setActivePage(page);
+    if (page !== 'event-detail' && window.location.pathname !== '/') {
+      window.history.pushState({ page }, '', '/');
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -242,14 +326,20 @@ export default function App() {
 
   const registeredEvents = events.filter(e => registeredEventIds.includes(e.id));
 
+  const handleBackToBrowse = () => {
+    setActivePage('browse');
+    setSelectedEvent(null);
+    if (window.location.pathname !== '/') {
+      window.history.pushState({ page: 'browse' }, '', '/');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Navbar
         activePage={activePage}
-        setActivePage={(page) => {
-          setActivePage(page);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        setActivePage={handleNavigatePage}
         user={user}
         onLogin={handleOpenAuth}
         onLogout={handleLogout}
@@ -267,7 +357,7 @@ export default function App() {
         {activePage === 'event-detail' && (
           <EventDetailPage
             event={selectedEvent || events[0]}
-            onBack={() => setActivePage('browse')}
+            onBack={handleBackToBrowse}
             onJoinClick={handleJoinClick}
             isRegistered={selectedEvent && registeredEventIds.includes(selectedEvent.id)}
             onViewReceipt={handleViewReceipt}
@@ -404,10 +494,7 @@ export default function App() {
       {user && !showAuthModal && (
         <MobileBottomNav
           activePage={activePage}
-          setActivePage={(page) => {
-            setActivePage(page);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          setActivePage={handleNavigatePage}
           registeredCount={registeredEvents.length}
           user={user}
           onLogin={handleOpenAuth}

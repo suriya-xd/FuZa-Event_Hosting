@@ -33,7 +33,7 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
         user?.email || 'player@fuza.com'
       );
 
-      const razorpayKey = orderData?.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TTe3Sy8CgV9u69';
+      const razorpayKey = orderData?.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TTfUiu0ItYJG50';
 
       if (typeof window !== 'undefined' && window.Razorpay && orderData?.order_id) {
         const options = {

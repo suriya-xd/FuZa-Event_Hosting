@@ -1,4 +1,5 @@
 export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || '/api/v1';
+export const USER_APP_URL = (import.meta.env.VITE_USER_APP_URL || 'https://fu-za-event-hosting.vercel.app').replace(/\/+$/, '');
 
 export const adminApi = {
   // Check backend health

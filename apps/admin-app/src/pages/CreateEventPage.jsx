@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { PlusCircle, Calendar, MapPin, PoundSterling, Users, Link as LinkIcon, CheckCircle2 } from 'lucide-react';
+import { USER_APP_URL } from '../lib/api';
 
 export default function CreateEventPage({ onCreateEvent, onNavigate }) {
   const [title, setTitle] = useState('');
@@ -219,8 +220,8 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
             <label style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
               <LinkIcon size={14} style={{ color: 'var(--accent-gold)' }} /> Auto-Generated Share URL Preview
             </label>
-            <div style={{ fontFamily: 'monospace', fontSize: '0.86rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
-              https://app.fuza.com/event/{shareSlug || 'fixture-slug'}
+            <div style={{ fontFamily: 'monospace', fontSize: '0.86rem', color: 'var(--accent-gold)', fontWeight: 700, wordBreak: 'break-all' }}>
+              {USER_APP_URL}/event/{shareSlug || 'fixture-slug'}
             </div>
           </div>
 

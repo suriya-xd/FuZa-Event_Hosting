@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Calendar, Users, PoundSterling, PlusCircle, Share2, Check, ExternalLink, Shield } from 'lucide-react';
+import { USER_APP_URL } from '../lib/api';
 
 export default function DashboardPage({ events = [], onNavigate, onSelectEvent }) {
   const [copiedId, setCopiedId] = useState(null);
 
   const handleCopyLink = (event) => {
-    const url = `https://app.fuza.com/event/${event.share_slug || event.id}`;
+    const url = `${USER_APP_URL}/event/${event.share_slug || event.id}`;
     navigator.clipboard.writeText(url);
     setCopiedId(event.id);
     setTimeout(() => setCopiedId(null), 2000);

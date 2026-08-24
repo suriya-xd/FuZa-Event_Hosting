@@ -442,7 +442,7 @@ export const api = {
   },
 
   async signUpUser({ email, password, username, phone, name, display_picture_url, position, emergency_contact_name, emergency_contact_phone }) {
-    if (!email || !password || !username || !phone || !name) {
+    if (!email || !password || !username || !name) {
       throw new Error('Please fill in all required registration fields.');
     }
 
@@ -452,12 +452,14 @@ export const api = {
       throw new Error(`Username @${cleanUsername} is already taken. Please pick another handle.`);
     }
 
+    const resolvedPhone = phone ? phone.trim() : (emergency_contact_phone ? emergency_contact_phone.trim() : null);
+
     const metadata = {
       name: name.trim(),
       username: cleanUsername,
-      phone: phone.trim(),
+      phone: resolvedPhone,
       emergency_contact_name: emergency_contact_name ? emergency_contact_name.trim() : null,
-      emergency_contact_phone: emergency_contact_phone ? emergency_contact_phone.trim() : phone.trim(),
+      emergency_contact_phone: emergency_contact_phone ? emergency_contact_phone.trim() : resolvedPhone,
       display_picture_url: display_picture_url ? display_picture_url.trim() : `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`,
       position: position || 'Midfielder',
       role: 'user'

@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 
 export default function AuthModal({ initialMode = 'login', onSuccess, onClose }) {
   const [mode, setMode] = useState(initialMode); // 'login' | 'signup' | 'forgot'
-  const [step, setStep] = useState(1); // Sign-up wizard step 1, 2, 3
+  const [step, setStep] = useState(1); // Sign-up wizard step 1, 2
 
   const fileInputRef = useRef(null);
 
@@ -18,14 +18,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  // Form States - Step 2: Phone & OTP
-  const [phone, setPhone] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
-  const [otpNotice, setOtpNotice] = useState('');
-
-  // Form States - Step 3: Player Profile
+  // Form States - Step 2: Player Profile
   const [name, setName] = useState('');
   const [displayPicture, setDisplayPicture] = useState('');
   const [position, setPosition] = useState('Midfielder');
@@ -157,48 +150,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
     }
   };
 
-  // Send OTP handler
-  const handleSendOTP = async () => {
-    if (!phone || phone.trim().length < 7) {
-      setErrorMsg('Please enter a valid phone number with country code.');
-      return;
-    }
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      const res = await api.sendPhoneOTP(phone);
-      setOtpSent(true);
-      setOtpNotice(res.message || 'OTP code sent via SMS! (Dev code: 123456)');
-    } catch (err) {
-      setErrorMsg(err.message || 'Failed to send OTP code.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Verify OTP handler
-  const handleVerifyOTP = async (e) => {
-    e.preventDefault();
-    if (!otpSent) {
-      setErrorMsg('Please click "Send Verification Code" first.');
-      return;
-    }
-    setLoading(true);
-    setErrorMsg('');
-    try {
-      const res = await api.verifyPhoneOTP(phone, otpCode);
-      if (res.verified) {
-        setOtpVerified(true);
-        setStep(3);
-      }
-    } catch (err) {
-      setErrorMsg(err.message || 'Invalid verification code.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Step 3 Sign Up Submit
+  // Step 2 Sign Up Submit
   const handleSignUpSubmit = async (e) => {
     e.preventDefault();
     if (!name || !name.trim()) {
@@ -212,7 +164,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
         email,
         password,
         username: username.trim().replace(/^@/, ''),
-        phone,
+        phone: emergencyContactPhone ? emergencyContactPhone.trim() : '',
         name: name.trim(),
         display_picture_url: displayPicture || `https://api.dicebear.com/7.x/bottts/svg?seed=${username.trim()}`,
         position,
@@ -290,7 +242,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                 {mode === 'login' && 'Sign in with your Email or Username'}
-                {mode === 'signup' && `Step ${step} of 3 • ${step === 1 ? 'Credentials' : step === 2 ? 'Phone Verification' : 'Player Profile'}`}
+                {mode === 'signup' && `Step ${step} of 2 • ${step === 1 ? 'Credentials' : 'Player Profile'}`}
                 {mode === 'forgot' && 'We will send password reset instructions'}
               </div>
             </div>
@@ -325,7 +277,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '8px'
+            gap: '12px'
           }}>
             <div style={{ flex: 1, textAlign: 'center' }}>
               <div style={{
@@ -347,19 +299,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 transition: 'all 0.3s ease'
               }} />
               <div style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '4px', color: step === 2 ? 'var(--accent-gold)' : 'var(--text-muted)' }}>
-                2. Phone OTP
-              </div>
-            </div>
-
-            <div style={{ flex: 1, textAlign: 'center' }}>
-              <div style={{
-                height: '4px',
-                borderRadius: '2px',
-                background: step >= 3 ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.15)',
-                transition: 'all 0.3s ease'
-              }} />
-              <div style={{ fontSize: '0.68rem', fontWeight: 600, marginTop: '4px', color: step === 3 ? 'var(--accent-gold)' : 'var(--text-muted)' }}>
-                3. Profile
+                2. Profile
               </div>
             </div>
           </div>
@@ -609,7 +549,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 className="btn-primary"
                 style={{ width: '100%', justifyContent: 'center', padding: '12px', marginTop: '8px' }}
               >
-                {loading ? 'Checking account...' : <>Next: Phone Verification <ArrowRight size={16} /></>}
+                {loading ? 'Checking account...' : <>Next: Player Profile <ArrowRight size={16} /></>}
               </button>
 
               <div style={{ textAlign: 'center', marginTop: '8px' }}>
@@ -626,87 +566,9 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
           )}
 
           {/* ==================================================== */}
-          {/* SIGN UP WIZARD - STEP 2 (Phone & OTP) */}
+          {/* SIGN UP WIZARD - STEP 2 (Player Profile) */}
           {/* ==================================================== */}
           {mode === 'signup' && step === 2 && (
-            <form onSubmit={handleVerifyOTP} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  Mobile Phone Number *
-                </label>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <div style={{ position: 'relative', flex: 1 }}>
-                    <Phone size={16} style={{ position: 'absolute', left: '14px', top: '14px', color: 'var(--text-muted)' }} />
-                    <input
-                      type="tel"
-                      placeholder="+91 9876543210"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      required
-                      className="input-field"
-                      style={{ paddingLeft: '40px' }}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleSendOTP}
-                    disabled={loading}
-                    className="btn-secondary"
-                    style={{ padding: '0 14px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                  >
-                    {otpSent ? 'Resend Code' : 'Send Code'}
-                  </button>
-                </div>
-                {otpNotice && (
-                  <div style={{ fontSize: '0.78rem', color: 'var(--accent-gold)', marginTop: '6px', fontWeight: 500 }}>
-                    {otpNotice}
-                  </div>
-                )}
-              </div>
-
-              {otpSent && (
-                <div>
-                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                    Enter 6-Digit OTP Code *
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={6}
-                    placeholder="123456"
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/[^0-9]/g, ''))}
-                    required
-                    className="input-field"
-                    style={{ textAlign: 'center', letterSpacing: '6px', fontSize: '1.2rem', fontWeight: 700 }}
-                  />
-                </div>
-              )}
-
-              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="btn-secondary"
-                  style={{ flex: 1, justifyContent: 'center' }}
-                >
-                  <ArrowLeft size={16} /> Back
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || !otpSent}
-                  className="btn-primary"
-                  style={{ flex: 2, justifyContent: 'center' }}
-                >
-                  {loading ? <RefreshCw className="animate-spin" size={18} /> : <>Verify & Next <ArrowRight size={16} /></>}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* ==================================================== */}
-          {/* SIGN UP WIZARD - STEP 3 (Player Profile) */}
-          {/* ==================================================== */}
-          {mode === 'signup' && step === 3 && (
             <form onSubmit={handleSignUpSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
@@ -878,7 +740,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
+                  onClick={() => setStep(1)}
                   className="btn-secondary"
                   style={{ flex: 1, justifyContent: 'center' }}
                 >
