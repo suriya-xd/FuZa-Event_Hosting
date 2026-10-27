@@ -8,15 +8,8 @@ export default function AnalyticsPage({ events = [] }) {
   const totalCapacity = events.reduce((acc, e) => acc + (e.max_participants || 14), 0);
   const avgOccupancy = totalCapacity > 0 ? Math.round((totalRegistered / totalCapacity) * 100) : 0;
 
-  // Regular players mock list
-  const regularPlayers = [
-    { name: 'David Beckham', username: 'becks_7', position: 'Midfielder', matches: 12, attendanceRate: '100%', totalPaid: '₹6,000.00' },
-    { name: 'Marcus Rashford', username: 'mrashford10', position: 'Forward', matches: 10, attendanceRate: '90%', totalPaid: '₹5,000.00' },
-    { name: 'Virgil Van Dijk', username: 'vvd_colossus', position: 'Defender', matches: 9, attendanceRate: '100%', totalPaid: '₹4,500.00' },
-    { name: 'Alisson Becker', username: 'alisson_gk', position: 'Goalkeeper', matches: 9, attendanceRate: '88%', totalPaid: '₹4,500.00' },
-    { name: 'Kevin De Bruyne', username: 'kdb_assist', position: 'Midfielder', matches: 8, attendanceRate: '100%', totalPaid: '₹4,000.00' },
-    { name: 'Alex Morgan', username: 'alex_striker9', position: 'Forward', matches: 7, attendanceRate: '100%', totalPaid: '₹3,500.00' }
-  ];
+  // Regular players (populated dynamically from confirmed registrations)
+  const regularPlayers = [];
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
@@ -133,20 +126,28 @@ export default function AnalyticsPage({ events = [] }) {
             </tr>
           </thead>
           <tbody>
-            {regularPlayers.map((p, idx) => (
-              <tr key={idx}>
-                <td style={{ fontWeight: 600 }}>{p.name}</td>
-                <td style={{ color: 'var(--text-muted)' }}>@{p.username}</td>
-                <td>
-                  <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.78rem', border: '1px solid rgba(236, 199, 46, 0.35)' }}>
-                    {p.position}
-                  </span>
+            {regularPlayers.length === 0 ? (
+              <tr>
+                <td colSpan={6} style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-dim)' }}>
+                  No player attendance records yet.
                 </td>
-                <td style={{ fontWeight: 700 }}>{p.matches} matches</td>
-                <td style={{ color: '#4ade80', fontWeight: 600 }}>{p.attendanceRate}</td>
-                <td style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>{p.totalPaid}</td>
               </tr>
-            ))}
+            ) : (
+              regularPlayers.map((p, idx) => (
+                <tr key={idx}>
+                  <td style={{ fontWeight: 600 }}>{p.name}</td>
+                  <td style={{ color: 'var(--text-muted)' }}>@{p.username}</td>
+                  <td>
+                    <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.78rem', border: '1px solid rgba(236, 199, 46, 0.35)' }}>
+                      {p.position}
+                    </span>
+                  </td>
+                  <td style={{ fontWeight: 700 }}>{p.matches} matches</td>
+                  <td style={{ color: '#4ade80', fontWeight: 600 }}>{p.attendanceRate}</td>
+                  <td style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>{p.totalPaid}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

@@ -11,54 +11,8 @@ import { adminApi } from './lib/api';
 // Initial empty state for Admin App
 const INITIAL_ADMIN_EVENTS = [];
 const INITIAL_ADMIN_MEDIA = [];
-const INITIAL_ADMINS = [
-  {
-    id: 'admin-001',
-    name: 'Head Organizer',
-    email: 'admin@fuza.com',
-    username: 'head_organizer',
-    role: 'super_admin',
-    display_picture_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
-    two_factor_enabled: true,
-    status: 'active'
-  },
-  {
-    id: 'admin-002',
-    name: 'Sarah Jenkins',
-    email: 'sarah.j@fuza.com',
-    username: 'sarah_j',
-    role: 'organizer',
-    display_picture_url: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=150&q=80',
-    two_factor_enabled: true,
-    status: 'active'
-  },
-  {
-    id: 'admin-003',
-    name: 'David Silva',
-    email: 'david.silva@fuza.com',
-    username: 'david_pitch',
-    role: 'media_manager',
-    display_picture_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80',
-    two_factor_enabled: true,
-    status: 'active'
-  }
-];
-
-const INITIAL_INVITATIONS = [
-  {
-    id: 'inv-001',
-    email: 'marcus.rashford@fuza-staff.com',
-    name: 'Marcus Rashford',
-    role: 'organizer',
-    token: 'fuza_inv_mrc_789x4',
-    invite_url: 'https://fuza.app/admin/join?token=fuza_inv_mrc_789x4',
-    status: 'pending',
-    invited_by_name: 'Head Organizer',
-    custom_message: 'Welcome to the FuZa organizer squad!',
-    expires_at: new Date(Date.now() + 5 * 86400000).toISOString(),
-    created_at: new Date().toISOString()
-  }
-];
+const INITIAL_ADMINS = [];
+const INITIAL_INVITATIONS = [];
 
 export default function App() {
   const [adminUser, setAdminUser] = useState(() => {
@@ -87,12 +41,20 @@ export default function App() {
 
   const [admins, setAdmins] = useState(() => {
     const saved = localStorage.getItem('fuza_admin_users');
-    return saved ? JSON.parse(saved) : INITIAL_ADMINS;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return parsed.filter(a => a.id && !a.id.startsWith('admin-00'));
+    }
+    return INITIAL_ADMINS;
   });
 
   const [invitations, setInvitations] = useState(() => {
     const saved = localStorage.getItem('fuza_admin_invitations');
-    return saved ? JSON.parse(saved) : INITIAL_INVITATIONS;
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return parsed.filter(i => i.id && !i.id.startsWith('inv-001') && i.email !== 'marcus.rashford@fuza-staff.com');
+    }
+    return INITIAL_INVITATIONS;
   });
 
   // Load from backend API

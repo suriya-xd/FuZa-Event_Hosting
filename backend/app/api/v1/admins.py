@@ -17,20 +17,7 @@ def _build_invite_url(token: str) -> str:
     return f"https://fuza.app/admin/join?token={token}"
 
 # In-memory store fallback if Supabase DB table is pending migration execution
-_MEM_INVITES: List[dict] = [
-    {
-        "id": "inv-001",
-        "email": "marcus.rashford@fuza-staff.com",
-        "name": "Marcus Rashford",
-        "role": "organizer",
-        "token": "fuza_inv_mrc_789x4",
-        "status": "pending",
-        "invited_by_name": "Head Organizer",
-        "custom_message": "Welcome to the FuZa organizer squad!",
-        "expires_at": (datetime.now(timezone.utc) + timedelta(days=5)).isoformat(),
-        "created_at": datetime.now(timezone.utc).isoformat()
-    }
-]
+_MEM_INVITES: List[dict] = []
 
 @router.get("", response_model=AdminListResponse)
 def list_admins(x_user_id: Optional[str] = Header(None, description="Admin User ID")):
@@ -70,46 +57,8 @@ def list_admins(x_user_id: Optional[str] = Header(None, description="Admin User 
     except Exception as e:
         print(f"Notice: Supabase profiles query exception: {e}")
 
-    # If no admins found from DB, provide standard active admin roster
-    if not admins_list:
-        admins_list = [
-            AdminUserResponse(
-                id="admin-001",
-                name="Head Organizer",
-                email="admin@fuza.com",
-                username="head_organizer",
-                role="super_admin",
-                display_picture_url="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
-                two_factor_enabled=True,
-                status="active",
-                created_at=datetime.now(timezone.utc) - timedelta(days=90),
-                last_active=datetime.now(timezone.utc)
-            ),
-            AdminUserResponse(
-                id="admin-002",
-                name="Sarah Jenkins",
-                email="sarah.j@fuza.com",
-                username="sarah_j",
-                role="organizer",
-                display_picture_url="https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=150&q=80",
-                two_factor_enabled=True,
-                status="active",
-                created_at=datetime.now(timezone.utc) - timedelta(days=45),
-                last_active=datetime.now(timezone.utc) - timedelta(hours=2)
-            ),
-            AdminUserResponse(
-                id="admin-003",
-                name="David Silva",
-                email="david.silva@fuza.com",
-                username="david_pitch",
-                role="media_manager",
-                display_picture_url="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80",
-                two_factor_enabled=True,
-                status="active",
-                created_at=datetime.now(timezone.utc) - timedelta(days=20),
-                last_active=datetime.now(timezone.utc) - timedelta(hours=14)
-            )
-        ]
+    # No fallback mock data — return only real database admin users
+    # (admins_list remains empty if no profiles with role 'admin' are in DB)
 
     # Fetch invitations from DB
     try:

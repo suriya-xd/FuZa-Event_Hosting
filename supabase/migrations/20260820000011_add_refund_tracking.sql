@@ -7,9 +7,3 @@ ALTER TABLE public.payments
 
 -- 2. Create index for faster refund lookups
 CREATE INDEX IF NOT EXISTS idx_payments_refund_id ON public.payments (refund_id);
-
--- 3. Extend the registration_status ENUM to include 'cancelled' and 'refunded'.
---    ALTER TYPE ... ADD VALUE is idempotent-safe with IF NOT EXISTS (Postgres 9.6+).
-ALTER TYPE registration_status ADD VALUE IF NOT EXISTS 'cancelled';
-ALTER TYPE registration_status ADD VALUE IF NOT EXISTS 'refunded';
-
