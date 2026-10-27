@@ -351,8 +351,15 @@ export default function App() {
     setShowReceiptModal(true);
   };
 
-  const handleUpdateProfile = (updatedUser) => {
+  const handleUpdateProfile = async (updatedUser) => {
     setUser(updatedUser);
+    if (updatedUser?.id) {
+      try {
+        await api.updateProfile(updatedUser.id, updatedUser);
+      } catch (err) {
+        console.warn('Backend updateProfile error:', err);
+      }
+    }
   };
 
   const handleLogout = () => {

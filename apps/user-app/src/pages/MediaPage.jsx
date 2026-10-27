@@ -1,8 +1,50 @@
 import React, { useState } from 'react';
-import { Image, Tag, Calendar, X, Maximize2 } from 'lucide-react';
+import { Image, Tag, Calendar, X, Maximize2, Download, Check, RefreshCw } from 'lucide-react';
 
 export default function MediaPage({ mediaList = [], onSelectEvent }) {
   const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadSuccess, setDownloadSuccess] = useState(false);
+
+  const handleDownload = async (photo, e) => {
+    if (e) e.stopPropagation();
+    if (!photo || !photo.media_url || isDownloading) return;
+
+    setIsDownloading(true);
+    setDownloadSuccess(false);
+
+    try {
+      const response = await fetch(photo.media_url, { mode: 'cors' });
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      const cleanEventTitle = (photo.event_title || 'match-photo')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-');
+      link.download = `fuza-${cleanEventTitle}-${photo.id || Date.now()}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(blobUrl);
+
+      setDownloadSuccess(true);
+      setTimeout(() => setDownloadSuccess(false), 2500);
+    } catch (err) {
+      console.warn('Direct blob download failed, falling back to direct window open:', err);
+      const link = document.createElement('a');
+      link.href = photo.media_url;
+      link.target = '_blank';
+      link.download = `fuza-match-photo-${photo.id || Date.now()}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setDownloadSuccess(true);
+      setTimeout(() => setDownloadSuccess(false), 2500);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
@@ -80,57 +122,150 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
       {/* Fullscreen Lightbox Modal */}
       {selectedPhoto && (
         <div 
-          onClick={() => setSelectedPhoto(null)}
+          onClick={() => {
+            setSelectedPhoto(null);
+            setDownloadSuccess(false);
+          }}
           style={{
             position: 'fixed',
             inset: 0,
             zIndex: 100,
-            background: 'rgba(10, 26, 15, 0.92)',
-            backdropFilter: 'blur(12px)',
+            background: 'rgba(10, 26, 15, 0.94)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '24px'
+            padding: '20px'
           }}
         >
           <div 
             onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '900px', width: '100%', position: 'relative' }}
+            style={{
+              maxWidth: '960px',
+              width: '100%',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-gold)',
+              borderRadius: '20px',
+              padding: '16px',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
+            }}
           >
-            <button
-              onClick={() => setSelectedPhoto(null)}
-              style={{
-                position: 'absolute',
-                top: '-40px',
-                right: '0',
-                background: 'transparent',
-                border: 'none',
-                color: '#ffffff',
-                cursor: 'pointer'
-              }}
-            >
-              <X size={28} />
-            </button>
-
-            <img
-              src={selectedPhoto.media_url}
-              alt="Match photo"
-              style={{
-                width: '100%',
-                maxHeight: '75vh',
-                objectFit: 'contain',
-                borderRadius: '12px',
-                border: '1px solid var(--border-gold)'
-              }}
-            />
-
-            {selectedPhoto.event_title && (
-              <div style={{ marginTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                <div style={{ fontSize: '0.92rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
-                  ⚽ {selectedPhoto.event_title}
-                </div>
+            {/* Top Toolbar */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '12px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                {selectedPhoto.event_title ? (
+                  <span style={{
+                    color: 'var(--accent-gold)',
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis'
+                  }}>
+                    <Tag size={14} /> {selectedPhoto.event_title}
+                  </span>
+                ) : (
+                  <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600 }}>
+                    Match Photo
+                  </span>
+                )}
               </div>
-            )}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                {/* Download Button */}
+                <button
+                  onClick={(e) => handleDownload(selectedPhoto, e)}
+                  disabled={isDownloading}
+                  className="btn-primary"
+                  style={{
+                    padding: '8px 16px',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    borderRadius: '10px'
+                  }}
+                  title="Download photo to your device"
+                >
+                  {isDownloading ? (
+                    <>
+                      <RefreshCw className="animate-spin" size={14} />
+                      <span>Saving...</span>
+                    </>
+                  ) : downloadSuccess ? (
+                    <>
+                      <Check size={14} />
+                      <span>Downloaded!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download size={14} />
+                      <span>Download</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Close Button */}
+                <button
+                  onClick={() => {
+                    setSelectedPhoto(null);
+                    setDownloadSuccess(false);
+                  }}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.1)',
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    color: '#ffffff',
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease'
+                  }}
+                  aria-label="Close photo preview"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            {/* Photo Container */}
+            <div style={{
+              width: '100%',
+              maxHeight: '70vh',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#07150c',
+              borderRadius: '12px',
+              overflow: 'hidden'
+            }}>
+              <img
+                src={selectedPhoto.media_url}
+                alt={selectedPhoto.event_title || 'Match moment'}
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: '70vh',
+                  objectFit: 'contain',
+                  borderRadius: '10px'
+                }}
+              />
+            </div>
           </div>
         </div>
       )}

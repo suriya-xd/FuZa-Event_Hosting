@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { User, Phone, Shield, Save, CheckCircle2, AlertCircle, Upload, Trash2 } from 'lucide-react';
+import { User, Phone, Shield, Save, CheckCircle2, AlertCircle, Upload, Trash2, Lock } from 'lucide-react';
 
 export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPolicy }) {
   const [name, setName] = useState(user?.name || '');
   const [username, setUsername] = useState(user?.username || '');
+  const [phone, setPhone] = useState(user?.phone || '');
   const [position, setPosition] = useState(user?.position || 'Midfielder');
   const [displayPic, setDisplayPic] = useState(user?.display_picture_url || '');
   const [emergencyName, setEmergencyName] = useState(user?.emergency_contact_name || '');
@@ -31,7 +32,8 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
     const updated = {
       ...user,
       name: name.trim(),
-      username: username.trim(),
+      username: (user?.username || username || '').trim().replace(/^@/, ''),
+      phone: phone.trim(),
       position,
       display_picture_url: displayPic.trim(),
       emergency_contact_name: emergencyName.trim(),
@@ -143,16 +145,55 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
             </div>
 
             <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Username (@handle)
+                </label>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                  <Lock size={12} /> Permanent
+                </span>
+              </div>
+              <div style={{ position: 'relative' }}>
+                <span style={{ position: 'absolute', left: '14px', top: '12px', color: 'var(--text-muted)', fontWeight: 700 }}>@</span>
+                <input
+                  type="text"
+                  value={(user?.username || username || '').replace(/^@/, '')}
+                  disabled
+                  readOnly
+                  placeholder="striker9"
+                  className="input-field"
+                  style={{
+                    paddingLeft: '32px',
+                    paddingRight: '36px',
+                    cursor: 'not-allowed',
+                    opacity: 0.72,
+                    background: 'rgba(255, 255, 255, 0.04)',
+                    borderColor: 'rgba(255, 255, 255, 0.1)'
+                  }}
+                />
+                <Lock size={15} style={{ position: 'absolute', right: '14px', top: '14px', color: 'var(--text-muted)', opacity: 0.6 }} />
+              </div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                Username cannot be changed.
+              </div>
+            </div>
+
+            <div>
               <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                Username (@handle)
+                Phone Number *
               </label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. striker9"
-                className="input-field"
-              />
+              <div style={{ position: 'relative' }}>
+                <Phone size={16} style={{ position: 'absolute', left: '14px', top: '14px', color: 'var(--text-muted)' }} />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="e.g. +44 7911 123456"
+                  required
+                  className="input-field"
+                  style={{ paddingLeft: '40px' }}
+                />
+              </div>
             </div>
           </div>
 
@@ -270,26 +311,26 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
           Terms & Platform Policies
         </div>
         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.85rem' }}>
-          <span 
-            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }} 
+          <span
+            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }}
             onClick={() => onOpenPolicy && onOpenPolicy('terms')}
           >
             Terms & Conditions
           </span>
-          <span 
-            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }} 
+          <span
+            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }}
             onClick={() => onOpenPolicy && onOpenPolicy('privacy')}
           >
             Privacy Policy
           </span>
-          <span 
-            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }} 
+          <span
+            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }}
             onClick={() => onOpenPolicy && onOpenPolicy('refund')}
           >
             Refund & Cancellation
           </span>
-          <span 
-            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }} 
+          <span
+            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }}
             onClick={() => onOpenPolicy && onOpenPolicy('contact')}
           >
             Contact Us

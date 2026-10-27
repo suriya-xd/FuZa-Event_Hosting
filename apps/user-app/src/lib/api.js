@@ -460,8 +460,8 @@ export const api = {
   },
 
   async signUpUser({ email, password, username, phone, name, display_picture_url, position, emergency_contact_name, emergency_contact_phone }) {
-    if (!email || !password || !username || !name) {
-      throw new Error('Please fill in all required registration fields.');
+    if (!email || !password || !username || !name || !phone) {
+      throw new Error('Please fill in all required registration fields including phone number.');
     }
 
     const cleanUsername = username.trim().replace(/^@/, '');

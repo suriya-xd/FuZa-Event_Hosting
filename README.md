@@ -51,59 +51,79 @@ FuZa App/
 
 ---
 
-### 2. Backend Setup (with Astral uv ⚡)
+### 2. ⚡ Starting Frontends & Backend (From Project Root)
 
-1. Navigate to the backend or use `uv` directly from the project root:
-   ```bash
-   cd backend
+The easiest way to start all services is from the project root directory. Open separate terminal tabs for each service:
 
-   # Fast dependency resolution & sync
-   uv sync
-   ```
-
-2. Configure environment variables in `backend/.env`:
-   ```env
-   SUPABASE_URL=https://your-project.supabase.co
-   SUPABASE_ANON_KEY=your-anon-public-key
-   SUPABASE_SERVICE_ROLE_KEY=your-service-role-secret-key
-   RAZORPAY_KEY_ID=rzp_test_...
-   RAZORPAY_KEY_SECRET=your-secret...
-   RAZORPAY_WEBHOOK_SECRET=your-webhook-secret...
-   ```
-
-3. Run automated backend tests:
-   ```bash
-   uv run pytest -v
-   ```
-
-4. Start the FastAPI development server:
-   ```bash
-   uv run uvicorn app.main:app --reload --port 8000
-   ```
-   Interactive Swagger API documentation will be available at: `http://localhost:8000/docs`
+| Service | Root Command | Local URL | Description |
+|---|---|---|---|
+| **User App** (Player Frontend) | `npm run dev:user` | [http://localhost:5173](http://localhost:5173) | Main player web app |
+| **Admin App** (Organizer Frontend) | `npm run dev:admin` | [http://localhost:5174](http://localhost:5174) | Organizer & admin portal |
+| **Backend API** (FastAPI) | `npm run dev:backend` | [http://localhost:8000](http://localhost:8000) | API & Swagger docs at `/docs` |
 
 ---
 
-### 3. Frontend Applications Setup
+### 3. 🛠️ Starting Services Individually (From Subdirectories)
 
-1. **Install dependencies**:
-   ```bash
-   # Install User App dependencies
-   cd apps/user-app
-   npm install
+You can also run and develop each service independently inside its respective directory:
 
-   # Install Admin App dependencies
-   cd ../admin-app
-   npm install
-   ```
+#### A. User Frontend (`apps/user-app`)
+```bash
+cd apps/user-app
+npm install
+npm run dev
+```
+*Accessible at: [http://localhost:5173](http://localhost:5173)*
 
-2. **Start both frontends**:
-   - **User App**: `npm run dev:user` (Runs on `http://localhost:5173`)
-   - **Admin App**: `npm run dev:admin` (Runs on `http://localhost:5174`)
+#### B. Admin Frontend (`apps/admin-app`)
+```bash
+cd apps/admin-app
+npm install
+npm run dev
+```
+*Accessible at: [http://localhost:5174](http://localhost:5174)*
+
+#### C. Backend API (`backend`)
+```bash
+cd backend
+
+# Fast dependency resolution & sync (using uv)
+uv sync
+# Alternatively with pip: pip install -r requirements.txt
+
+# Start development server (using python -m avoids Windows App Control policy blocks)
+uv run python -m uvicorn app.main:app --reload --port 8000
+# Or with standard Python/virtual environment:
+# python -m uvicorn app.main:app --reload --port 8000
+```
+*API accessible at: [http://localhost:8000](http://localhost:8000)*  
+*Swagger Documentation: [http://localhost:8000/docs](http://localhost:8000/docs)*
 
 ---
 
-### 4. Supabase Database Setup
+### 4. Backend Environment Configuration
+
+Configure your environment variables in `backend/.env`:
+```env
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-anon-public-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-secret-key
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=your-secret...
+RAZORPAY_WEBHOOK_SECRET=your-webhook-secret...
+```
+
+Run automated backend tests:
+```bash
+cd backend
+uv run python -m pytest tests -v
+# Or from root:
+# npm run test:backend
+```
+
+---
+
+### 5. Supabase Database Setup
 
 1. Log in to [Supabase](https://supabase.com) and create a new project.
 2. Navigate to the **SQL Editor** in your Supabase dashboard.

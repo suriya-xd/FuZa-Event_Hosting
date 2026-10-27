@@ -35,7 +35,7 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
         >
           <img 
             src="/logo.svg" 
-            alt="FuZa Logo" 
+            alt="FuZa Clan" 
             style={{
               width: '44px',
               height: '44px',
@@ -45,21 +45,18 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
               border: '1px solid rgba(236, 199, 46, 0.4)'
             }}
           />
-          <div>
-            <div style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: '1.35rem',
-              fontWeight: 800,
-              letterSpacing: '-0.02em',
-              background: 'linear-gradient(90deg, #FFFFFF 0%, #ECC72E 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent'
-            }}>
-              FuZa
-            </div>
-            <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>
-              Football Community
-            </div>
+          <div style={{
+            fontFamily: 'var(--font-heading)',
+            fontSize: '1.35rem',
+            fontWeight: 800,
+            letterSpacing: '-0.02em',
+            background: 'linear-gradient(90deg, #FFFFFF 0%, #ECC72E 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            display: 'flex',
+            alignItems: 'center'
+          }}>
+            FuZa Clan
           </div>
         </div>
 

@@ -15,6 +15,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
   const [username, setUsername] = useState('');
   const [usernameStatus, setUsernameStatus] = useState({ state: 'idle', message: '' }); // idle | checking | available | taken
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -124,6 +125,15 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
       setErrorMsg('Please enter a valid email address.');
       return;
     }
+    if (!phone || !phone.trim()) {
+      setErrorMsg('Please enter your phone number.');
+      return;
+    }
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (phoneDigits.length < 7) {
+      setErrorMsg('Please enter a valid phone number with at least 7 digits.');
+      return;
+    }
     if (!password || password.length < 6) {
       setErrorMsg('Password must be at least 6 characters long.');
       return;
@@ -164,12 +174,12 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
         email,
         password,
         username: username.trim().replace(/^@/, ''),
-        phone: emergencyContactPhone ? emergencyContactPhone.trim() : '',
+        phone: phone.trim(),
         name: name.trim(),
         display_picture_url: displayPicture || `https://api.dicebear.com/7.x/bottts/svg?seed=${username.trim()}`,
         position,
         emergency_contact_name: emergencyContactName.trim(),
-        emergency_contact_phone: emergencyContactPhone.trim()
+        emergency_contact_phone: emergencyContactPhone ? emergencyContactPhone.trim() : phone.trim()
       });
       onSuccess(newUser);
     } catch (err) {
@@ -242,7 +252,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                 {mode === 'login' && 'Sign in with your Email or Username'}
-                {mode === 'signup' && `Step ${step} of 2 • ${step === 1 ? 'Credentials' : 'Player Profile'}`}
+                {mode === 'signup' && `Step ${step} of 2 • ${step === 1 ? 'Credentials & Contact' : 'Player Profile'}`}
                 {mode === 'forgot' && 'We will send password reset instructions'}
               </div>
             </div>
@@ -467,6 +477,25 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                     placeholder="player@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className="input-field"
+                    style={{ paddingLeft: '40px' }}
+                  />
+                </div>
+              </div>
+
+              {/* Phone Number (Mandatory) */}
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+                  Phone Number *
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Phone size={16} style={{ position: 'absolute', left: '14px', top: '14px', color: 'var(--text-muted)' }} />
+                  <input
+                    type="tel"
+                    placeholder="e.g. +44 7911 123456 or +91 98765 43210"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
                     required
                     className="input-field"
                     style={{ paddingLeft: '40px' }}

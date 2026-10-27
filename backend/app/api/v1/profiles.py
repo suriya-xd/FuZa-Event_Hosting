@@ -27,6 +27,22 @@ def update_my_profile(payload: ProfileUpdate, x_user_id: str = Header(..., descr
         if not update_data:
             raise HTTPException(status_code=400, detail="No fields provided for update")
 
+        # Check existing profile to prevent altering permanent username
+        res_current = supabase.table("profiles").select("username").eq("id", x_user_id).execute()
+        if res_current.data and len(res_current.data) > 0:
+            existing_username = res_current.data[0].get("username")
+            if existing_username:
+                if "username" in update_data and update_data["username"] != existing_username:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Username cannot be changed."
+                    )
+                # Strip username from update payload to preserve immutability
+                update_data.pop("username", None)
+
+        if not update_data:
+            return ProfileResponse(**supabase.table("profiles").select("*").eq("id", x_user_id).execute().data[0])
+
         res = supabase.table("profiles").update(update_data).eq("id", x_user_id).execute()
         if not res.data or len(res.data) == 0:
             raise HTTPException(status_code=404, detail="Profile not found")
