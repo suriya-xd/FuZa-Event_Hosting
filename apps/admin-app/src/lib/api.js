@@ -54,6 +54,35 @@ export const adminApi = {
     }
   },
 
+  async deleteEvent(eventId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) throw new Error('Failed to delete event');
+      return true;
+    } catch (e) {
+      console.warn('Backend error on deleteEvent:', e);
+      return false;
+    }
+  },
+
+  async cancelEvent(eventId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/cancel`, {
+        method: 'POST'
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Failed to cancel event');
+      }
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend error on cancelEvent:', e);
+      throw e;
+    }
+  },
+
   // Media API
   async getMedia(eventId = null) {
     try {

@@ -158,6 +158,40 @@ export default function App() {
     }
   };
 
+  const handleEditEvent = async (eventId, updateData) => {
+    // Optimistic update
+    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...updateData } : e));
+    try {
+      const updated = await adminApi.updateEvent(eventId, updateData);
+      if (updated) {
+        setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...updated } : e));
+      }
+    } catch (e) {
+      console.warn('Backend error on editEvent:', e);
+    }
+  };
+
+  const handleDeleteEvent = async (eventId) => {
+    setEvents(prev => prev.filter(e => e.id !== eventId));
+    try {
+      await adminApi.deleteEvent(eventId);
+    } catch (e) {
+      console.warn('Backend error on deleteEvent:', e);
+    }
+  };
+
+  const handleCancelEvent = async (eventId) => {
+    try {
+      const result = await adminApi.cancelEvent(eventId);
+      // Mark event as cancelled in local state
+      setEvents(prev => prev.map(e => e.id === eventId ? { ...e, is_cancelled: true } : e));
+      return result;
+    } catch (e) {
+      console.warn('Backend error on cancelEvent:', e);
+      throw e;
+    }
+  };
+
   const handleAddMedia = async (newMedia) => {
     const mediaArray = Array.isArray(newMedia) ? newMedia : [newMedia];
     setMediaList(prev => [...mediaArray, ...prev]);
@@ -245,6 +279,9 @@ export default function App() {
           <DashboardPage
             events={events}
             onNavigate={setActiveTab}
+            onEditEvent={handleEditEvent}
+            onDeleteEvent={handleDeleteEvent}
+            onCancelEvent={handleCancelEvent}
           />
         )}
 
