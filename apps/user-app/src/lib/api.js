@@ -66,15 +66,33 @@ export const api = {
   },
 
   // Registrations API
-  async registerForEvent(eventId, userId) {
+  async registerForEvent(eventId, userId, attribution = null) {
     try {
+      let attr = attribution;
+      if (!attr && typeof window !== 'undefined') {
+        try {
+          const raw = sessionStorage.getItem('fuza_attribution') || localStorage.getItem('fuza_attribution');
+          if (raw) attr = JSON.parse(raw);
+        } catch (e) {}
+      }
+
+      const bodyPayload = { event_id: eventId };
+      if (attr) {
+        if (attr.utm_source) bodyPayload.utm_source = attr.utm_source;
+        if (attr.utm_medium) bodyPayload.utm_medium = attr.utm_medium;
+        if (attr.utm_campaign) bodyPayload.utm_campaign = attr.utm_campaign;
+        if (attr.utm_content) bodyPayload.utm_content = attr.utm_content;
+        if (attr.utm_term) bodyPayload.utm_term = attr.utm_term;
+        if (attr.ref) bodyPayload.ref = attr.ref;
+      }
+
       const res = await fetch(`${BACKEND_API_URL}/registrations`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'x-user-id': userId
         },
-        body: JSON.stringify({ event_id: eventId })
+        body: JSON.stringify(bodyPayload)
       });
       if (!res.ok) {
         const err = await res.json();

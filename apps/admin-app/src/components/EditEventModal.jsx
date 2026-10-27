@@ -49,49 +49,59 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
       onClick={e => e.target === e.currentTarget && onClose()}
       style={{
         position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(0,0,0,0.72)',
-        backdropFilter: 'blur(4px)',
+        background: 'rgba(0,0,0,0.78)',
+        backdropFilter: 'blur(6px)',
+        WebkitBackdropFilter: 'blur(6px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '16px',
+        padding: '12px',
         animation: 'fadeIn 0.15s ease'
       }}
     >
       <div style={{
         background: 'linear-gradient(145deg, #1c4828 0%, #12331c 100%)',
-        border: '1px solid rgba(236,199,46,0.25)',
-        borderRadius: '18px',
+        border: '1px solid rgba(236,199,46,0.3)',
+        borderRadius: '16px',
         width: '100%',
-        maxWidth: '640px',
-        maxHeight: '90vh',
+        maxWidth: '620px',
+        maxHeight: '92vh',
         overflowY: 'auto',
         boxShadow: '0 24px 60px rgba(0,0,0,0.6)',
-        animation: 'slideUp 0.2s ease'
+        animation: 'slideUp 0.2s ease',
+        display: 'flex',
+        flexDirection: 'column'
       }}>
         {/* Header */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '20px 24px',
-          borderBottom: '1px solid rgba(255,255,255,0.1)'
+          padding: '16px 20px',
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+          position: 'sticky',
+          top: 0,
+          background: 'rgba(28, 72, 40, 0.96)',
+          backdropFilter: 'blur(10px)',
+          zIndex: 5
         }}>
           <div>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#fff', marginBottom: '2px' }}>Edit Fixture</h2>
-            <p style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)' }}>{event.title}</p>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fff', marginBottom: '2px' }}>Edit Fixture</h2>
+            <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '280px' }}>
+              {event.title}
+            </p>
           </div>
-          <button onClick={onClose} className="admin-btn-secondary" style={{ padding: '8px', minHeight: 'auto', borderRadius: '8px' }}>
+          <button onClick={onClose} className="admin-btn-secondary" style={{ padding: '6px 8px', minHeight: '34px', borderRadius: '8px' }}>
             <X size={18} />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <form onSubmit={handleSubmit} style={{ padding: 'clamp(14px, 4vw, 22px)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {error && (
             <div style={{
               display: 'flex', alignItems: 'center', gap: '8px',
-              padding: '12px 16px', borderRadius: '10px',
+              padding: '10px 14px', borderRadius: '8px',
               background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)',
-              color: '#f87171', fontSize: '0.85rem', fontWeight: 600
+              color: '#f87171', fontSize: '0.82rem', fontWeight: 600
             }}>
-              <AlertCircle size={16} /> {error}
+              <AlertCircle size={16} style={{ flexShrink: 0 }} /> {error}
             </div>
           )}
 
@@ -110,14 +120,14 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
             <input type="datetime-local" value={eventDate} onChange={e => setEventDate(e.target.value)} required className="admin-input" />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
             <div>
-              <label style={labelStyle}><MapPin size={13} style={{ display: 'inline', marginRight: '5px' }} />Venue / Pitch Name *</label>
-              <input type="text" value={venueName} onChange={e => setVenueName(e.target.value)} required className="admin-input" placeholder="e.g. Wembley Park 4G Arena" />
+              <label style={labelStyle}><MapPin size={13} style={{ display: 'inline', marginRight: '5px' }} />Venue Name *</label>
+              <input type="text" value={venueName} onChange={e => setVenueName(e.target.value)} required className="admin-input" placeholder="e.g. Turf Arena" />
             </div>
             <div>
-              <label style={labelStyle}>Full Address / Postcode *</label>
-              <input type="text" value={venueAddress} onChange={e => setVenueAddress(e.target.value)} required className="admin-input" placeholder="e.g. Bridge Way, London HA9 0TH" />
+              <label style={labelStyle}>Full Address / Landmark *</label>
+              <input type="text" value={venueAddress} onChange={e => setVenueAddress(e.target.value)} required className="admin-input" placeholder="e.g. 5th Main Rd" />
             </div>
           </div>
 
@@ -126,7 +136,7 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
             <input type="url" value={venueMapsUrl} onChange={e => setVenueMapsUrl(e.target.value)} className="admin-input" placeholder="https://maps.google.com/?q=..." />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
             <div>
               <label style={labelStyle}><IndianRupee size={13} style={{ display: 'inline', marginRight: '5px' }} />Registration Fee (₹ INR) *</label>
               <input type="number" step="1" min="0" value={costRupees} onChange={e => setCostRupees(e.target.value)} required className="admin-input" />
@@ -142,19 +152,17 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
             <input type="text" value={shareSlug} onChange={e => setShareSlug(e.target.value)} className="admin-input" placeholder="e.g. friday-night-7v7" />
           </div>
 
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', paddingTop: '6px' }}>
-            <button type="button" onClick={onClose} className="admin-btn-secondary" disabled={isSaving}>Cancel</button>
-            <button type="submit" className="admin-btn-primary" disabled={isSaving} style={{ padding: '11px 24px', opacity: isSaving ? 0.7 : 1 }}>
+          <div style={{ display: 'flex', gap: '10px', paddingTop: '8px' }}>
+            <button type="button" onClick={onClose} className="admin-btn-secondary" disabled={isSaving} style={{ flex: 1 }}>
+              Cancel
+            </button>
+            <button type="submit" className="admin-btn-primary" disabled={isSaving} style={{ flex: 2, padding: '11px', opacity: isSaving ? 0.7 : 1 }}>
               <Save size={15} />
               {isSaving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
         </form>
       </div>
-      <style>{`
-        @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(20px) } to { opacity: 1; transform: translateY(0) } }
-      `}</style>
     </div>
   );
 }
@@ -162,5 +170,5 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
 const labelStyle = {
   fontSize: '0.8rem', fontWeight: 600,
   color: 'rgba(255,255,255,0.7)',
-  display: 'block', marginBottom: '6px'
+  display: 'block', marginBottom: '5px'
 };

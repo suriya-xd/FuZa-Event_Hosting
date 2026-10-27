@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BarChart3, Users, PoundSterling, CheckCircle, TrendingUp, Download } from 'lucide-react';
+import React from 'react';
+import { Users, TrendingUp, ArrowRight, Calendar } from 'lucide-react';
 
 export default function AnalyticsPage({ events = [] }) {
   // Aggregate mock & dynamic analytics metrics
@@ -12,144 +12,169 @@ export default function AnalyticsPage({ events = [] }) {
   const regularPlayers = [];
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
-      <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '6px' }}>
+    <div className="admin-page-container">
+      {/* Header */}
+      <div style={{ marginBottom: '22px' }}>
+        <h1 style={{ fontSize: 'clamp(1.4rem, 5vw, 1.85rem)', fontWeight: 800, color: 'var(--text-main)', marginBottom: '4px', letterSpacing: '-0.02em' }}>
           Analytics, Turnout & Payments
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Deep-dive turnout metrics, regular attendee frequencies, and payment audit logs.
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.4 }}>
+          Deep-dive turnout metrics, regular attendee frequencies, and revenue audit logs.
         </p>
       </div>
 
-      {/* KPI Cards */}
+      {/* KPI Cards (Responsive grid: 2-column on mobile, 3-column on desktop) */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '18px',
-        marginBottom: '32px'
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
+        gap: '12px',
+        marginBottom: '24px'
       }}>
-        <div className="admin-card" style={{ padding: '20px' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Total Collected Revenue</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--accent-gold)', margin: '8px 0' }}>
-            ₹{(totalRevenue / 100).toFixed(2)}
+        <div className="admin-card" style={{ padding: '16px 18px' }}>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
+            Total Revenue
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Razorpay webhook verified</div>
+          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--accent-gold)', margin: '4px 0', lineHeight: 1.15 }}>
+            ₹{(totalRevenue / 100).toFixed(0)}
+          </div>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Verified bookings</div>
         </div>
 
-        <div className="admin-card" style={{ padding: '20px' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Average Squad Occupancy</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#60a5fa', margin: '8px 0' }}>
+        <div className="admin-card" style={{ padding: '16px 18px' }}>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
+            Avg Occupancy
+          </div>
+          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#60a5fa', margin: '4px 0', lineHeight: 1.15 }}>
             {avgOccupancy}%
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Across all active fixtures</div>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Across all fixtures</div>
         </div>
 
-        <div className="admin-card" style={{ padding: '20px' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Total Match Registrations</div>
-          <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--accent-gold)', margin: '8px 0' }}>
+        <div className="admin-card" style={{ padding: '16px 18px' }}>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
+            Registrations
+          </div>
+          <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#4ade80', margin: '4px 0', lineHeight: 1.15 }}>
             {totalRegistered}
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Confirmed players</div>
+          <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Confirmed players</div>
         </div>
       </div>
 
       {/* 1. Fixture Turnout Table */}
-      <div className="admin-card" style={{ padding: '24px', marginBottom: '32px', overflowX: 'auto' }}>
-        <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <TrendingUp size={18} style={{ color: 'var(--accent-gold)' }} />
-          Event Participation & Turnout Breakdown
-        </h2>
+      <div className="admin-card" style={{ padding: 'clamp(14px, 4vw, 24px)', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <TrendingUp size={18} style={{ color: 'var(--accent-gold)' }} />
+            Fixture Participation & Turnout
+          </h2>
+          <span className="mobile-scroll-hint">
+            <ArrowRight size={12} /> Swipe for details
+          </span>
+        </div>
 
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Fixture Name</th>
-              <th>Date</th>
-              <th>Fee</th>
-              <th>Cap</th>
-              <th>Registered</th>
-              <th>Turnout %</th>
-              <th>Revenue</th>
-            </tr>
-          </thead>
-          <tbody>
-            {events.map(ev => {
-              const regCount = ev.participant_count || 0;
-              const cap = ev.max_participants || 14;
-              const pct = Math.round((regCount / cap) * 100);
-              const rev = (regCount * (ev.cost_cents || 0)) / 100;
-
-              return (
-                <tr key={ev.id}>
-                  <td style={{ fontWeight: 600 }}>{ev.title}</td>
-                  <td>{new Date(ev.event_date).toLocaleDateString('en-GB')}</td>
-                  <td>₹{((ev.cost_cents || 0) / 100).toFixed(2)}</td>
-                  <td>{cap}</td>
-                  <td>
-                    <span style={{ color: regCount >= cap ? '#f87171' : 'var(--accent-gold)', fontWeight: 700 }}>
-                      {regCount} / {cap}
-                    </span>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ width: '80px', height: '6px', background: 'rgba(255, 255, 255, 0.15)', borderRadius: '3px', overflow: 'hidden' }}>
-                        <div style={{ width: `${pct}%`, height: '100%', background: 'var(--accent-gold)' }} />
-                      </div>
-                      <span>{pct}%</span>
-                    </div>
-                  </td>
-                  <td style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>₹{rev.toFixed(2)}</td>
+        {events.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--text-dim)' }}>
+            <Calendar size={32} style={{ margin: '0 auto 8px', opacity: 0.4 }} />
+            <p style={{ fontWeight: 600 }}>No fixtures recorded yet</p>
+          </div>
+        ) : (
+          <div className="admin-table-container">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th style={{ position: 'sticky', left: 0, zIndex: 2, background: 'rgba(18, 51, 28, 0.95)' }}>Fixture Name</th>
+                  <th>Date</th>
+                  <th>Fee</th>
+                  <th>Cap</th>
+                  <th>Registered</th>
+                  <th>Turnout %</th>
+                  <th>Revenue</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {events.map(ev => {
+                  const regCount = ev.participant_count || 0;
+                  const cap = ev.max_participants || 14;
+                  const pct = Math.round((regCount / cap) * 100);
+                  const rev = (regCount * (ev.cost_cents || 0)) / 100;
+
+                  return (
+                    <tr key={ev.id}>
+                      <td style={{ fontWeight: 700, position: 'sticky', left: 0, zIndex: 1, background: 'rgba(18, 51, 28, 0.92)', minWidth: '160px' }}>
+                        {ev.title}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{new Date(ev.event_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
+                      <td>₹{((ev.cost_cents || 0) / 100).toFixed(0)}</td>
+                      <td>{cap}</td>
+                      <td>
+                        <span style={{ color: regCount >= cap ? '#f87171' : 'var(--accent-gold)', fontWeight: 700 }}>
+                          {regCount} / {cap}
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '100px' }}>
+                          <div style={{ width: '60px', height: '6px', background: 'rgba(255, 255, 255, 0.15)', borderRadius: '3px', overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.min(pct, 100)}%`, height: '100%', background: 'var(--accent-gold)' }} />
+                          </div>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>{pct}%</span>
+                        </div>
+                      </td>
+                      <td style={{ fontWeight: 700, color: 'var(--accent-gold)', whiteSpace: 'nowrap' }}>₹{rev.toFixed(0)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* 2. Regular Participants Frequency */}
-      <div className="admin-card" style={{ padding: '24px', overflowX: 'auto' }}>
-        <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div className="admin-card" style={{ padding: 'clamp(14px, 4vw, 24px)' }}>
+        <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Users size={18} style={{ color: 'var(--accent-gold)' }} />
-          Regular Community Participants (Frequency & Loyalty)
+          Regular Community Participants
         </h2>
 
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Player Name</th>
-              <th>Handle</th>
-              <th>Position</th>
-              <th>Matches Registered</th>
-              <th>Attendance Rate</th>
-              <th>Total Contributed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {regularPlayers.length === 0 ? (
+        <div className="admin-table-container">
+          <table className="admin-table">
+            <thead>
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-dim)' }}>
-                  No player attendance records yet.
-                </td>
+                <th>Player Name</th>
+                <th>Handle</th>
+                <th>Position</th>
+                <th>Matches</th>
+                <th>Attendance</th>
+                <th>Contributed</th>
               </tr>
-            ) : (
-              regularPlayers.map((p, idx) => (
-                <tr key={idx}>
-                  <td style={{ fontWeight: 600 }}>{p.name}</td>
-                  <td style={{ color: 'var(--text-muted)' }}>@{p.username}</td>
-                  <td>
-                    <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.78rem', border: '1px solid rgba(236, 199, 46, 0.35)' }}>
-                      {p.position}
-                    </span>
+            </thead>
+            <tbody>
+              {regularPlayers.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '32px 16px', color: 'var(--text-dim)' }}>
+                    No player attendance records recorded yet.
                   </td>
-                  <td style={{ fontWeight: 700 }}>{p.matches} matches</td>
-                  <td style={{ color: '#4ade80', fontWeight: 600 }}>{p.attendanceRate}</td>
-                  <td style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>{p.totalPaid}</td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                regularPlayers.map((p, idx) => (
+                  <tr key={idx}>
+                    <td style={{ fontWeight: 600 }}>{p.name}</td>
+                    <td style={{ color: 'var(--text-muted)' }}>@{p.username}</td>
+                    <td>
+                      <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.78rem', border: '1px solid rgba(236, 199, 46, 0.35)' }}>
+                        {p.position}
+                      </span>
+                    </td>
+                    <td style={{ fontWeight: 700 }}>{p.matches} matches</td>
+                    <td style={{ color: '#4ade80', fontWeight: 600 }}>{p.attendanceRate}</td>
+                    <td style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>{p.totalPaid}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

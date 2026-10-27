@@ -10,6 +10,12 @@ class RegistrationStatus(str, Enum):
 
 class RegistrationCreate(BaseModel):
     event_id: str
+    utm_source: Optional[str] = None
+    utm_medium: Optional[str] = None
+    utm_campaign: Optional[str] = None
+    utm_content: Optional[str] = None
+    utm_term: Optional[str] = None
+    ref: Optional[str] = None
 
 class RegistrationResponse(BaseModel):
     id: str

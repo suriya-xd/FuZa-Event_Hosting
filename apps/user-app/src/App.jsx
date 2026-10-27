@@ -10,7 +10,9 @@ import JoinModal from './components/JoinModal';
 import ReceiptModal from './components/ReceiptModal';
 import PolicyPages from './components/PolicyPages';
 import AuthModal from './components/AuthModal';
+import InviteModal from './components/InviteModal';
 import { INITIAL_EVENTS, INITIAL_MEDIA, INITIAL_USER, api, supabase } from './lib/api';
+import { captureUtmAttribution } from './lib/referral';
 
 export default function App() {
   const [activePage, setActivePage] = useState('browse');
@@ -51,6 +53,14 @@ export default function App() {
   const [showPolicyModal, setShowPolicyModal] = useState(false);
   const [policyTab, setPolicyTab] = useState('terms');
 
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteTargetEvent, setInviteTargetEvent] = useState(null);
+
+  const handleOpenInviteModal = (event) => {
+    setInviteTargetEvent(event || selectedEvent);
+    setShowInviteModal(true);
+  };
+
   const handleOpenAuth = (mode = 'login') => {
     setAuthMode(mode);
     setShowAuthModal(true);
@@ -81,6 +91,17 @@ export default function App() {
         if (profile) {
           setUser(profile);
           localStorage.setItem('fuza_user', JSON.stringify(profile));
+
+          // Load user registered event IDs
+          try {
+            const regs = await api.getMyRegistrations(profile.id);
+            if (Array.isArray(regs)) {
+              const ids = regs.map(r => r.event_id).filter(Boolean);
+              setRegisteredEventIds(ids);
+            }
+          } catch (e) {
+            console.warn('Unable to load user registrations:', e);
+          }
         } else {
           // User exists in Auth but profile was deleted from public.profiles DB
           setUser(null);
@@ -137,6 +158,8 @@ export default function App() {
 
   // Fetch initial data from backend API & resolve deep linked event
   useEffect(() => {
+    captureUtmAttribution();
+
     async function loadData() {
       const backendEvents = await api.getEvents(true);
       if (Array.isArray(backendEvents)) {
@@ -236,6 +259,14 @@ export default function App() {
       window.history.pushState({ page: 'event-detail', eventId: event.id }, '', `/event/${slug}`);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Fetch latest fresh roster in background to ensure up-to-date lineup
+    api.getEvent(slug).then(fresh => {
+      if (fresh && fresh.id) {
+        setSelectedEvent(fresh);
+        setEvents(prev => prev.map(e => e.id === fresh.id ? { ...e, ...fresh } : e));
+      }
+    }).catch(() => {});
   };
 
   const handleNavigatePage = (page) => {
@@ -255,17 +286,19 @@ export default function App() {
     }
   };
 
-  const handleConfirmJoin = async (event) => {
-    setShowJoinModal(false);
+  const handleConfirmJoin = async (event, options = {}) => {
+    if (!options?.keepModalOpen) {
+      setShowJoinModal(false);
+    }
     
     // Add user to event participants roster
     const newParticipant = {
       registration_id: `reg_${Math.random().toString(36).substr(2, 9)}`,
       user_id: user.id,
-      name: user.name,
+      name: user.name || user.username || 'Player',
       username: user.username,
       display_picture_url: user.display_picture_url,
-      position: user.position,
+      position: user.position || 'Midfielder',
       registered_at: new Date().toISOString()
     };
 
@@ -288,14 +321,23 @@ export default function App() {
       return e;
     }));
 
-    setRegisteredEventIds(prev => [...prev, event.id]);
+    setRegisteredEventIds(prev => Array.from(new Set([...prev, event.id])));
 
     // Show receipt or refresh selected event
     setSelectedEvent(prev => ({
       ...prev,
-      participant_count: (prev.participant_count || 0) + 1,
-      participants: [...(prev.participants || []), newParticipant]
+      participant_count: (prev?.participant_count || 0) + 1,
+      participants: [...(prev?.participants || []), newParticipant]
     }));
+
+    // In background, refresh fixture details to obtain actual DB record
+    const slug = event.share_slug || event.id;
+    api.getEvent(slug).then(fresh => {
+      if (fresh && fresh.id) {
+        setSelectedEvent(fresh);
+        setEvents(prev => prev.map(e => e.id === fresh.id ? { ...e, ...fresh } : e));
+      }
+    }).catch(() => {});
   };
 
   const handleViewReceipt = (event) => {
@@ -322,6 +364,14 @@ export default function App() {
   const handleAuthSuccess = (authenticatedUser) => {
     setUser(authenticatedUser);
     setShowAuthModal(false);
+    if (authenticatedUser?.id) {
+      api.getMyRegistrations(authenticatedUser.id).then(regs => {
+        if (Array.isArray(regs)) {
+          const ids = regs.map(r => r.event_id).filter(Boolean);
+          setRegisteredEventIds(ids);
+        }
+      }).catch(() => {});
+    }
   };
 
   const registeredEvents = events.filter(e => registeredEventIds.includes(e.id));
@@ -361,6 +411,7 @@ export default function App() {
             onJoinClick={handleJoinClick}
             isRegistered={selectedEvent && registeredEventIds.includes(selectedEvent.id)}
             onViewReceipt={handleViewReceipt}
+            onInviteFriends={handleOpenInviteModal}
             user={user}
           />
         )}
@@ -371,6 +422,7 @@ export default function App() {
             mediaList={mediaList}
             onSelectEvent={handleSelectEvent}
             onViewReceipt={handleViewReceipt}
+            onInviteFriends={handleOpenInviteModal}
           />
         )}
 
@@ -487,6 +539,14 @@ export default function App() {
         <PolicyPages
           initialTab={policyTab}
           onClose={() => setShowPolicyModal(false)}
+        />
+      )}
+
+      {showInviteModal && inviteTargetEvent && (
+        <InviteModal
+          event={inviteTargetEvent}
+          user={user}
+          onClose={() => setShowInviteModal(false)}
         />
       )}
 

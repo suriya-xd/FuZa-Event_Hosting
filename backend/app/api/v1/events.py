@@ -35,18 +35,35 @@ def list_events(
 
         result = []
         for item in events_data:
-            # Query confirmed participant count
-            reg_count = supabase.table("registrations")\
-                .select("id", count="exact")\
+            # Query confirmed participants with profile information
+            reg_res = supabase.table("registrations")\
+                .select("id, user_id, status, registered_at, profiles(id, name, username, display_picture_url, position)")\
                 .eq("event_id", item["id"])\
                 .eq("status", "confirmed")\
+                .order("registered_at", desc=False)\
                 .execute()
             
-            count = reg_count.count if reg_count.count is not None else 0
+            participants: List[ParticipantInfo] = []
+            for reg in (reg_res.data or []):
+                profile = reg.get("profiles") or {}
+                name_val = profile.get("name") or profile.get("username") or "Player"
+                pos_val = profile.get("position") or "Midfielder"
+                participants.append(ParticipantInfo(
+                    registration_id=reg["id"],
+                    user_id=reg["user_id"],
+                    name=name_val,
+                    username=profile.get("username"),
+                    display_picture_url=profile.get("display_picture_url"),
+                    position=pos_val,
+                    registered_at=reg["registered_at"]
+                ))
+
+            count = len(participants)
             is_full = count >= item.get("max_participants", 14)
             result.append(EventResponse(
                 **item,
                 participant_count=count,
+                participants=participants,
                 is_full=is_full
             ))
         return result
@@ -88,13 +105,15 @@ def get_event(event_id_or_slug: str):
         participants: List[ParticipantInfo] = []
         for reg in (reg_res.data or []):
             profile = reg.get("profiles") or {}
+            name_val = profile.get("name") or profile.get("username") or "Player"
+            pos_val = profile.get("position") or "Midfielder"
             participants.append(ParticipantInfo(
                 registration_id=reg["id"],
                 user_id=reg["user_id"],
-                name=profile.get("name", "Player"),
+                name=name_val,
                 username=profile.get("username"),
                 display_picture_url=profile.get("display_picture_url"),
-                position=profile.get("position", "Midfielder"),
+                position=pos_val,
                 registered_at=reg["registered_at"]
             ))
 

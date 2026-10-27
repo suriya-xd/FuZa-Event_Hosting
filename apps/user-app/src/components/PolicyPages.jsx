@@ -1,8 +1,29 @@
 import React from 'react';
-import { X, ShieldCheck, FileText, RefreshCw, Mail, Phone, MapPin, ExternalLink, CheckCircle } from 'lucide-react';
+import { X, ShieldCheck, FileText, RefreshCw, MessageCircle, ExternalLink, CheckCircle, Copy, Check, Zap, Users, Bell } from 'lucide-react';
+
+function WhatsAppIcon({ size = 20, color = 'currentColor', style = {} }) {
+  return (
+    <svg 
+      width={size} 
+      height={size} 
+      viewBox="0 0 24 24" 
+      fill={color}
+      style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style }}
+    >
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+    </svg>
+  );
+}
 
 export default function PolicyPages({ initialTab = 'terms', onClose }) {
   const [activeTab, setActiveTab] = React.useState(initialTab);
+  const [copiedLink, setCopiedLink] = React.useState(false);
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText('https://chat.whatsapp.com/ItflrvRuD37D2Gi5hj7mnd');
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2500);
+  };
 
   return (
     <div className="modal-overlay">
@@ -168,7 +189,7 @@ export default function PolicyPages({ initialTab = 'terms', onClose }) {
               whiteSpace: 'nowrap'
             }}
           >
-            <Mail size={16} /> Contact Us
+            <MessageCircle size={16} /> Contact Us
           </button>
         </div>
 
@@ -294,57 +315,212 @@ export default function PolicyPages({ initialTab = 'terms', onClose }) {
             </div>
           )}
 
-          {/* TAB 4: CONTACT US */}
+          {/* TAB 4: CONTACT US (WHATSAPP COMMUNITY) */}
           {activeTab === 'contact' && (
             <div>
-              <h3 style={{ color: 'var(--text-primary)', fontSize: '1.2rem', marginBottom: '8px' }}>
-                Customer Support & Contact Information
-              </h3>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '20px' }}>
-                We're here to help with match bookings, pitch inquiries, and payment questions.
-              </p>
+              <div style={{ marginBottom: '22px' }}>
+                <h3 style={{ color: 'var(--text-primary)', fontSize: '1.3rem', fontWeight: 800, marginBottom: '6px' }}>
+                  Join the FuZa Football WhatsApp Community
+                </h3>
+                <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: '1.5' }}>
+                  Need support, have questions about matches, or want to connect with players? Join our official WhatsApp group for instant organizer assistance and fixture coordination.
+                </p>
+              </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+              {/* Main WhatsApp Card */}
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(37, 211, 102, 0.15) 0%, rgba(20, 56, 30, 0.95) 100%)',
+                border: '1px solid rgba(37, 211, 102, 0.4)',
+                borderRadius: '16px',
+                padding: '24px',
+                marginBottom: '20px',
+                boxShadow: '0 10px 30px -4px rgba(0, 0, 0, 0.45)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}>
+                {/* Background ambient glow */}
                 <div style={{
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border-glass)',
-                  borderRadius: '12px',
-                  padding: '16px'
-                }}>
-                  <div style={{ color: 'var(--accent-gold)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
-                    <Mail size={18} /> Support Email
+                  position: 'absolute',
+                  top: '-40px',
+                  right: '-40px',
+                  width: '160px',
+                  height: '160px',
+                  borderRadius: '50%',
+                  background: 'rgba(37, 211, 102, 0.2)',
+                  filter: 'blur(45px)',
+                  pointerEvents: 'none'
+                }} />
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '12px',
+                      background: 'rgba(37, 211, 102, 0.2)',
+                      border: '1px solid rgba(37, 211, 102, 0.5)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 4px 14px rgba(37, 211, 102, 0.3)'
+                    }}>
+                      <WhatsAppIcon size={28} color="#25D366" />
+                    </div>
+                    <div>
+                      <div style={{ color: '#ffffff', fontWeight: 800, fontSize: '1.08rem' }}>
+                        FuZa Community & Support Group
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'rgba(255, 255, 255, 0.7)' }}>
+                        Official WhatsApp Group • London Matches
+                      </div>
+                    </div>
                   </div>
-                  <div style={{ color: '#ffffff', fontWeight: 600 }}>support@fuza.com</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>24/7 email support (Avg response &lt; 2 hrs)</div>
+
+                  <div style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 12px',
+                    borderRadius: '20px',
+                    background: 'rgba(37, 211, 102, 0.18)',
+                    border: '1px solid rgba(37, 211, 102, 0.4)',
+                    color: '#25D366',
+                    fontSize: '0.75rem',
+                    fontWeight: 700
+                  }}>
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#25D366', display: 'inline-block', boxShadow: '0 0 8px #25D366' }} />
+                    Active Group
+                  </div>
                 </div>
 
-                <div style={{
-                  background: 'var(--bg-subtle)',
-                  border: '1px solid var(--border-glass)',
-                  borderRadius: '12px',
-                  padding: '16px'
-                }}>
-                  <div style={{ color: 'var(--accent-gold)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
-                    <Phone size={18} /> Emergency Helpline
+                <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: '1.5', marginBottom: '20px' }}>
+                  Tap below to join the group directly, ask questions to match admins, receive real-time fixture updates, or copy the invite link to share with teammates.
+                </p>
+
+                {/* Main CTA Link Button */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <a
+                    href="https://chat.whatsapp.com/ItflrvRuD37D2Gi5hj7mnd"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '10px',
+                      padding: '14px 22px',
+                      borderRadius: '12px',
+                      background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
+                      color: '#ffffff',
+                      fontWeight: 800,
+                      fontSize: '0.98rem',
+                      textDecoration: 'none',
+                      boxShadow: '0 6px 20px rgba(37, 211, 102, 0.38)',
+                      transition: 'all 0.2s ease',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <WhatsAppIcon size={22} color="#ffffff" />
+                    <span>Join WhatsApp Group</span>
+                    <ExternalLink size={16} />
+                  </a>
+
+                  {/* Copy Link Input Bar */}
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                    background: 'rgba(0, 0, 0, 0.32)',
+                    border: '1px solid var(--border-glass)',
+                    borderRadius: '10px',
+                    padding: '8px 12px'
+                  }}>
+                    <span style={{
+                      color: 'var(--text-muted)',
+                      fontSize: '0.78rem',
+                      fontFamily: 'monospace',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      https://chat.whatsapp.com/ItflrvRuD37D2Gi5hj7mnd
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyLink}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        background: copiedLink ? 'rgba(37, 211, 102, 0.25)' : 'rgba(255, 255, 255, 0.1)',
+                        border: copiedLink ? '1px solid rgba(37, 211, 102, 0.5)' : '1px solid rgba(255, 255, 255, 0.15)',
+                        color: copiedLink ? '#25D366' : 'var(--text-primary)',
+                        padding: '6px 12px',
+                        borderRadius: '8px',
+                        fontSize: '0.75rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                        transition: 'all 0.2s ease'
+                      }}
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check size={14} style={{ color: '#25D366' }} /> Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={14} /> Copy Link
+                        </>
+                      )}
+                    </button>
                   </div>
-                  <div style={{ color: '#ffffff', fontWeight: 600 }}>+91 98765 43210</div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>Available on Match Days (8 AM - 10 PM)</div>
                 </div>
               </div>
 
-              <div style={{
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border-glass)',
-                borderRadius: '12px',
-                padding: '16px'
-              }}>
-                <div style={{ color: '#ffffff', fontWeight: 700, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <MapPin size={18} style={{ color: 'var(--accent-gold)' }} /> Registered Business Address
+              {/* Support & Community Benefits */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                <div style={{
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-glass)',
+                  borderRadius: '12px',
+                  padding: '16px'
+                }}>
+                  <div style={{ color: 'var(--accent-gold)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '0.85rem' }}>
+                    <Zap size={16} /> Direct Support
+                  </div>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: '1.4' }}>
+                    Questions on booking confirmations, pitch locations, or cancellation refunds? Chat directly with organizers.
+                  </p>
                 </div>
-                <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-                  <strong>FuZa Football Event Hosting Services</strong><br />
-                  100 Feet Road, Indiranagar<br />
-                  Bengaluru, Karnataka 560038, India
+
+                <div style={{
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-glass)',
+                  borderRadius: '12px',
+                  padding: '16px'
+                }}>
+                  <div style={{ color: 'var(--accent-gold)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '0.85rem' }}>
+                    <Bell size={16} /> Match Alerts & Spots
+                  </div>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: '1.4' }}>
+                    Get real-time notices when new fixtures are announced or when emergency backup spots open up.
+                  </p>
+                </div>
+
+                <div style={{
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-glass)',
+                  borderRadius: '12px',
+                  padding: '16px'
+                }}>
+                  <div style={{ color: 'var(--accent-gold)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '0.85rem' }}>
+                    <Users size={16} /> Community & Lineups
+                  </div>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: '1.4' }}>
+                    Get team bib assignments, match photos, and connect with other passionate footballers across London.
+                  </p>
                 </div>
               </div>
             </div>

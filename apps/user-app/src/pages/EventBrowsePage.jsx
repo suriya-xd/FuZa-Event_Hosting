@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import EventCard from '../components/EventCard';
-import { Search, Filter, Sparkles, MapPin } from 'lucide-react';
+import { Search, Filter, MapPin } from 'lucide-react';
 
 export default function EventBrowsePage({ events = [], onSelectEvent, registeredEventIds = [] }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMode, setFilterMode] = useState('upcoming'); // 'upcoming', 'all', 'available'
 
   const filteredEvents = events.filter(event => {
-    const matchesSearch = 
+    const matchesSearch =
       event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       event.venue_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       event.venue_address.toLowerCase().includes(searchQuery.toLowerCase());
@@ -24,7 +24,7 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
       {/* Hero Banner */}
-      <div 
+      <div
         className="glass-panel"
         style={{
           padding: '36px 32px',
@@ -47,9 +47,6 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
           filter: 'blur(50px)'
         }} />
 
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 14px', borderRadius: '30px', background: 'rgba(236, 199, 46, 0.15)', border: '1px solid rgba(236, 199, 46, 0.35)', color: 'var(--accent-gold)', fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '16px' }}>
-          <Sparkles size={14} style={{ color: 'var(--accent-gold)' }} /> Weekly London Community Fixtures
-        </div>
 
         <h1 style={{
           fontSize: 'clamp(1.8rem, 4vw, 2.6rem)',

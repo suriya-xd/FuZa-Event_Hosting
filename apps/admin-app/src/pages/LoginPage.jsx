@@ -44,42 +44,43 @@ export default function LoginPage({ onLoginSuccess }) {
 
   return (
     <div style={{
-      minHeight: '100vh',
+      minHeight: '100dvh',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: '20px',
+      padding: '16px',
       background: 'radial-gradient(circle at 50% 30%, rgba(47, 120, 66, 0.35), transparent 60%)'
     }}>
       <div 
         className="admin-card"
         style={{
           width: '100%',
-          maxWidth: '420px',
-          padding: '36px 32px',
-          border: '1px solid var(--admin-card-border)'
+          maxWidth: '400px',
+          padding: 'clamp(24px, 5vw, 36px) clamp(18px, 4vw, 30px)',
+          border: '1px solid var(--admin-card-border)',
+          boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)'
         }}
       >
         {/* Logo & Header */}
-        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <img 
             src="/logo.svg" 
             alt="FuZa Admin" 
             style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '16px',
+              width: '56px',
+              height: '56px',
+              borderRadius: '14px',
               objectFit: 'contain',
-              margin: '0 auto 16px auto',
+              margin: '0 auto 12px auto',
               display: 'block',
-              boxShadow: '0 6px 20px rgba(0, 0, 0, 0.35)',
+              boxShadow: '0 6px 18px rgba(0, 0, 0, 0.35)',
               border: '1px solid rgba(236, 199, 46, 0.4)'
             }}
           />
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)' }}>
+          <h1 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
             FuZa Admin Portal
           </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '4px' }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginTop: '4px' }}>
             {step === 'credentials' ? 'Sign in with your organizer account' : 'Two-Factor Authentication (2FA) Required'}
           </p>
         </div>
@@ -91,21 +92,21 @@ export default function LoginPage({ onLoginSuccess }) {
             background: 'rgba(239, 68, 68, 0.15)',
             border: '1px solid rgba(239, 68, 68, 0.3)',
             color: '#f87171',
-            fontSize: '0.85rem',
+            fontSize: '0.82rem',
             marginBottom: '16px',
             display: 'flex',
             alignItems: 'center',
             gap: '8px'
           }}>
-            <AlertCircle size={16} /> {errorMsg}
+            <AlertCircle size={16} style={{ flexShrink: 0 }} /> {errorMsg}
           </div>
         )}
 
         {/* STEP 1: CREDENTIALS */}
         {step === 'credentials' && (
-          <form onSubmit={handleCredentialsSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <form onSubmit={handleCredentialsSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
             <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '5px' }}>
                 Admin Email
               </label>
               <input
@@ -114,11 +115,12 @@ export default function LoginPage({ onLoginSuccess }) {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="admin-input"
+                autoComplete="email"
               />
             </div>
 
             <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '5px' }}>
                 Password
               </label>
               <input
@@ -127,6 +129,7 @@ export default function LoginPage({ onLoginSuccess }) {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 className="admin-input"
+                autoComplete="current-password"
               />
             </div>
 
@@ -138,19 +141,20 @@ export default function LoginPage({ onLoginSuccess }) {
 
         {/* STEP 2: 2FA MFA TOTP VERIFICATION */}
         {step === 'mfa' && (
-          <form onSubmit={handleTotpSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <form onSubmit={handleTotpSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{
               background: 'rgba(236, 199, 46, 0.12)',
               border: '1px solid rgba(236, 199, 46, 0.3)',
               borderRadius: '10px',
-              padding: '12px 14px',
-              fontSize: '0.82rem',
+              padding: '10px 12px',
+              fontSize: '0.78rem',
               color: 'var(--accent-gold)',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px'
+              gap: '8px',
+              lineHeight: 1.35
             }}>
-              <Shield size={16} />
+              <Shield size={16} style={{ flexShrink: 0 }} />
               <span>Enter the 6-digit code from Google Authenticator or your TOTP app.</span>
             </div>
 
@@ -160,6 +164,8 @@ export default function LoginPage({ onLoginSuccess }) {
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 placeholder="123456"
                 maxLength={6}
                 value={totpCode}
@@ -168,7 +174,7 @@ export default function LoginPage({ onLoginSuccess }) {
                 className="admin-input"
                 style={{
                   fontSize: '1.4rem',
-                  letterSpacing: '0.3em',
+                  letterSpacing: '0.25em',
                   textAlign: 'center',
                   fontFamily: 'monospace'
                 }}
@@ -190,7 +196,7 @@ export default function LoginPage({ onLoginSuccess }) {
                 className="admin-btn-primary"
                 style={{ flex: 2, justifyContent: 'center' }}
               >
-                {isVerifying ? 'Verifying 2FA...' : 'Verify & Enter'}
+                {isVerifying ? 'Verifying...' : 'Verify & Enter'}
               </button>
             </div>
           </form>

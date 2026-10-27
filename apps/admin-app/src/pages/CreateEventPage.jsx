@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PlusCircle, Calendar, MapPin, PoundSterling, Users, Link as LinkIcon, CheckCircle2 } from 'lucide-react';
+import { PlusCircle, Calendar, MapPin, Users, Link as LinkIcon, CheckCircle2, IndianRupee, ArrowLeft } from 'lucide-react';
 import { USER_APP_URL } from '../lib/api';
 
 export default function CreateEventPage({ onCreateEvent, onNavigate }) {
@@ -9,7 +9,7 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
   const [venueName, setVenueName] = useState('');
   const [venueAddress, setVenueAddress] = useState('');
   const [venueMapsUrl, setVenueMapsUrl] = useState('');
-  const [costPounds, setCostPounds] = useState('500.00');
+  const [costRupees, setCostRupees] = useState('500');
   const [maxParticipants, setMaxParticipants] = useState('14');
   const [shareSlug, setShareSlug] = useState('');
   const [createdSuccess, setCreatedSuccess] = useState(false);
@@ -41,7 +41,7 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
       venue_name: venueName.trim(),
       venue_address: venueAddress.trim(),
       venue_maps_url: venueMapsUrl.trim() || `https://maps.google.com/?q=${encodeURIComponent(venueAddress || venueName)}`,
-      cost_cents: Math.round(parseFloat(costPounds || 0) * 100),
+      cost_cents: Math.round(parseFloat(costRupees || 0) * 100),
       currency: 'INR',
       max_participants: parseInt(maxParticipants, 10) || 14,
       share_slug: shareSlug.trim() || autoGenerateSlug(title),
@@ -57,36 +57,44 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
   };
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
-      <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '6px' }}>
+    <div className="admin-page-container" style={{ maxWidth: '800px' }}>
+      {/* Header with back button */}
+      <div style={{ marginBottom: '20px' }}>
+        <button
+          onClick={() => onNavigate('dashboard')}
+          className="admin-btn-secondary"
+          style={{ padding: '6px 12px', fontSize: '0.8rem', marginBottom: '14px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+        >
+          <ArrowLeft size={14} /> Back to Dashboard
+        </button>
+        <h1 style={{ fontSize: 'clamp(1.4rem, 5vw, 1.85rem)', fontWeight: 800, color: 'var(--text-main)', marginBottom: '6px', letterSpacing: '-0.02em' }}>
           Create New Match Fixture
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Set up a new fixture. The shareable URL will be generated instantly and published to the User App.
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.4 }}>
+          Set up a new fixture. The shareable URL will be generated instantly and published to the live user app.
         </p>
       </div>
 
-      <div className="admin-card" style={{ padding: '32px' }}>
+      <div className="admin-card" style={{ padding: 'clamp(16px, 4vw, 30px)' }}>
         {createdSuccess && (
           <div style={{
-            padding: '14px 18px',
+            padding: '14px 16px',
             borderRadius: '10px',
             background: 'rgba(236, 199, 46, 0.15)',
             border: '1px solid rgba(236, 199, 46, 0.35)',
             color: 'var(--accent-gold)',
-            fontSize: '0.92rem',
+            fontSize: '0.9rem',
             fontWeight: 700,
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            marginBottom: '24px'
+            marginBottom: '20px'
           }}>
-            <CheckCircle2 size={18} /> Fixture created successfully! Redirecting to dashboard...
+            <CheckCircle2 size={18} style={{ flexShrink: 0 }} /> Fixture created successfully! Redirecting...
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           {/* Title */}
           <div>
             <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
@@ -108,7 +116,7 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
               Description & Match Rules
             </label>
             <textarea
-              placeholder="Details about pitch surface (4G turf), bibs, match balls, arrival time, footwear requirements..."
+              placeholder="Details about pitch surface (4G turf), bibs, arrival time, footwear requirements..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -131,15 +139,19 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
             />
           </div>
 
-          {/* Venue Name & Address */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+          {/* Venue Name & Address (Responsive Grid) */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+            gap: '14px'
+          }}>
             <div>
               <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
                 Venue / Pitch Name *
               </label>
               <input
                 type="text"
-                placeholder="e.g. Wembley Park 4G Arena"
+                placeholder="e.g. Turf Arena Whitefield"
                 value={venueName}
                 onChange={(e) => setVenueName(e.target.value)}
                 required
@@ -149,11 +161,11 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
 
             <div>
               <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                Full Address / Postcode *
+                Full Address / Landmark *
               </label>
               <input
                 type="text"
-                placeholder="e.g. Bridge Way, London HA9 0TH"
+                placeholder="e.g. 5th Main Rd, Bengaluru 560066"
                 value={venueAddress}
                 onChange={(e) => setVenueAddress(e.target.value)}
                 required
@@ -176,8 +188,12 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
             />
           </div>
 
-          {/* Cost & Capacity */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+          {/* Cost & Capacity (Responsive Grid) */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))',
+            gap: '14px'
+          }}>
             <div>
               <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
                 Registration Fee (₹ INR) *
@@ -186,9 +202,9 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
                 type="number"
                 step="1"
                 min="0"
-                placeholder="500.00"
-                value={costPounds}
-                onChange={(e) => setCostPounds(e.target.value)}
+                placeholder="500"
+                value={costRupees}
+                onChange={(e) => setCostRupees(e.target.value)}
                 required
                 className="admin-input"
               />
@@ -212,23 +228,31 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
 
           {/* Share Slug Preview */}
           <div style={{
-            background: 'rgba(18, 51, 28, 0.6)',
+            background: 'rgba(18, 51, 28, 0.65)',
             border: '1px solid var(--border-subtle)',
             borderRadius: '10px',
-            padding: '14px 16px'
+            padding: '12px 14px'
           }}>
             <label style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
               <LinkIcon size={14} style={{ color: 'var(--accent-gold)' }} /> Auto-Generated Share URL Preview
             </label>
-            <div style={{ fontFamily: 'monospace', fontSize: '0.86rem', color: 'var(--accent-gold)', fontWeight: 700, wordBreak: 'break-all' }}>
+            <div style={{ fontFamily: 'monospace', fontSize: '0.82rem', color: 'var(--accent-gold)', fontWeight: 700, wordBreak: 'break-all', lineHeight: 1.4 }}>
               {USER_APP_URL}/event/{shareSlug || 'fixture-slug'}
             </div>
           </div>
 
-          {/* Submit */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
-            <button type="submit" className="admin-btn-primary" style={{ padding: '12px 28px' }}>
-              <PlusCircle size={16} />
+          {/* Submit Action */}
+          <div style={{ marginTop: '10px' }}>
+            <button
+              type="submit"
+              className="admin-btn-primary"
+              style={{
+                width: '100%',
+                padding: '13px 20px',
+                fontSize: '0.95rem'
+              }}
+            >
+              <PlusCircle size={17} />
               Publish Fixture
             </button>
           </div>

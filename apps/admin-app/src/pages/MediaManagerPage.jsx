@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Image, Upload, Tag, CheckCircle2, Trash2, X, Eye, Filter, Search, Plus, Sparkles, FolderPlus, ArrowRight } from 'lucide-react';
+import { Image, Upload, Tag, CheckCircle2, Trash2, X, Eye, Filter, FolderPlus, ArrowRight } from 'lucide-react';
 
 export default function MediaManagerPage({ mediaList = [], events = [], onAddMedia, onDeleteMedia }) {
   const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'view'
@@ -19,37 +19,37 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
     return dateB - dateA;
   });
 
-// Compress and optimize image client-side to prevent massive payload and memory overhead
-const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new window.Image();
-      img.onload = () => {
-        let width = img.width;
-        let height = img.height;
+  // Compress and optimize image client-side to prevent massive payload and memory overhead
+  const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new window.Image();
+        img.onload = () => {
+          let width = img.width;
+          let height = img.height;
 
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        }
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
 
-        const compressed = canvas.toDataURL('image/jpeg', quality);
-        resolve(compressed);
+          const compressed = canvas.toDataURL('image/jpeg', quality);
+          resolve(compressed);
+        };
+        img.onerror = () => resolve(e.target.result);
+        img.src = e.target.result;
       };
-      img.onerror = () => resolve(e.target.result);
-      img.src = e.target.result;
-    };
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(file);
-  });
-};
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+  };
 
   // Handle local file picker (Bulk selection with client-side compression)
   const handleFilesSelected = async (e) => {
@@ -132,56 +132,57 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
     : mediaList;
 
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
+    <div className="admin-page-container">
       {/* Header */}
-      <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '6px' }}>
+      <div style={{ marginBottom: '20px' }}>
+        <h1 style={{ fontSize: 'clamp(1.4rem, 5vw, 1.85rem)', fontWeight: 800, color: 'var(--text-main)', marginBottom: '4px', letterSpacing: '-0.02em' }}>
           Match Photography & Media Hub
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Bulk upload high-resolution fixture photos and organize published community media.
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.4 }}>
+          Bulk upload fixture photos and organize published community media.
         </p>
       </div>
 
-      {/* Main Tabs Navigation */}
+      {/* Main Tabs Navigation (Responsive 50/50 on Mobile) */}
       <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '8px',
         borderBottom: '1px solid var(--border-subtle)',
-        marginBottom: '28px',
+        marginBottom: '22px',
         paddingBottom: '2px'
       }}>
         <button
           onClick={() => setActiveTab('upload')}
           style={{
-            padding: '12px 22px',
+            padding: '12px 14px',
             borderRadius: '10px 10px 0 0',
             background: activeTab === 'upload' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
             color: activeTab === 'upload' ? 'var(--accent-gold)' : 'var(--text-muted)',
             borderBottom: activeTab === 'upload' ? '3px solid var(--accent-gold)' : '3px solid transparent',
             fontWeight: 700,
-            fontSize: '0.92rem',
+            fontSize: '0.88rem',
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: '8px',
             cursor: 'pointer',
-            transition: 'all 0.2s ease'
+            transition: 'all 0.2s ease',
+            textAlign: 'center'
           }}
         >
-          <Upload size={18} />
-          Image Bulk Upload
+          <Upload size={16} />
+          <span>Bulk Upload</span>
           {stagedImages.length > 0 && (
             <span style={{
               background: 'var(--accent-gold)',
               color: '#0d2615',
-              fontSize: '0.75rem',
+              fontSize: '0.7rem',
               fontWeight: 800,
-              padding: '2px 8px',
-              borderRadius: '12px',
-              marginLeft: '4px'
+              padding: '1px 6px',
+              borderRadius: '10px'
             }}>
-              {stagedImages.length} staged
+              {stagedImages.length}
             </span>
           )}
         </button>
@@ -189,43 +190,34 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
         <button
           onClick={() => setActiveTab('view')}
           style={{
-            padding: '12px 22px',
+            padding: '12px 14px',
             borderRadius: '10px 10px 0 0',
             background: activeTab === 'view' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
             color: activeTab === 'view' ? 'var(--accent-gold)' : 'var(--text-muted)',
             borderBottom: activeTab === 'view' ? '3px solid var(--accent-gold)' : '3px solid transparent',
             fontWeight: 700,
-            fontSize: '0.92rem',
+            fontSize: '0.88rem',
             display: 'flex',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: '8px',
             cursor: 'pointer',
-            transition: 'all 0.2s ease'
+            transition: 'all 0.2s ease',
+            textAlign: 'center'
           }}
         >
-          <Image size={18} />
-          View Uploaded Images
-          <span style={{
-            background: 'rgba(255, 255, 255, 0.15)',
-            color: '#ffffff',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            padding: '2px 8px',
-            borderRadius: '12px',
-            marginLeft: '4px'
-          }}>
-            {mediaList.length}
-          </span>
+          <Image size={16} />
+          <span>Gallery ({mediaList.length})</span>
         </button>
       </div>
 
       {/* TAB 1: BULK IMAGE UPLOAD */}
       {activeTab === 'upload' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Success Banner */}
           {uploadSuccessCount !== null && (
             <div style={{
-              padding: '16px 20px',
+              padding: '14px 16px',
               borderRadius: '12px',
               background: 'rgba(236, 199, 46, 0.15)',
               border: '1px solid rgba(236, 199, 46, 0.35)',
@@ -233,94 +225,98 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: '12px'
+              gap: '12px',
+              flexWrap: 'wrap'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle2 size={20} style={{ color: 'var(--accent-gold)' }} />
-                <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>
-                  Successfully published {uploadSuccessCount} photo{uploadSuccessCount > 1 ? 's' : ''} to the community gallery!
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <CheckCircle2 size={18} style={{ color: 'var(--accent-gold)', flexShrink: 0 }} />
+                <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>
+                  Published {uploadSuccessCount} photo{uploadSuccessCount > 1 ? 's' : ''} to gallery!
                 </span>
               </div>
               <button
                 onClick={() => setActiveTab('view')}
                 className="admin-btn-secondary"
-                style={{ fontSize: '0.85rem', padding: '6px 14px' }}
+                style={{ fontSize: '0.8rem', padding: '6px 12px' }}
               >
-                View Gallery <ArrowRight size={14} />
+                View Gallery <ArrowRight size={13} />
               </button>
             </div>
           )}
 
-          {/* Bulk Dropzone & URL Input Container */}
-          <div className="admin-card" style={{ padding: '24px' }}>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {/* Bulk Dropzone & Default Event Selection */}
+          <div className="admin-card" style={{ padding: 'clamp(14px, 4vw, 24px)' }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <FolderPlus size={18} style={{ color: 'var(--accent-gold)' }} />
-              Add Images to Bulk Staging List
+              Upload Photos
             </h2>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '20px' }}>
-              {/* File Dropzone */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                style={{
-                  border: '2px dashed rgba(236, 199, 46, 0.35)',
-                  borderRadius: '12px',
-                  padding: '36px 20px',
-                  textAlign: 'center',
-                  background: 'rgba(18, 51, 28, 0.5)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '12px'
-                }}
-                onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--accent-gold)'}
-                onMouseOut={(e) => e.currentTarget.style.borderColor = 'rgba(236, 199, 46, 0.35)'}
-              >
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  multiple
-                  accept="image/*"
-                  onChange={handleFilesSelected}
-                  style={{ display: 'none' }}
-                />
-                <div style={{
-                  width: '52px',
-                  height: '52px',
-                  borderRadius: '50%',
-                  background: 'rgba(236, 199, 46, 0.15)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--accent-gold)'
-                }}>
-                  <Upload size={24} />
+            {/* File Dropzone */}
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              style={{
+                border: '2px dashed rgba(236, 199, 46, 0.35)',
+                borderRadius: '12px',
+                padding: '28px 16px',
+                textAlign: 'center',
+                background: 'rgba(18, 51, 28, 0.5)',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '10px'
+              }}
+            >
+              <input
+                type="file"
+                ref={fileInputRef}
+                multiple
+                accept="image/*"
+                onChange={handleFilesSelected}
+                style={{ display: 'none' }}
+              />
+              <div style={{
+                width: '48px',
+                height: '48px',
+                borderRadius: '50%',
+                background: 'rgba(236, 199, 46, 0.15)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--accent-gold)'
+              }}>
+                <Upload size={22} />
+              </div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-main)' }}>
+                  Tap or Drag photos here to upload
                 </div>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-main)' }}>
-                    Click or Drag & Drop multiple images here to bulk upload
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    Supports PNG, JPG, JPEG, WEBP files
-                  </div>
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  PNG, JPG, WEBP • Auto-compressed for rapid loading
                 </div>
               </div>
             </div>
 
             {/* Default Fixture Selection & Bulk Apply */}
-            <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: '280px' }}>
-                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                  Default Event for Uploads:
+            <div style={{
+              marginTop: '16px',
+              paddingTop: '16px',
+              borderTop: '1px solid var(--border-subtle)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
+            }}>
+              <div>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                  Default Fixture for Uploads:
                 </label>
                 <select
                   value={defaultEventId}
                   onChange={(e) => setDefaultEventId(e.target.value)}
                   className="admin-input"
-                  style={{ maxWidth: '400px' }}
+                  style={{ width: '100%' }}
                 >
                   <option value="">-- General Match Highlight (No specific fixture) --</option>
                   {sortedEvents.map(ev => (
@@ -336,7 +332,7 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
                   type="button"
                   onClick={handleApplyDefaultEventToAll}
                   className="admin-btn-secondary"
-                  style={{ fontSize: '0.82rem' }}
+                  style={{ fontSize: '0.82rem', width: '100%', justifyContent: 'center' }}
                   title="Apply default event tag to all staged items below"
                 >
                   <Tag size={14} style={{ color: 'var(--accent-gold)' }} />
@@ -347,168 +343,199 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
           </div>
 
           {/* Staged Images List */}
-          <div className="admin-card" style={{ padding: '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
+          <div className="admin-card" style={{ padding: 'clamp(14px, 4vw, 24px)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
               <div>
-                <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  Staged Upload List ({stagedImages.length})
+                <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                  Staged Photos ({stagedImages.length})
                 </h2>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  Review photos and set associated event tags before submitting.
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  Tag each photo to its fixture before publishing.
                 </p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                {stagedImages.length > 0 && (
+              {stagedImages.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <button
                     type="button"
                     onClick={() => setStagedImages([])}
-                    style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600 }}
+                    style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600, padding: '4px 8px' }}
                   >
-                    Clear List
+                    Clear All
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={handleSubmitUploads}
-                  disabled={stagedImages.length === 0 || isSubmitting}
-                  className="admin-btn-primary"
-                  style={{ opacity: stagedImages.length === 0 || isSubmitting ? 0.5 : 1 }}
-                >
-                  <Upload size={16} />
-                  {isSubmitting ? 'Uploading...' : `Submit (${stagedImages.length}) Photos`}
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={handleSubmitUploads}
+                    disabled={isSubmitting}
+                    className="admin-btn-primary"
+                    style={{ padding: '8px 16px', fontSize: '0.84rem' }}
+                  >
+                    <Upload size={14} />
+                    {isSubmitting ? 'Uploading...' : `Publish (${stagedImages.length})`}
+                  </button>
+                </div>
+              )}
             </div>
 
             {stagedImages.length > 0 ? (
-              <div style={{ overflowX: 'auto' }}>
-                <table className="admin-table">
-                  <thead>
-                    <tr>
-                      <th style={{ width: '80px' }}>Preview</th>
-                      <th>Image Source</th>
-                      <th style={{ minWidth: '300px' }}>Associated Fixture Tag (Recent First)</th>
-                      <th style={{ width: '70px', textAlign: 'center' }}>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stagedImages.map((item, index) => (
-                      <tr key={item.id}>
-                        {/* Thumbnail & Preview Trigger */}
-                        <td>
-                          <div
-                            onClick={() => setPreviewPhoto({ url: item.media_url, title: item.name })}
-                            style={{
-                              width: '64px',
-                              height: '48px',
-                              borderRadius: '6px',
-                              overflow: 'hidden',
-                              position: 'relative',
-                              cursor: 'pointer',
-                              border: '1px solid var(--border-subtle)'
-                            }}
-                            title="Click to preview image"
-                          >
-                            <img
-                              src={item.media_url}
-                              alt="Preview"
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            />
-                            <div style={{
-                              position: 'absolute',
-                              inset: 0,
-                              background: 'rgba(0,0,0,0.4)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              opacity: 0,
-                              transition: 'opacity 0.2s ease'
-                            }}
-                            onMouseOver={(e) => e.currentTarget.style.opacity = 1}
-                            onMouseOut={(e) => e.currentTarget.style.opacity = 0}
+              <>
+                {/* Desktop View: Table */}
+                <div className="desktop-only-block admin-table-container">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th style={{ width: '70px' }}>Preview</th>
+                        <th>Image Source</th>
+                        <th style={{ minWidth: '260px' }}>Associated Fixture</th>
+                        <th style={{ width: '60px', textAlign: 'center' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {stagedImages.map((item, index) => (
+                        <tr key={item.id}>
+                          <td>
+                            <div
+                              onClick={() => setPreviewPhoto({ url: item.media_url, title: item.name })}
+                              style={{ width: '56px', height: '42px', borderRadius: '6px', overflow: 'hidden', cursor: 'pointer', border: '1px solid var(--border-subtle)' }}
                             >
-                              <Eye size={16} style={{ color: '#ffffff' }} />
+                              <img src={item.media_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             </div>
-                          </div>
-                        </td>
+                          </td>
+                          <td>
+                            <div style={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--text-main)' }}>#{index + 1}. {item.name}</div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>{item.sizeStr}</div>
+                          </td>
+                          <td>
+                            <select
+                              value={item.event_id}
+                              onChange={(e) => handleStagedEventChange(item.id, e.target.value)}
+                              className="admin-input"
+                              style={{ padding: '7px 10px', fontSize: '0.82rem' }}
+                            >
+                              <option value="">-- General Match Highlight --</option>
+                              {sortedEvents.map(ev => (
+                                <option key={ev.id} value={ev.id}>
+                                  {ev.title} ({new Date(ev.event_date).toLocaleDateString('en-GB')})
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td style={{ textAlign: 'center' }}>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveStaged(item.id)}
+                              style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', padding: '6px' }}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
 
-                        {/* Image Name / Info */}
-                        <td>
-                          <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-main)' }}>
+                {/* Mobile View: Clean Card List */}
+                <div className="mobile-only-block" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {stagedImages.map((item, index) => (
+                    <div
+                      key={item.id}
+                      style={{
+                        background: 'rgba(18, 51, 28, 0.6)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '10px',
+                        padding: '12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                        <div
+                          onClick={() => setPreviewPhoto({ url: item.media_url, title: item.name })}
+                          style={{
+                            width: '56px',
+                            height: '56px',
+                            borderRadius: '8px',
+                            overflow: 'hidden',
+                            flexShrink: 0,
+                            border: '1px solid var(--border-subtle)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <img src={item.media_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             #{index + 1}. {item.name}
                           </div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)', marginTop: '2px' }}>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '2px' }}>
                             {item.sizeStr}
                           </div>
-                        </td>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveStaged(item.id)}
+                          style={{
+                            background: 'rgba(239, 68, 68, 0.12)',
+                            color: '#f87171',
+                            border: '1px solid rgba(239, 68, 68, 0.25)',
+                            borderRadius: '8px',
+                            padding: '8px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
 
-                        {/* Searchable / Sorted Event Select */}
-                        <td>
-                          <select
-                            value={item.event_id}
-                            onChange={(e) => handleStagedEventChange(item.id, e.target.value)}
-                            className="admin-input"
-                            style={{ padding: '8px 12px', fontSize: '0.85rem' }}
-                          >
-                            <option value="">-- General Match Highlight (No specific fixture) --</option>
-                            {sortedEvents.map(ev => (
-                              <option key={ev.id} value={ev.id}>
-                                {ev.title} ({new Date(ev.event_date).toLocaleDateString('en-GB')})
-                              </option>
-                            ))}
-                          </select>
-                        </td>
+                      {/* Event Tag Select */}
+                      <div>
+                        <select
+                          value={item.event_id}
+                          onChange={(e) => handleStagedEventChange(item.id, e.target.value)}
+                          className="admin-input"
+                          style={{ padding: '8px 10px', fontSize: '0.82rem' }}
+                        >
+                          <option value="">-- General Match Highlight --</option>
+                          {sortedEvents.map(ev => (
+                            <option key={ev.id} value={ev.id}>
+                              {ev.title} ({new Date(ev.event_date).toLocaleDateString('en-GB')})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  ))}
 
-                        {/* Remove Action */}
-                        <td style={{ textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveStaged(item.id)}
-                            style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', padding: '6px' }}
-                            title="Remove photo from staged list"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                  {/* Mobile Full-Width Submit Button */}
+                  <button
+                    type="button"
+                    onClick={handleSubmitUploads}
+                    disabled={isSubmitting}
+                    className="admin-btn-primary"
+                    style={{ width: '100%', padding: '12px', marginTop: '6px' }}
+                  >
+                    <Upload size={16} />
+                    {isSubmitting ? 'Uploading...' : `Publish (${stagedImages.length}) Photos`}
+                  </button>
+                </div>
+              </>
             ) : (
               <div style={{
                 textAlign: 'center',
-                padding: '50px 20px',
-                background: 'rgba(18, 51, 28, 0.6)',
+                padding: '40px 16px',
+                background: 'rgba(18, 51, 28, 0.5)',
                 borderRadius: '10px',
                 border: '1px dashed var(--border-subtle)'
               }}>
-                <Upload size={32} style={{ color: 'var(--text-dim)', marginBottom: '10px' }} />
-                <h3 style={{ fontSize: '1rem', color: 'var(--text-main)', marginBottom: '4px' }}>
-                  No photos staged for upload
+                <Upload size={28} style={{ color: 'var(--text-dim)', marginBottom: '8px' }} />
+                <h3 style={{ fontSize: '0.92rem', color: 'var(--text-main)', marginBottom: '4px' }}>
+                  No photos staged yet
                 </h3>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  Use the upload section above to add images to this list. They will only be published when you click Submit.
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Choose photos using the upload button above to prepare them.
                 </p>
-              </div>
-            )}
-
-            {/* Bottom Submit Action Bar */}
-            {stagedImages.length > 0 && (
-              <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '12px' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  Ready to publish {stagedImages.length} image{stagedImages.length > 1 ? 's' : ''}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleSubmitUploads}
-                  disabled={isSubmitting}
-                  className="admin-btn-primary"
-                >
-                  <Upload size={16} />
-                  {isSubmitting ? 'Uploading...' : `Submit (${stagedImages.length}) Photos`}
-                </button>
               </div>
             )}
           </div>
@@ -517,26 +544,26 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
 
       {/* TAB 2: VIEW UPLOADED IMAGES */}
       {activeTab === 'view' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           {/* Controls & Filter Bar */}
-          <div className="admin-card" style={{ padding: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Image size={20} style={{ color: 'var(--accent-gold)' }} />
-              <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                Published Media Library ({filteredMediaList.length})
+          <div className="admin-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Image size={18} style={{ color: 'var(--accent-gold)' }} />
+              <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                Published Gallery ({filteredMediaList.length})
               </h2>
             </div>
 
-            {/* Event Filter Dropdown (Sorted by event date desc) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '300px' }}>
-              <Filter size={16} style={{ color: 'var(--text-muted)' }} />
+            {/* Event Filter Dropdown */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Filter size={15} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
               <select
                 value={selectedFilterEventId}
                 onChange={(e) => setSelectedFilterEventId(e.target.value)}
                 className="admin-input"
-                style={{ padding: '8px 12px', fontSize: '0.85rem' }}
+                style={{ padding: '8px 12px', fontSize: '0.82rem', width: '100%' }}
               >
-                <option value="">All Events & General Highlights</option>
+                <option value="">All Events & Highlights</option>
                 {sortedEvents.map(ev => (
                   <option key={ev.id} value={ev.id}>
                     {ev.title} ({new Date(ev.event_date).toLocaleDateString('en-GB')})
@@ -546,92 +573,91 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
             </div>
           </div>
 
-          {/* Media Grid */}
+          {/* Media Grid (2-column on mobile, up to 4 on desktop) */}
           {filteredMediaList.length > 0 ? (
             <div style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-              gap: '20px'
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 150px), 1fr))',
+              gap: '12px'
             }}>
               {filteredMediaList.map((media) => (
-                <div key={media.id} className="admin-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                <div key={media.id} className="admin-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', borderRadius: '10px' }}>
                   {/* Image container */}
                   <div
                     onClick={() => setPreviewPhoto({ url: media.media_url, title: media.event_title || 'Match Photo', event_title: media.event_title })}
-                    style={{ position: 'relative', aspectRatio: '16/10', overflow: 'hidden', cursor: 'pointer' }}
+                    style={{ position: 'relative', aspectRatio: '1/1', overflow: 'hidden', cursor: 'pointer' }}
                   >
                     <img
                       src={media.media_url}
                       alt={media.event_title || 'Match photo'}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.3s ease' }}
-                      onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.04)'}
-                      onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      loading="lazy"
                     />
 
                     {/* Tag badge */}
                     {media.event_title && (
                       <div style={{
                         position: 'absolute',
-                        top: '10px',
-                        left: '10px',
-                        background: 'rgba(18, 51, 28, 0.9)',
+                        top: '6px',
+                        left: '6px',
+                        right: '6px',
+                        background: 'rgba(14, 38, 22, 0.92)',
                         backdropFilter: 'blur(6px)',
-                        padding: '4px 10px',
-                        borderRadius: '16px',
+                        padding: '3px 8px',
+                        borderRadius: '12px',
                         border: '1px solid var(--border-subtle)',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
                         color: 'var(--accent-gold)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.3)'
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
                       }}>
-                        <Tag size={12} /> {media.event_title}
+                        {media.event_title}
                       </div>
                     )}
 
-                    {/* Hover eye preview hint */}
+                    {/* Quick view indicator */}
                     <div style={{
                       position: 'absolute',
-                      bottom: '8px',
-                      right: '8px',
-                      background: 'rgba(0,0,0,0.6)',
+                      bottom: '6px',
+                      right: '6px',
+                      background: 'rgba(0,0,0,0.65)',
                       borderRadius: '50%',
-                      padding: '6px',
+                      padding: '5px',
                       color: '#ffffff',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center'
                     }}>
-                      <Eye size={14} />
+                      <Eye size={12} />
                     </div>
                   </div>
 
-                  {/* Card details */}
-                  <div style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)' }}>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      Uploaded {new Date(media.uploaded_at || Date.now()).toLocaleDateString('en-GB')}
+                  {/* Card bottom bar */}
+                  <div style={{ padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', background: 'rgba(0, 0, 0, 0.2)' }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+                      {new Date(media.uploaded_at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                     </span>
                     <button
                       onClick={() => onDeleteMedia(media.id)}
                       style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', padding: '4px' }}
                       title="Delete photo"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="admin-card" style={{ padding: '60px 20px', textAlign: 'center' }}>
-              <Image size={36} style={{ color: 'var(--text-dim)', marginBottom: '12px' }} />
-              <h3 style={{ fontSize: '1.1rem', color: 'var(--text-main)', marginBottom: '6px' }}>
+            <div className="admin-card" style={{ padding: '40px 16px', textAlign: 'center' }}>
+              <Image size={32} style={{ color: 'var(--text-dim)', marginBottom: '8px' }} />
+              <h3 style={{ fontSize: '1rem', color: 'var(--text-main)', marginBottom: '4px' }}>
                 No uploaded media found
               </h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                {selectedFilterEventId ? 'No photos tagged under the selected fixture filter.' : 'No images have been uploaded to the community library yet.'}
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                {selectedFilterEventId ? 'No photos tagged under this fixture filter.' : 'Upload photos above to build the gallery.'}
               </p>
             </div>
           )}
@@ -646,31 +672,40 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
             position: 'fixed',
             inset: 0,
             zIndex: 9999,
-            background: 'rgba(10, 26, 15, 0.92)',
+            background: 'rgba(10, 26, 15, 0.94)',
             backdropFilter: 'blur(10px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '24px'
+            padding: '16px'
           }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '900px', width: '100%', position: 'relative' }}
+            style={{ maxWidth: '850px', width: '100%', position: 'relative' }}
           >
+            {/* Close button with high-contrast circular glass inside view */}
             <button
               onClick={() => setPreviewPhoto(null)}
               style={{
                 position: 'absolute',
-                top: '-44px',
-                right: '0',
-                background: 'transparent',
-                border: 'none',
+                top: '12px',
+                right: '12px',
+                background: 'rgba(0, 0, 0, 0.75)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                borderRadius: '50%',
+                width: '36px',
+                height: '36px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 color: '#ffffff',
-                cursor: 'pointer'
+                cursor: 'pointer',
+                zIndex: 10
               }}
+              aria-label="Close preview"
             >
-              <X size={28} />
+              <X size={20} />
             </button>
 
             <img
@@ -681,14 +716,15 @@ const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
                 maxHeight: '75vh',
                 objectFit: 'contain',
                 borderRadius: '12px',
-                border: '1px solid rgba(236, 199, 46, 0.35)'
+                border: '1px solid rgba(236, 199, 46, 0.35)',
+                backgroundColor: '#000000'
               }}
             />
 
             {previewPhoto.event_title && (
-              <div style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ padding: '4px 12px', borderRadius: '16px', background: 'rgba(236, 199, 46, 0.2)', color: 'var(--accent-gold)', fontSize: '0.82rem', fontWeight: 700 }}>
-                  <Tag size={13} style={{ display: 'inline', marginRight: '4px' }} />
+              <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ padding: '4px 10px', borderRadius: '16px', background: 'rgba(236, 199, 46, 0.2)', color: 'var(--accent-gold)', fontSize: '0.8rem', fontWeight: 700 }}>
+                  <Tag size={12} style={{ display: 'inline', marginRight: '4px' }} />
                   {previewPhoto.event_title}
                 </span>
               </div>

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Calendar, Trophy, Receipt, Image, Clock, MapPin, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Calendar, Trophy, Receipt, Image, Clock, MapPin, CheckCircle2, ChevronRight, UserPlus } from 'lucide-react';
 import CalendarButton from '../components/CalendarButton';
 
 export default function MyEventsPage({ 
   registeredEvents = [], 
   mediaList = [], 
   onSelectEvent, 
-  onViewReceipt 
+  onViewReceipt,
+  onInviteFriends
 }) {
   const [tab, setTab] = useState('upcoming'); // 'upcoming' | 'past'
 
@@ -125,6 +126,16 @@ export default function MyEventsPage({
 
                   {/* Actions */}
                   <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    {tab === 'upcoming' && (
+                      <button 
+                        onClick={() => onInviteFriends && onInviteFriends(match)}
+                        className="btn-primary"
+                        style={{ padding: '8px 14px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      >
+                        <UserPlus size={15} />
+                        Invite Friends
+                      </button>
+                    )}
                     {tab === 'upcoming' && <CalendarButton event={match} />}
                     <button 
                       onClick={() => onViewReceipt(match)}

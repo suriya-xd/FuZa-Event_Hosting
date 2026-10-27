@@ -4,6 +4,9 @@ from fastapi import APIRouter, HTTPException, Depends, Header, status
 from app.schemas.registration import RegistrationCreate, RegistrationResponse, RegistrationStatus
 from app.core.supabase import get_supabase_admin
 
+import logging
+
+logger = logging.getLogger("app.registrations")
 router = APIRouter(prefix="/registrations", tags=["Registrations"])
 
 @router.post("", response_model=RegistrationResponse, status_code=status.HTTP_201_CREATED)
@@ -13,13 +16,14 @@ def register_for_event(
 ):
     """
     Atomically initiates or completes registration using a PostgreSQL stored procedure with row-level locking.
-    - Prevents TOCTOU race conditions when multiple users attempt to register simultaneously.
-    - Verifies event exists & is not cancelled.
-    - Verifies event is not full under exclusive row lock (FOR UPDATE).
-    - Prevents double registration for the same user.
-    - For free events (cost = 0), immediately marks status as 'confirmed'.
-    - For paid events, marks as 'pending' awaiting payment.
     """
+    if payload.utm_source or payload.ref:
+        logger.info(
+            f"Registration for event {payload.event_id} from user {x_user_id} with UTM attribution: "
+            f"source={payload.utm_source}, medium={payload.utm_medium}, "
+            f"campaign={payload.utm_campaign}, term={payload.utm_term}, ref={payload.ref}"
+        )
+
     supabase = get_supabase_admin()
     try:
         res = supabase.rpc(

@@ -1,7 +1,25 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Calendar, MapPin, Users, Share2, Check, ExternalLink, Receipt, ShieldCheck } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ArrowLeft, Calendar, MapPin, Users, Share2, Check, ExternalLink, Receipt, ShieldCheck, UserPlus, Sparkles, Copy, MessageCircle } from 'lucide-react';
 import RosterGrid from '../components/RosterGrid';
 import CalendarButton from '../components/CalendarButton';
+import { generateInviteUrl, getStoredAttribution } from '../lib/referral';
+import { api } from '../lib/api';
+
+const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/ItflrvRuD37D2Gi5hj7mnd';
+
+function WhatsAppIcon({ size = 20, color = 'currentColor', style = {} }) {
+  return (
+    <svg 
+      width={size} 
+      height={size} 
+      viewBox="0 0 24 24" 
+      fill={color}
+      style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style }}
+    >
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+    </svg>
+  );
+}
 
 export default function EventDetailPage({ 
   event, 
@@ -9,9 +27,39 @@ export default function EventDetailPage({
   onJoinClick, 
   isRegistered, 
   onViewReceipt,
+  onInviteFriends,
   user
 }) {
   const [copied, setCopied] = useState(false);
+  const [copiedGroupLink, setCopiedGroupLink] = useState(false);
+  const [liveParticipants, setLiveParticipants] = useState(event?.participants || []);
+  const attribution = getStoredAttribution();
+
+  // Sync with prop changes
+  useEffect(() => {
+    if (Array.isArray(event?.participants)) {
+      setLiveParticipants(event.participants);
+    }
+  }, [event?.participants]);
+
+  // Fetch full live roster from backend
+  useEffect(() => {
+    let isMounted = true;
+    async function loadFreshRoster() {
+      if (!event?.id && !event?.share_slug) return;
+      try {
+        const slug = event.share_slug || event.id;
+        const fresh = await api.getEvent(slug);
+        if (isMounted && fresh && Array.isArray(fresh.participants)) {
+          setLiveParticipants(fresh.participants);
+        }
+      } catch (e) {
+        console.warn('Failed to refresh event roster:', e);
+      }
+    }
+    loadFreshRoster();
+    return () => { isMounted = false; };
+  }, [event?.id, event?.share_slug]);
 
   if (!event) return null;
 
@@ -27,16 +75,26 @@ export default function EventDetailPage({
     minute: '2-digit'
   });
 
-  const spotsLeft = Math.max(0, event.max_participants - (event.participant_count || (event.participants?.length || 0)));
+  const confirmedCount = Math.max(liveParticipants.length, event.participant_count || 0);
+  const spotsLeft = Math.max(0, event.max_participants - confirmedCount);
   const isFull = spotsLeft === 0;
+
+  const isUserInRoster = Boolean(user && liveParticipants.some(p => (p.user_id && p.user_id === user.id) || p.id === user.id));
+  const effectiveIsRegistered = isRegistered || isUserInRoster;
 
   const costFormatted = event.cost_cents === 0 ? 'FREE' : `₹${(event.cost_cents / 100).toFixed(2)}`;
 
   const handleCopyShareLink = () => {
-    const url = `${window.location.origin}/event/${event.share_slug || event.id}`;
+    const url = generateInviteUrl(event, user, 'share_button');
     navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyGroupLink = () => {
+    navigator.clipboard.writeText(WHATSAPP_GROUP_URL);
+    setCopiedGroupLink(true);
+    setTimeout(() => setCopiedGroupLink(false), 2000);
   };
 
   return (
@@ -53,7 +111,7 @@ export default function EventDetailPage({
         </button>
 
         <button
-          onClick={handleCopyShareLink}
+          onClick={() => onInviteFriends ? onInviteFriends(event) : handleCopyShareLink()}
           className="btn-secondary"
           style={{ padding: '8px 14px', fontSize: '0.85rem' }}
         >
@@ -61,6 +119,33 @@ export default function EventDetailPage({
           {copied ? 'Link Copied!' : 'Share Match'}
         </button>
       </div>
+
+      {/* Referral welcome banner if incoming visitor arrived via invite link */}
+      {attribution?.ref && (
+        <div style={{
+          background: 'rgba(37, 211, 102, 0.12)',
+          border: '1px solid rgba(37, 211, 102, 0.35)',
+          borderRadius: '12px',
+          padding: '10px 16px',
+          marginBottom: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '8px',
+          color: '#25D366',
+          fontSize: '0.86rem',
+          fontWeight: 600
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Sparkles size={16} />
+            <span>Invited by <strong style={{ color: '#ffffff' }}>@{attribution.ref}</strong> to join this match!</span>
+          </div>
+          <span style={{ fontSize: '0.75rem', opacity: 0.85, background: 'rgba(37, 211, 102, 0.18)', padding: '2px 8px', borderRadius: '10px' }}>
+            Referral active
+          </span>
+        </div>
+      )}
 
       {/* Main Header Card */}
       <div className="glass-panel" style={{ padding: '32px', marginBottom: '24px', position: 'relative', background: 'var(--bg-card)', border: '1px solid var(--border-gold)' }}>
@@ -150,7 +235,7 @@ export default function EventDetailPage({
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Squad Capacity</div>
               <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>
-                {event.participant_count || (event.participants?.length || 0)} / {event.max_participants} Players
+                {confirmedCount} / {event.max_participants} Players
               </div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Balanced Game Format</div>
             </div>
@@ -168,17 +253,17 @@ export default function EventDetailPage({
         <div style={{
           padding: '20px',
           borderRadius: '12px',
-          background: isRegistered 
+          background: effectiveIsRegistered 
             ? 'rgba(236, 199, 46, 0.12)' 
             : 'var(--bg-subtle)',
-          border: isRegistered ? '1px solid var(--border-gold)' : '1px solid var(--border-glass)',
+          border: effectiveIsRegistered ? '1px solid var(--border-gold)' : '1px solid var(--border-glass)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: '16px'
         }}>
-          {isRegistered ? (
+          {effectiveIsRegistered ? (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -191,6 +276,14 @@ export default function EventDetailPage({
               </div>
 
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button 
+                  onClick={() => onInviteFriends ? onInviteFriends(event) : handleCopyShareLink()}
+                  className="btn-primary"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.88rem', padding: '8px 16px' }}
+                >
+                  <UserPlus size={16} />
+                  Invite Friends
+                </button>
                 <CalendarButton event={event} />
                 <button 
                   onClick={() => onViewReceipt(event)}
@@ -226,10 +319,132 @@ export default function EventDetailPage({
         </div>
       </div>
 
+      {/* WHATSAPP COMMUNITY CARD */}
+      <div 
+        className="glass-panel"
+        style={{
+          padding: '22px 24px',
+          marginBottom: '24px',
+          background: 'linear-gradient(135deg, rgba(37, 211, 102, 0.12) 0%, rgba(18, 140, 126, 0.05) 100%)',
+          border: '1px solid rgba(37, 211, 102, 0.35)',
+          borderRadius: '16px',
+          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '20px'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px', flex: '1 1 320px', minWidth: 0 }}>
+          <div style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '14px',
+            background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '0 4px 16px rgba(37, 211, 102, 0.4)',
+            flexShrink: 0,
+            marginTop: '2px'
+          }}>
+            <WhatsAppIcon size={25} color="#ffffff" />
+          </div>
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+              <span style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: '#25D366',
+                background: 'rgba(37, 211, 102, 0.15)',
+                border: '1px solid rgba(37, 211, 102, 0.3)',
+                padding: '2px 8px',
+                borderRadius: '12px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.4px'
+              }}>
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#25D366', boxShadow: '0 0 6px #25D366', display: 'inline-block' }} />
+                Match Community
+              </span>
+            </div>
+
+            <h3 style={{
+              fontSize: '1.12rem',
+              fontWeight: 800,
+              color: '#ffffff',
+              margin: '0 0 4px 0',
+              lineHeight: '1.3'
+            }}>
+              Join the Players WhatsApp Group
+            </h3>
+
+            <p style={{
+              color: 'var(--text-secondary)',
+              fontSize: '0.86rem',
+              lineHeight: '1.5',
+              margin: 0
+            }}>
+              Connect with fellow footballers, get live pitch & weather updates, coordinate team colors, and discuss match tactics before kickoff.
+            </p>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <a
+            href={WHATSAPP_GROUP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              padding: '11px 20px',
+              borderRadius: '12px',
+              background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
+              color: '#ffffff',
+              fontWeight: 800,
+              fontSize: '0.9rem',
+              textDecoration: 'none',
+              boxShadow: '0 4px 14px rgba(37, 211, 102, 0.35)',
+              transition: 'all 0.2s ease',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <WhatsAppIcon size={18} color="#ffffff" />
+            <span>Join Group</span>
+            <ExternalLink size={14} />
+          </a>
+
+          <button
+            type="button"
+            onClick={handleCopyGroupLink}
+            className="btn-secondary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '10px 16px',
+              fontSize: '0.86rem',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            {copiedGroupLink ? <Check size={15} style={{ color: '#25D366' }} /> : <Copy size={15} />}
+            <span>{copiedGroupLink ? 'Link Copied!' : 'Copy Link'}</span>
+          </button>
+        </div>
+      </div>
+
       {/* PARTICIPANT ROSTER */}
       <div className="glass-panel" style={{ padding: '28px', background: 'var(--bg-card)' }}>
         <RosterGrid 
-          participants={event.participants || []}
+          participants={liveParticipants}
           maxParticipants={event.max_participants}
         />
       </div>
@@ -262,7 +477,7 @@ export default function EventDetailPage({
             </div>
           </div>
 
-          {isRegistered ? (
+          {effectiveIsRegistered ? (
             <button
               onClick={() => onViewReceipt(event)}
               className="btn-secondary"
