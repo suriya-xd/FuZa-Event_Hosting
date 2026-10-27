@@ -14,46 +14,79 @@ const INITIAL_ADMIN_MEDIA = [];
 const INITIAL_ADMINS = [];
 const INITIAL_INVITATIONS = [];
 
+// Safe localStorage setter to prevent QuotaExceededError from crashing the app
+function safeSetItem(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (err) {
+    console.warn(`localStorage quota exceeded for key "${key}":`, err);
+    // If quota exceeded, remove heavy media cache to release storage space
+    if (key === 'fuza_media') {
+      try { localStorage.removeItem('fuza_media'); } catch (_) {}
+    }
+  }
+}
+
+// Proactively clear oversized fuza_media in localStorage to free browser quota
+try {
+  const existingMedia = localStorage.getItem('fuza_media');
+  if (existingMedia && (existingMedia.length > 200000 || existingMedia.includes('data:image'))) {
+    localStorage.removeItem('fuza_media');
+  }
+} catch (_) {}
+
 export default function App() {
   const [adminUser, setAdminUser] = useState(() => {
-    const saved = localStorage.getItem('fuza_admin_session');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('fuza_admin_session');
+      return saved ? JSON.parse(saved) : null;
+    } catch (_) {
+      return null;
+    }
   });
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [events, setEvents] = useState(() => {
-    const saved = localStorage.getItem('fuza_events');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return parsed.filter(e => e.id && !e.id.startsWith('11111111') && !e.id.startsWith('22222222') && !e.id.startsWith('33333333') && !e.id.startsWith('44444444'));
-    }
+    try {
+      const saved = localStorage.getItem('fuza_events');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(e => e.id && !e.id.startsWith('11111111') && !e.id.startsWith('22222222') && !e.id.startsWith('33333333') && !e.id.startsWith('44444444'));
+      }
+    } catch (_) {}
     return INITIAL_ADMIN_EVENTS;
   });
 
   const [mediaList, setMediaList] = useState(() => {
-    const saved = localStorage.getItem('fuza_media');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return parsed.filter(m => m.id && !m.id.startsWith('m-'));
-    }
+    try {
+      const saved = localStorage.getItem('fuza_media');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(m => m.id && !m.id.startsWith('m-'));
+      }
+    } catch (_) {}
     return INITIAL_ADMIN_MEDIA;
   });
 
   const [admins, setAdmins] = useState(() => {
-    const saved = localStorage.getItem('fuza_admin_users');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return parsed.filter(a => a.id && !a.id.startsWith('admin-00'));
-    }
+    try {
+      const saved = localStorage.getItem('fuza_admin_users');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(a => a.id && !a.id.startsWith('admin-00'));
+      }
+    } catch (_) {}
     return INITIAL_ADMINS;
   });
 
   const [invitations, setInvitations] = useState(() => {
-    const saved = localStorage.getItem('fuza_admin_invitations');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return parsed.filter(i => i.id && !i.id.startsWith('inv-001') && i.email !== 'marcus.rashford@fuza-staff.com');
-    }
+    try {
+      const saved = localStorage.getItem('fuza_admin_invitations');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.filter(i => i.id && !i.id.startsWith('inv-001') && i.email !== 'marcus.rashford@fuza-staff.com');
+      }
+    } catch (_) {}
     return INITIAL_INVITATIONS;
   });
 
@@ -63,22 +96,24 @@ export default function App() {
       const backendEvents = await adminApi.getEvents(true);
       if (Array.isArray(backendEvents)) {
         setEvents(backendEvents);
-        localStorage.setItem('fuza_events', JSON.stringify(backendEvents));
+        safeSetItem('fuza_events', JSON.stringify(backendEvents));
       }
       const backendMedia = await adminApi.getMedia();
       if (Array.isArray(backendMedia)) {
         setMediaList(backendMedia);
-        localStorage.setItem('fuza_media', JSON.stringify(backendMedia));
+        // Only cache lightweight remote URLs, not base64 blobs
+        const lightweight = backendMedia.filter(m => !m.media_url?.startsWith('data:'));
+        safeSetItem('fuza_media', JSON.stringify(lightweight));
       }
       const adminData = await adminApi.getAdmins();
       if (adminData) {
         if (Array.isArray(adminData.admins) && adminData.admins.length > 0) {
           setAdmins(adminData.admins);
-          localStorage.setItem('fuza_admin_users', JSON.stringify(adminData.admins));
+          safeSetItem('fuza_admin_users', JSON.stringify(adminData.admins));
         }
         if (Array.isArray(adminData.invitations)) {
           setInvitations(adminData.invitations);
-          localStorage.setItem('fuza_admin_invitations', JSON.stringify(adminData.invitations));
+          safeSetItem('fuza_admin_invitations', JSON.stringify(adminData.invitations));
         }
       }
     }
@@ -86,24 +121,28 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('fuza_events', JSON.stringify(events));
+    safeSetItem('fuza_events', JSON.stringify(events));
   }, [events]);
 
   useEffect(() => {
-    localStorage.setItem('fuza_media', JSON.stringify(mediaList));
+    // Only cache media that does NOT have large data URLs to prevent QuotaExceededError
+    const lightweightMedia = mediaList
+      .filter(m => !m.media_url || !m.media_url.startsWith('data:') || m.media_url.length < 50000)
+      .slice(0, 30);
+    safeSetItem('fuza_media', JSON.stringify(lightweightMedia));
   }, [mediaList]);
 
   useEffect(() => {
-    localStorage.setItem('fuza_admin_users', JSON.stringify(admins));
+    safeSetItem('fuza_admin_users', JSON.stringify(admins));
   }, [admins]);
 
   useEffect(() => {
-    localStorage.setItem('fuza_admin_invitations', JSON.stringify(invitations));
+    safeSetItem('fuza_admin_invitations', JSON.stringify(invitations));
   }, [invitations]);
 
   const handleLoginSuccess = (user) => {
     setAdminUser(user);
-    localStorage.setItem('fuza_admin_session', JSON.stringify(user));
+    safeSetItem('fuza_admin_session', JSON.stringify(user));
   };
 
   const handleLogout = () => {

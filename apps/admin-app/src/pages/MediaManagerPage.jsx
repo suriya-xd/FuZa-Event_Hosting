@@ -19,33 +19,66 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
     return dateB - dateA;
   });
 
-  // Handle local file picker (Bulk selection)
-  const handleFilesSelected = (e) => {
+// Compress and optimize image client-side to prevent massive payload and memory overhead
+const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new window.Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressed);
+      };
+      img.onerror = () => resolve(e.target.result);
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+};
+
+  // Handle local file picker (Bulk selection with client-side compression)
+  const handleFilesSelected = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
     const newStaged = [];
-    let processedCount = 0;
-
-    files.forEach(file => {
-      if (!file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUrl = event.target.result;
-        newStaged.push({
-          id: `staged_${Math.random().toString(36).substring(2, 10)}`,
-          name: file.name,
-          media_url: dataUrl,
-          event_id: defaultEventId || '',
-          sizeStr: (file.size / 1024).toFixed(1) + ' KB'
-        });
-        processedCount++;
-        if (processedCount === files.length) {
-          setStagedImages(prev => [...prev, ...newStaged]);
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) continue;
+      try {
+        const compressedDataUrl = await compressImage(file);
+        if (compressedDataUrl) {
+          const estimatedKb = Math.round((compressedDataUrl.length * 0.75) / 1024);
+          newStaged.push({
+            id: `staged_${Math.random().toString(36).substring(2, 10)}`,
+            name: file.name,
+            media_url: compressedDataUrl,
+            event_id: defaultEventId || '',
+            sizeStr: `${estimatedKb} KB (optimized)`
+          });
         }
-      };
-      reader.readAsDataURL(file);
-    });
+      } catch (err) {
+        console.warn('Image compression fallback:', err);
+      }
+    }
+
+    if (newStaged.length > 0) {
+      setStagedImages(prev => [...prev, ...newStaged]);
+    }
 
     // Reset file input so user can re-add same files if desired
     e.target.value = null;
