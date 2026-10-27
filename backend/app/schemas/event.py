@@ -36,8 +36,13 @@ class ParticipantInfo(BaseModel):
     user_id: str
     name: str
     username: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    emergency_contact_name: Optional[str] = None
+    emergency_contact_phone: Optional[str] = None
     display_picture_url: Optional[str] = None
     position: str
+    status: Optional[str] = "confirmed"
     registered_at: datetime
 
 class EventResponse(EventBase):

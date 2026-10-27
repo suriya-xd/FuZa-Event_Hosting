@@ -64,3 +64,34 @@ def test_event_create_json_serialization():
     assert isinstance(dumped["event_date"], str)
     assert dumped["event_date"].startswith("2026-10-15T20:00:00")
 
+def test_participant_info_complete_schema():
+    from app.schemas.event import ParticipantInfo
+
+    registered_time = datetime(2026, 10, 27, 20, 30)
+    p = ParticipantInfo(
+        registration_id="reg-123",
+        user_id="usr-789",
+        name="Alex Turner",
+        username="alex_fwd",
+        email="alex@example.com",
+        phone="+919876543210",
+        emergency_contact_name="Sarah Turner",
+        emergency_contact_phone="+919876543219",
+        display_picture_url="https://images.unsplash.com/photo-1534528741775-53994a69daeb",
+        position="Forward",
+        status="confirmed",
+        registered_at=registered_time
+    )
+
+    dumped = p.model_dump(mode="json")
+    assert dumped["registration_id"] == "reg-123"
+    assert dumped["user_id"] == "usr-789"
+    assert dumped["name"] == "Alex Turner"
+    assert dumped["username"] == "alex_fwd"
+    assert dumped["email"] == "alex@example.com"
+    assert dumped["phone"] == "+919876543210"
+    assert dumped["emergency_contact_name"] == "Sarah Turner"
+    assert dumped["emergency_contact_phone"] == "+919876543219"
+    assert dumped["position"] == "Forward"
+    assert dumped["status"] == "confirmed"
+

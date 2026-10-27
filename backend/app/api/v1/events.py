@@ -33,11 +33,22 @@ def list_events(
         response = query.execute()
         events_data = response.data or []
 
+        email_map = {}
+        try:
+            auth_users = supabase.auth.admin.list_users()
+            user_list = getattr(auth_users, 'users', auth_users)
+            if isinstance(user_list, list):
+                for u in user_list:
+                    if hasattr(u, 'id') and hasattr(u, 'email'):
+                        email_map[str(u.id)] = u.email
+        except Exception as e:
+            logger.warning(f"Could not fetch auth user emails: {e}")
+
         result = []
         for item in events_data:
             # Query confirmed participants with profile information
             reg_res = supabase.table("registrations")\
-                .select("id, user_id, status, registered_at, profiles(id, name, username, display_picture_url, position)")\
+                .select("id, user_id, status, registered_at, profiles(id, name, username, phone, emergency_contact_name, emergency_contact_phone, display_picture_url, position)")\
                 .eq("event_id", item["id"])\
                 .eq("status", "confirmed")\
                 .order("registered_at", desc=False)\
@@ -48,13 +59,19 @@ def list_events(
                 profile = reg.get("profiles") or {}
                 name_val = profile.get("name") or profile.get("username") or "Player"
                 pos_val = profile.get("position") or "Midfielder"
+                user_id_str = str(reg.get("user_id", ""))
                 participants.append(ParticipantInfo(
                     registration_id=reg["id"],
                     user_id=reg["user_id"],
                     name=name_val,
                     username=profile.get("username"),
+                    email=email_map.get(user_id_str) or profile.get("email"),
+                    phone=profile.get("phone"),
+                    emergency_contact_name=profile.get("emergency_contact_name"),
+                    emergency_contact_phone=profile.get("emergency_contact_phone"),
                     display_picture_url=profile.get("display_picture_url"),
                     position=pos_val,
+                    status=reg.get("status") or "confirmed",
                     registered_at=reg["registered_at"]
                 ))
 
@@ -96,24 +113,41 @@ def get_event(event_id_or_slug: str):
 
         # Fetch confirmed participants with profile information
         reg_res = supabase.table("registrations")\
-            .select("id, user_id, status, registered_at, profiles(id, name, username, display_picture_url, position)")\
+            .select("id, user_id, status, registered_at, profiles(id, name, username, phone, emergency_contact_name, emergency_contact_phone, display_picture_url, position)")\
             .eq("event_id", event_id)\
             .eq("status", "confirmed")\
             .order("registered_at", desc=False)\
             .execute()
+
+        email_map = {}
+        try:
+            auth_users = supabase.auth.admin.list_users()
+            user_list = getattr(auth_users, 'users', auth_users)
+            if isinstance(user_list, list):
+                for u in user_list:
+                    if hasattr(u, 'id') and hasattr(u, 'email'):
+                        email_map[str(u.id)] = u.email
+        except Exception as e:
+            logger.warning(f"Could not fetch auth user emails: {e}")
 
         participants: List[ParticipantInfo] = []
         for reg in (reg_res.data or []):
             profile = reg.get("profiles") or {}
             name_val = profile.get("name") or profile.get("username") or "Player"
             pos_val = profile.get("position") or "Midfielder"
+            user_id_str = str(reg.get("user_id", ""))
             participants.append(ParticipantInfo(
                 registration_id=reg["id"],
                 user_id=reg["user_id"],
                 name=name_val,
                 username=profile.get("username"),
+                email=email_map.get(user_id_str) or profile.get("email"),
+                phone=profile.get("phone"),
+                emergency_contact_name=profile.get("emergency_contact_name"),
+                emergency_contact_phone=profile.get("emergency_contact_phone"),
                 display_picture_url=profile.get("display_picture_url"),
                 position=pos_val,
+                status=reg.get("status") or "confirmed",
                 registered_at=reg["registered_at"]
             ))
 

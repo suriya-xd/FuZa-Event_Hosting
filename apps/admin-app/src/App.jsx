@@ -193,6 +193,11 @@ export default function App() {
     }
   };
 
+  const handleSyncEvent = (updatedEvent) => {
+    if (!updatedEvent || !updatedEvent.id) return;
+    setEvents(prev => prev.map(e => e.id === updatedEvent.id ? { ...e, ...updatedEvent } : e));
+  };
+
   const handleAddMedia = async (newMedia) => {
     const mediaArray = Array.isArray(newMedia) ? newMedia : [newMedia];
     setMediaList(prev => [...mediaArray, ...prev]);
@@ -283,6 +288,7 @@ export default function App() {
             onEditEvent={handleEditEvent}
             onDeleteEvent={handleDeleteEvent}
             onCancelEvent={handleCancelEvent}
+            onUpdateEvent={handleSyncEvent}
           />
         )}
 

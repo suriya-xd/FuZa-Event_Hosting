@@ -4,14 +4,16 @@ import { USER_APP_URL } from '../lib/api';
 import EditEventModal from '../components/EditEventModal';
 import DeleteEventModal from '../components/DeleteEventModal';
 import CancelEventModal from '../components/CancelEventModal';
+import SquadLineupModal from '../components/SquadLineupModal';
 
-export default function DashboardPage({ events = [], onNavigate, onEditEvent, onDeleteEvent, onCancelEvent }) {
+export default function DashboardPage({ events = [], onNavigate, onEditEvent, onDeleteEvent, onCancelEvent, onUpdateEvent }) {
   const [copiedId, setCopiedId] = useState(null);
 
   // Modal state
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
+  const [lineupTarget, setLineupTarget] = useState(null);
 
   // Loading states
   const [isSaving, setIsSaving] = useState(false);
@@ -101,6 +103,16 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
           onClose={handleCloseCancelModal}
           isCancelling={isCancelling}
           cancelResult={cancelResult}
+        />
+      )}
+      {lineupTarget && (
+        <SquadLineupModal
+          event={lineupTarget}
+          onClose={() => setLineupTarget(null)}
+          onUpdateEvent={(updated) => {
+            setLineupTarget(updated);
+            if (onUpdateEvent) onUpdateEvent(updated);
+          }}
         />
       )}
 
@@ -264,6 +276,29 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
                     {ev.cost_cents === 0 ? 'FREE' : `₹${(ev.cost_cents / 100).toFixed(0)}`}
                   </strong>
                 </div>
+
+                {/* View Squad Lineup Button */}
+                <button
+                  onClick={() => setLineupTarget(ev)}
+                  className="admin-btn-primary"
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    borderRadius: '8px'
+                  }}
+                  title="View complete squad roster, player contacts, and emergency details"
+                >
+                  <Users size={15} />
+                  <span>
+                    Squad Lineup ({ev.participant_count || (ev.participants?.length || 0)}/{ev.max_participants || 14})
+                  </span>
+                </button>
 
                 {/* Responsive Action Buttons (2x2 grid on mobile via .fixture-actions-grid) */}
                 <div className="fixture-actions-grid" style={{ paddingTop: '8px', borderTop: '1px dashed var(--border-subtle)' }}>

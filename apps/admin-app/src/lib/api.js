@@ -24,6 +24,17 @@ export const adminApi = {
     }
   },
 
+  async getEvent(idOrSlug) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${idOrSlug}`);
+      if (!res.ok) throw new Error('Failed to fetch event from backend');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend error on getEvent:', e);
+      return null;
+    }
+  },
+
   async createEvent(eventData) {
     try {
       const res = await fetch(`${BACKEND_API_URL}/events`, {
