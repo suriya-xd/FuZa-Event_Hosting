@@ -109,7 +109,7 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
               transition: 'all 0.2s ease'
             }}
           >
-            Upcoming Fixtures
+            Upcoming
           </button>
 
           <button
@@ -129,7 +129,7 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
               transition: 'all 0.2s ease'
             }}
           >
-            Open Spots Only
+            Open Spots
           </button>
 
           <button
@@ -149,7 +149,7 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
               transition: 'all 0.2s ease'
             }}
           >
-            All Matches
+            All
           </button>
         </div>
       </div>

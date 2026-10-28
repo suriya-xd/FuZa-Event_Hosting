@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
-import { User, Phone, Shield, Save, CheckCircle2, AlertCircle, Upload, Trash2, Lock } from 'lucide-react';
+import { User, Phone, Shield, Save, CheckCircle2, AlertCircle, Upload, Trash2, Lock, X } from 'lucide-react';
+import ImageCropperModal from '../components/ImageCropperModal';
+import { validateImageFile, checkImageCanLoad } from '../lib/imageUtils';
 
 export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPolicy }) {
   const [name, setName] = useState(user?.name || '');
@@ -10,21 +12,38 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
   const [emergencyName, setEmergencyName] = useState(user?.emergency_contact_name || '');
   const [emergencyPhone, setEmergencyPhone] = useState(user?.emergency_contact_phone || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [cropModalSrc, setCropModalSrc] = useState(null);
+  const [fileError, setFileError] = useState('');
   const fileInputRef = useRef(null);
 
   const handleImageFileChange = (e) => {
     const file = e.target.files && e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        alert('Please select an image smaller than 5MB');
+    if (!file) return;
+
+    // Reset input so selecting the same file triggers onChange
+    e.target.value = '';
+
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      setFileError(validation.error);
+      return;
+    }
+
+    setFileError('');
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUrl = event.target.result;
+      const canLoad = await checkImageCanLoad(dataUrl);
+      if (!canLoad.valid) {
+        setFileError(canLoad.error);
         return;
       }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setDisplayPic(event.target.result);
-      };
-      reader.readAsDataURL(file);
-    }
+      setCropModalSrc(dataUrl);
+    };
+    reader.onerror = () => {
+      setFileError('Failed to read the selected file.');
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = (e) => {
@@ -76,57 +95,93 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Avatar Preview & Custom File Upload */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px', paddingBottom: '20px', borderBottom: '1px solid var(--border-glass)' }}>
-            <img
-              src={displayPic || `https://api.dicebear.com/7.x/bottts/svg?seed=${name || 'player'}`}
-              alt="Avatar Preview"
-              style={{
-                width: '72px',
-                height: '72px',
-                borderRadius: '50%',
-                objectFit: 'cover',
-                border: '2px solid var(--accent-gold)',
-                boxShadow: '0 4px 12px var(--accent-gold-glow)'
-              }}
-            />
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageFileChange}
-                style={{ display: 'none' }}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '20px', borderBottom: '1px solid var(--border-glass)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+              <img
+                src={displayPic || `https://api.dicebear.com/7.x/bottts/svg?seed=${name || 'player'}`}
+                alt="Avatar Preview"
+                style={{
+                  width: '76px',
+                  height: '76px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  border: '2px solid var(--accent-gold)',
+                  boxShadow: '0 4px 12px var(--accent-gold-glow)'
+                }}
               />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
+                  onChange={handleImageFileChange}
+                  style={{ display: 'none' }}
+                />
 
-              <div style={{ display: 'flex', gap: '10px' }}>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                  className="btn-secondary"
-                  style={{ padding: '6px 14px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <Upload size={14} /> Upload Custom Image
-                </button>
-
-                {displayPic && (
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
-                    onClick={() => setDisplayPic('')}
-                    style={{
-                      padding: '6px 10px',
-                      background: 'rgba(239, 68, 68, 0.12)',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      color: '#f87171',
-                      borderRadius: '8px',
-                      fontSize: '0.78rem',
-                      cursor: 'pointer'
-                    }}
+                    onClick={() => fileInputRef.current && fileInputRef.current.click()}
+                    className="btn-secondary"
+                    style={{ padding: '7px 14px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    Remove
+                    <Upload size={14} /> {displayPic ? 'Change Photo' : 'Upload Photo'}
                   </button>
-                )}
+
+                  {displayPic && (
+                    <button
+                      type="button"
+                      onClick={() => setDisplayPic('')}
+                      style={{
+                        padding: '7px 12px',
+                        background: 'rgba(239, 68, 68, 0.12)',
+                        border: '1px solid rgba(239, 68, 68, 0.3)',
+                        color: '#f87171',
+                        borderRadius: '8px',
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      <Trash2 size={13} /> Remove
+                    </button>
+                  )}
+                </div>
+
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                  Supports JPG, PNG, WEBP, AVIF (Max 5MB)
+                </div>
               </div>
             </div>
+
+            {fileError && (
+              <div style={{
+                padding: '10px 14px',
+                borderRadius: '8px',
+                background: 'rgba(239, 68, 68, 0.15)',
+                border: '1px solid rgba(239, 68, 68, 0.4)',
+                color: '#f87171',
+                fontSize: '0.82rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <AlertCircle size={15} />
+                  <span>{fileError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFileError('')}
+                  style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', display: 'flex' }}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Name & Username */}
@@ -340,6 +395,19 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
           © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
         </div>
       </div>
+
+      {cropModalSrc && (
+        <ImageCropperModal
+          imageSrc={cropModalSrc}
+          title="Crop Profile Photo"
+          onCropSave={(cropped) => {
+            setDisplayPic(cropped);
+            setCropModalSrc(null);
+            setFileError('');
+          }}
+          onClose={() => setCropModalSrc(null)}
+        />
+      )}
     </div>
   );
 }
