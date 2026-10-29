@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar, Users, PlusCircle, Share2, Check, Pencil, Trash2, XCircle } from 'lucide-react';
+import { Calendar, Users, PlusCircle, Share2, Check, Pencil, Trash2, XCircle, Shield } from 'lucide-react';
 import { USER_APP_URL } from '../lib/api';
 import EditEventModal from '../components/EditEventModal';
 import DeleteEventModal from '../components/DeleteEventModal';
@@ -243,6 +243,31 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {ev.venue_name}
                     </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        color: 'var(--accent-gold)',
+                        background: 'rgba(236, 199, 46, 0.12)',
+                        border: '1px solid rgba(236, 199, 46, 0.3)',
+                        padding: '2px 7px',
+                        borderRadius: '5px',
+                        letterSpacing: '0.02em'
+                      }}>
+                        {ev.teams_per_session || 2} Teams
+                      </span>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        color: '#38bdf8',
+                        background: 'rgba(56, 189, 248, 0.12)',
+                        border: '1px solid rgba(56, 189, 248, 0.3)',
+                        padding: '2px 7px',
+                        borderRadius: '5px'
+                      }}>
+                        {ev.game_format || '5v5'}
+                      </span>
+                    </div>
                   </div>
                   <span style={{
                     padding: '3px 8px',
@@ -294,9 +319,9 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
                   }}
                   title="View complete squad roster, player contacts, and emergency details"
                 >
-                  <Users size={15} />
+                  <Shield size={15} />
                   <span>
-                    Squad Lineup ({ev.participant_count || (ev.participants?.length || 0)}/{ev.max_participants || 14})
+                    Teams ({ev.participant_count || (ev.participants?.length || 0)}/{ev.max_participants || 14})
                   </span>
                 </button>
 

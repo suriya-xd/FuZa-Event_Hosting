@@ -13,15 +13,35 @@ import {
   Check,
   RefreshCw,
   UserCheck,
-  AlertCircle
+  AlertCircle,
+  Shield
 } from 'lucide-react';
 import { adminApi } from '../lib/api';
+import TacticalPitchAllocation from './TacticalPitchAllocation';
 
 const POSITION_COLORS = {
   GK: { bg: 'rgba(236, 199, 46, 0.18)', border: 'rgba(236, 199, 46, 0.45)', text: '#ECC72E', label: 'Goalkeeper' },
   DEF: { bg: 'rgba(56, 189, 248, 0.18)', border: 'rgba(56, 189, 248, 0.45)', text: '#38bdf8', label: 'Defender' },
   MID: { bg: 'rgba(52, 211, 153, 0.18)', border: 'rgba(52, 211, 153, 0.45)', text: '#34d399', label: 'Midfielder' },
   FWD: { bg: 'rgba(248, 113, 113, 0.18)', border: 'rgba(248, 113, 113, 0.45)', text: '#f87171', label: 'Forward' },
+};
+
+const TEAM_THEMES = [
+  { name: 'Team A', badge: '🟡', bg: 'rgba(212, 249, 50, 0.12)', border: 'rgba(212, 249, 50, 0.45)', text: '#d4f932', bib: 'Volt Yellow' },
+  { name: 'Team B', badge: '🟢', bg: 'rgba(52, 211, 153, 0.12)', border: 'rgba(52, 211, 153, 0.45)', text: '#34d399', bib: 'Emerald Green' },
+  { name: 'Team C', badge: '🔵', bg: 'rgba(56, 189, 248, 0.12)', border: 'rgba(56, 189, 248, 0.45)', text: '#38bdf8', bib: 'Electric Blue' },
+  { name: 'Team D', badge: '🔴', bg: 'rgba(248, 113, 113, 0.12)', border: 'rgba(248, 113, 113, 0.45)', text: '#f87171', bib: 'Crimson Red' },
+  { name: 'Team E', badge: '🟣', bg: 'rgba(192, 132, 252, 0.12)', border: 'rgba(192, 132, 252, 0.45)', text: '#c084fc', bib: 'Purple' },
+  { name: 'Team F', badge: '🟠', bg: 'rgba(251, 146, 60, 0.12)', border: 'rgba(251, 146, 60, 0.45)', text: '#fb923c', bib: 'Orange' },
+];
+
+const getThemeForIndex = (i) => {
+  const base = TEAM_THEMES[i % TEAM_THEMES.length];
+  const letter = String.fromCharCode(65 + i);
+  return {
+    ...base,
+    name: `Team ${letter}`
+  };
 };
 
 export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
@@ -31,6 +51,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPosition, setSelectedPosition] = useState('ALL');
   const [actionNotice, setActionNotice] = useState(null);
+  const [viewMode, setViewMode] = useState('pitch'); // 'pitch' | 'roster' | 'teams'
 
   // Sync event on open and allow refresh
   const fetchLiveLineup = async () => {
@@ -55,7 +76,59 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
 
   const participants = currentEvent?.participants || [];
   const maxParticipants = currentEvent?.max_participants || 14;
+  const teamsCount = Math.max(2, currentEvent?.teams_per_session || 2);
   const participantCount = participants.length;
+
+  // Auto-distribute participants across teamsCount balancing tactical positions
+  const distributedTeams = useMemo(() => {
+    const teams = Array.from({ length: teamsCount }, (_, i) => ({
+      index: i,
+      theme: getThemeForIndex(i),
+      players: []
+    }));
+
+    const posWeight = { GK: 1, DEF: 2, MID: 3, FWD: 4 };
+    const sorted = [...participants].sort((a, b) => {
+      const pA = posWeight[(a.position || '').toUpperCase()] || 5;
+      const pB = posWeight[(b.position || '').toUpperCase()] || 5;
+      return pA - pB;
+    });
+
+    sorted.forEach((player, idx) => {
+      teams[idx % teamsCount].players.push(player);
+    });
+
+    return teams;
+  }, [participants, teamsCount]);
+
+  // Copy balanced teams to clipboard for WhatsApp/Match groups
+  const handleCopyTeamsLineup = () => {
+    if (participants.length === 0) {
+      setActionNotice('No registered players to generate teams.');
+      setTimeout(() => setActionNotice(null), 2500);
+      return;
+    }
+
+    let text = `⚽ MATCH LINEUP: ${currentEvent?.title || 'FuZa Fixture'}\n`;
+    if (currentEvent?.venue_name) text += `📍 Venue: ${currentEvent.venue_name}\n`;
+    text += `👥 Format: ${teamsCount} Teams per Session (${participantCount}/${maxParticipants} registered)\n\n`;
+
+    distributedTeams.forEach((t) => {
+      text += `${t.theme.badge} ${t.theme.name} (${t.theme.bib}) [${t.players.length} Players]:\n`;
+      if (t.players.length === 0) {
+        text += `  (No players assigned yet)\n`;
+      } else {
+        t.players.forEach((p, idx) => {
+          text += `  ${idx + 1}. ${p.name || 'Player'} - ${p.position || 'MID'}${p.username ? ` (@${p.username})` : ''}\n`;
+        });
+      }
+      text += '\n';
+    });
+
+    navigator.clipboard.writeText(text.trim());
+    setActionNotice(`Copied ${teamsCount} team rosters to clipboard!`);
+    setTimeout(() => setActionNotice(null), 3000);
+  };
 
   // Tactical breakdown
   const positionStats = useMemo(() => {
@@ -262,6 +335,20 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
               >
                 {participantCount} / {maxParticipants} Spots
               </span>
+
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 800,
+                  color: '#38bdf8',
+                  background: 'rgba(56, 189, 248, 0.15)',
+                  border: '1px solid rgba(56, 189, 248, 0.35)',
+                  padding: '3px 9px',
+                  borderRadius: '6px'
+                }}
+              >
+                {teamsCount} Teams Session
+              </span>
             </div>
 
             <h2
@@ -459,8 +546,281 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
             </div>
           </div>
 
-          {/* Quick Action Tools Bar */}
+          {/* View Mode Switcher: Teams vs Full Squad Contacts vs Rosters List */}
           <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
+              background: 'rgba(0, 0, 0, 0.32)',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: '12px',
+              padding: '8px 12px'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setViewMode('pitch')}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: viewMode === 'pitch' ? '#d4f932' : 'rgba(255, 255, 255, 0.05)',
+                  color: viewMode === 'pitch' ? '#0d2615' : 'var(--text-muted)',
+                  border: viewMode === 'pitch' ? '1.5px solid #d4f932' : '1px solid rgba(255, 255, 255, 0.1)',
+                  boxShadow: viewMode === 'pitch' ? '0 0 14px rgba(212, 249, 50, 0.35)' : 'none',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <Shield size={14} /> Teams
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('roster')}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: viewMode === 'roster' ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.05)',
+                  color: viewMode === 'roster' ? '#0f2c17' : 'var(--text-muted)',
+                  border: viewMode === 'roster' ? '1px solid var(--accent-gold)' : '1px solid rgba(255, 255, 255, 0.1)',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <Users size={14} /> Squad Contacts ({participants.length})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('teams')}
+                style={{
+                  padding: '7px 14px',
+                  borderRadius: '8px',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: viewMode === 'teams' ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.05)',
+                  color: viewMode === 'teams' ? '#0f2c17' : 'var(--text-muted)',
+                  border: viewMode === 'teams' ? '1px solid var(--accent-gold)' : '1px solid rgba(255, 255, 255, 0.1)',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <Users size={14} /> Rosters List ({teamsCount})
+              </button>
+            </div>
+
+            {viewMode === 'teams' && (
+              <button
+                onClick={handleCopyTeamsLineup}
+                className="admin-btn-primary"
+                style={{
+                  padding: '6px 12px',
+                  fontSize: '0.78rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+                title="Copy formatted teams breakdown to clipboard for WhatsApp"
+              >
+                <Copy size={13} /> Copy Teams for WhatsApp
+              </button>
+            )}
+          </div>
+
+          {viewMode === 'pitch' ? (
+            <TacticalPitchAllocation
+              event={currentEvent}
+              onSaveAllocations={async (newAllocations) => {
+                const updated = { ...currentEvent, team_allocations: newAllocations };
+                setCurrentEvent(updated);
+                if (onUpdateEvent) onUpdateEvent(updated);
+                try {
+                  await adminApi.updateEvent(currentEvent.id, { team_allocations: newAllocations });
+                } catch (err) {
+                  console.warn('Backend update error / local saved:', err);
+                }
+              }}
+              onUpdateEvent={(updated) => {
+                setCurrentEvent(updated);
+                if (onUpdateEvent) onUpdateEvent(updated);
+              }}
+            />
+          ) : viewMode === 'teams' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{
+                fontSize: '0.82rem',
+                color: 'var(--text-muted)',
+                background: 'rgba(236, 199, 46, 0.08)',
+                border: '1px solid rgba(236, 199, 46, 0.22)',
+                borderRadius: '10px',
+                padding: '12px 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px'
+              }}>
+                <Shield size={18} style={{ color: 'var(--accent-gold)', flexShrink: 0 }} />
+                <span>
+                  Showing <strong>{teamsCount} Teams</strong> session format (~{Math.floor(maxParticipants / teamsCount)} players target per team). Registered squad members are automatically balanced by position (GK, DEF, MID, FWD).
+                </span>
+              </div>
+
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
+                gap: '14px'
+              }}>
+                {distributedTeams.map((team) => (
+                  <div
+                    key={team.index}
+                    style={{
+                      background: 'rgba(18, 51, 28, 0.75)',
+                      border: `1.5px solid ${team.theme.border}`,
+                      borderRadius: '14px',
+                      padding: '16px 18px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)'
+                    }}
+                  >
+                    {/* Team Header */}
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingBottom: '10px',
+                      borderBottom: '1px solid rgba(255, 255, 255, 0.1)'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '1.25rem' }}>{team.theme.badge}</span>
+                        <div>
+                          <div style={{ fontSize: '1rem', fontWeight: 800, color: team.theme.text }}>
+                            {team.theme.name}
+                          </div>
+                          <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>
+                            {team.theme.bib}
+                          </div>
+                        </div>
+                      </div>
+
+                      <span style={{
+                        fontSize: '0.76rem',
+                        fontWeight: 800,
+                        color: team.theme.text,
+                        background: team.theme.bg,
+                        border: `1px solid ${team.theme.border}`,
+                        padding: '3px 8px',
+                        borderRadius: '6px'
+                      }}>
+                        {team.players.length} Players
+                      </span>
+                    </div>
+
+                    {/* Team Player List */}
+                    {team.players.length === 0 ? (
+                      <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '0.82rem' }}>
+                        No players assigned to this team yet.
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {team.players.map((p, pIdx) => {
+                          const posKey = (p.position || '').toUpperCase();
+                          const posTheme = POSITION_COLORS[posKey] || {
+                            bg: 'rgba(255, 255, 255, 0.1)',
+                            border: 'rgba(255, 255, 255, 0.2)',
+                            text: 'var(--text-muted)',
+                            label: p.position || 'Player'
+                          };
+
+                          return (
+                            <div
+                              key={p.user_id || pIdx}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                background: 'rgba(0, 0, 0, 0.2)',
+                                border: '1px solid rgba(255, 255, 255, 0.08)',
+                                borderRadius: '8px',
+                                padding: '8px 10px'
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                                <span style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--text-dim)', width: '18px' }}>
+                                  #{pIdx + 1}
+                                </span>
+                                <div style={{
+                                  width: '30px',
+                                  height: '30px',
+                                  borderRadius: '8px',
+                                  overflow: 'hidden',
+                                  background: 'rgba(0, 0, 0, 0.3)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 800,
+                                  color: 'var(--accent-gold)'
+                                }}>
+                                  {p.display_picture_url ? (
+                                    <img src={p.display_picture_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  ) : (
+                                    getInitials(p.name, p.username)
+                                  )}
+                                </div>
+                                <div>
+                                  <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    {p.name || 'Anonymous Player'}
+                                  </div>
+                                  {p.username && (
+                                    <div style={{ fontSize: '0.72rem', color: 'var(--accent-gold)' }}>
+                                      @{p.username}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <span style={{
+                                fontSize: '0.7rem',
+                                fontWeight: 800,
+                                color: posTheme.text,
+                                background: posTheme.bg,
+                                border: `1px solid ${posTheme.border}`,
+                                padding: '3px 8px',
+                                borderRadius: '6px'
+                              }}>
+                                {posTheme.label}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Quick Action Tools Bar */}
+              <div
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -965,6 +1325,8 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
               </div>
             )}
           </div>
+            </>
+          )}
         </div>
 
         {/* Modal Footer */}

@@ -99,7 +99,10 @@ export default function EventCard({ event, onSelect, isRegistered }) {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
             <Users size={15} style={{ color: 'var(--accent-gold)', flexShrink: 0 }} />
-            <span>{event.participant_count || 0}/{event.max_participants} Players registered</span>
+            <span>
+              {event.participant_count || 0}/{event.max_participants} Players registered
+              {event.teams_per_session ? ` • ${event.teams_per_session} Teams` : ''}
+            </span>
           </div>
         </div>
       </div>

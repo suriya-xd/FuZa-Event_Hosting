@@ -430,6 +430,7 @@ export default function App() {
             onSelectEvent={handleSelectEvent}
             onViewReceipt={handleViewReceipt}
             onInviteFriends={handleOpenInviteModal}
+            user={user}
           />
         )}
 

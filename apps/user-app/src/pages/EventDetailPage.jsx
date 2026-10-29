@@ -33,16 +33,18 @@ export default function EventDetailPage({
   const [copied, setCopied] = useState(false);
   const [copiedGroupLink, setCopiedGroupLink] = useState(false);
   const [liveParticipants, setLiveParticipants] = useState(event?.participants || []);
+  const [currentEvent, setCurrentEvent] = useState(event);
   const attribution = getStoredAttribution();
 
   // Sync with prop changes
   useEffect(() => {
+    setCurrentEvent(event);
     if (Array.isArray(event?.participants)) {
       setLiveParticipants(event.participants);
     }
-  }, [event?.participants]);
+  }, [event]);
 
-  // Fetch full live roster from backend
+  // Fetch full live roster and event details from backend
   useEffect(() => {
     let isMounted = true;
     async function loadFreshRoster() {
@@ -50,8 +52,11 @@ export default function EventDetailPage({
       try {
         const slug = event.share_slug || event.id;
         const fresh = await api.getEvent(slug);
-        if (isMounted && fresh && Array.isArray(fresh.participants)) {
-          setLiveParticipants(fresh.participants);
+        if (isMounted && fresh) {
+          setCurrentEvent(fresh);
+          if (Array.isArray(fresh.participants)) {
+            setLiveParticipants(fresh.participants);
+          }
         }
       } catch (e) {
         console.warn('Failed to refresh event roster:', e);
@@ -237,7 +242,9 @@ export default function EventDetailPage({
               <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>
                 {confirmedCount} / {event.max_participants} Players
               </div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Balanced Game Format</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                {event.teams_per_session ? `${event.teams_per_session} Teams Session (~${Math.floor(event.max_participants / event.teams_per_session)}v${Math.floor(event.max_participants / event.teams_per_session)})` : 'Balanced Game Format'}
+              </div>
             </div>
           </div>
         </div>
@@ -441,11 +448,16 @@ export default function EventDetailPage({
         </div>
       </div>
 
-      {/* PARTICIPANT ROSTER */}
-      <div className="glass-panel" style={{ padding: '28px', background: 'var(--bg-card)' }}>
+      {/* PARTICIPANT ROSTER & TEAMS */}
+      <div className="glass-panel" style={{ padding: '24px', background: 'var(--bg-card)' }}>
         <RosterGrid 
           participants={liveParticipants}
-          maxParticipants={event.max_participants}
+          maxParticipants={currentEvent?.max_participants || event.max_participants}
+          teamsPerSession={currentEvent?.teams_per_session || event.teams_per_session}
+          teamAllocations={currentEvent?.team_allocations || event.team_allocations}
+          gameFormat={currentEvent?.game_format || event.game_format}
+          event={currentEvent || event}
+          currentUser={user}
         />
       </div>
 

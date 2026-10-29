@@ -13,7 +13,10 @@ class EventBase(BaseModel):
     cost_cents: int = Field(default=0, ge=0, description="Cost in smallest currency unit, e.g. 50000 = ₹500.00")
     currency: str = Field(default="INR", max_length=5)
     max_participants: int = Field(default=14, ge=2, le=50)
+    teams_per_session: int = Field(default=2, ge=2, le=16, description="Number of teams per session")
+    game_format: str = Field(default="5v5", description="Match game format: 5v5, 7v7, 9v9, or 11v11")
     share_slug: Optional[str] = None
+    team_allocations: Optional[dict] = Field(default_factory=dict, description="Team and pitch slot allocations")
 
 class EventCreate(EventBase):
     pass
@@ -28,6 +31,9 @@ class EventUpdate(BaseModel):
     cost_cents: Optional[int] = None
     currency: Optional[str] = None
     max_participants: Optional[int] = None
+    teams_per_session: Optional[int] = None
+    game_format: Optional[str] = None
+    team_allocations: Optional[dict] = None
     share_slug: Optional[str] = None
     is_cancelled: Optional[bool] = None
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, Calendar, MapPin, IndianRupee, Users, Link as LinkIcon, AlertCircle } from 'lucide-react';
+import { X, Save, Calendar, MapPin, IndianRupee, Users, Link as LinkIcon, AlertCircle, Shield } from 'lucide-react';
 
 export default function EditEventModal({ event, onSave, onClose, isSaving }) {
   const [title, setTitle] = useState(event.title || '');
@@ -10,6 +10,8 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
   const [venueMapsUrl, setVenueMapsUrl] = useState(event.venue_maps_url || '');
   const [costRupees, setCostRupees] = useState(String(Math.round((event.cost_cents || 0) / 100)));
   const [maxParticipants, setMaxParticipants] = useState(String(event.max_participants || 14));
+  const [teamsPerSession, setTeamsPerSession] = useState(String(event.teams_per_session || 2));
+  const [gameFormat, setGameFormat] = useState(event.game_format || '5v5');
   const [shareSlug, setShareSlug] = useState(event.share_slug || '');
   const [error, setError] = useState(null);
 
@@ -21,7 +23,18 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
         `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
       );
     }
-  }, [event.event_date]);
+    if (event.teams_per_session) {
+      setTeamsPerSession(String(event.teams_per_session));
+    }
+    if (event.game_format) {
+      setGameFormat(event.game_format);
+    }
+  }, [event.event_date, event.teams_per_session, event.game_format]);
+
+  const parsedTeams = Math.max(2, parseInt(teamsPerSession, 10) || 2);
+  const parsedSquad = Math.max(2, parseInt(maxParticipants, 10) || 14);
+  const playersPerTeam = Math.floor(parsedSquad / parsedTeams);
+  const remainder = parsedSquad % parsedTeams;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -40,6 +53,8 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
       venue_maps_url: venueMapsUrl.trim() || `https://maps.google.com/?q=${encodeURIComponent(venueAddress || venueName)}`,
       cost_cents: Math.round(cost * 100),
       max_participants: parseInt(maxParticipants, 10) || 14,
+      teams_per_session: parseInt(teamsPerSession, 10) || 2,
+      game_format: gameFormat,
       share_slug: shareSlug.trim() || event.share_slug,
     });
   };
@@ -136,14 +151,128 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
             <input type="url" value={venueMapsUrl} onChange={e => setVenueMapsUrl(e.target.value)} className="admin-input" placeholder="https://maps.google.com/?q=..." />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
+          <div style={{
+            background: 'rgba(0, 0, 0, 0.2)',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            borderRadius: '12px',
+            padding: '14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px'
+          }}>
+            {/* Game Format: 5v5, 7v7, 9v9, 11v11 */}
             <div>
-              <label style={labelStyle}><IndianRupee size={13} style={{ display: 'inline', marginRight: '5px' }} />Registration Fee (₹ INR) *</label>
-              <input type="number" step="1" min="0" value={costRupees} onChange={e => setCostRupees(e.target.value)} required className="admin-input" />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <label style={labelStyle}><Shield size={13} style={{ display: 'inline', marginRight: '5px', color: '#d4f932' }} />Game Match Format *</label>
+                <span style={{ fontSize: '0.72rem', color: '#d4f932', fontWeight: 700 }}>{gameFormat}</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
+                {[
+                  { format: '5v5', label: '5v5' },
+                  { format: '7v7', label: '7v7' },
+                  { format: '9v9', label: '9v9' },
+                  { format: '11v11', label: '11v11' },
+                ].map(item => {
+                  const isSelected = gameFormat === item.format;
+                  return (
+                    <button
+                      type="button"
+                      key={item.format}
+                      onClick={() => setGameFormat(item.format)}
+                      style={{
+                        padding: '8px 4px',
+                        borderRadius: '8px',
+                        fontSize: '0.82rem',
+                        fontWeight: 800,
+                        background: isSelected ? 'rgba(212, 249, 50, 0.16)' : 'rgba(255, 255, 255, 0.05)',
+                        border: isSelected ? '1.5px solid #d4f932' : '1px solid rgba(255, 255, 255, 0.12)',
+                        color: isSelected ? '#d4f932' : 'rgba(255, 255, 255, 0.7)',
+                        cursor: 'pointer',
+                        textAlign: 'center'
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div>
-              <label style={labelStyle}><Users size={13} style={{ display: 'inline', marginRight: '5px' }} />Max Squad Limit *</label>
-              <input type="number" min="2" max="50" value={maxParticipants} onChange={e => setMaxParticipants(e.target.value)} required className="admin-input" />
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '12px' }}>
+              <div>
+                <label style={labelStyle}><IndianRupee size={13} style={{ display: 'inline', marginRight: '5px' }} />Registration Fee (₹ INR) *</label>
+                <input type="number" step="1" min="0" value={costRupees} onChange={e => setCostRupees(e.target.value)} required className="admin-input" />
+              </div>
+              <div>
+                <label style={labelStyle}><Users size={13} style={{ display: 'inline', marginRight: '5px' }} />Max Squad Limit *</label>
+                <input type="number" min="2" max="50" value={maxParticipants} onChange={e => setMaxParticipants(e.target.value)} required className="admin-input" />
+              </div>
+              <div>
+                <label style={labelStyle}><Shield size={13} style={{ display: 'inline', marginRight: '5px', color: 'var(--accent-gold)' }} />Teams per Session *</label>
+                <input
+                  type="number"
+                  min="2"
+                  max="12"
+                  value={teamsPerSession}
+                  onChange={e => {
+                    const val = parseInt(e.target.value, 10);
+                    setTeamsPerSession(isNaN(val) ? '' : String(Math.max(2, Math.min(12, val))));
+                  }}
+                  required
+                  className="admin-input"
+                  style={{ fontWeight: 700, color: 'var(--accent-gold)' }}
+                />
+              </div>
+            </div>
+
+            {/* Quick Presets */}
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {[
+                { count: 2, label: '2 Teams' },
+                { count: 3, label: '3 Teams' },
+                { count: 4, label: '4 Teams' }
+              ].map(opt => {
+                const isSelected = parsedTeams === opt.count;
+                return (
+                  <button
+                    type="button"
+                    key={opt.count}
+                    onClick={() => setTeamsPerSession(String(opt.count))}
+                    style={{
+                      flex: 1,
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      background: isSelected ? 'rgba(236, 199, 46, 0.16)' : 'rgba(255, 255, 255, 0.05)',
+                      border: isSelected ? '1px solid var(--accent-gold)' : '1px solid rgba(255, 255, 255, 0.12)',
+                      color: isSelected ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.7)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Breakdown Note */}
+            <div style={{
+              fontSize: '0.76rem',
+              color: 'var(--accent-gold)',
+              background: 'rgba(236, 199, 46, 0.1)',
+              border: '1px solid rgba(236, 199, 46, 0.25)',
+              borderRadius: '8px',
+              padding: '6px 10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '6px'
+            }}>
+              <span>
+                ⚡ {parsedTeams} Teams Format: ~{playersPerTeam}{remainder > 0 ? `-${playersPerTeam + 1}` : ''} players/team ({playersPerTeam}v{playersPerTeam}{remainder > 0 ? ` + ${remainder} sub${remainder > 1 ? 's' : ''}` : ''})
+              </span>
             </div>
           </div>
 

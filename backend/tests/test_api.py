@@ -37,11 +37,22 @@ def test_event_schema_validation():
         venue_address="Battersea Park, London",
         cost_cents=1000,
         currency="INR",
-        max_participants=16
+        max_participants=16,
+        teams_per_session=3
     )
     assert event_in.title == "Sunday League Cup"
     assert event_in.cost_cents == 1000
     assert event_in.max_participants == 16
+    assert event_in.teams_per_session == 3
+
+    # Default teams_per_session should be 2
+    default_event = EventCreate(
+        title="Standard 7v7",
+        event_date=datetime.now() + timedelta(days=1),
+        venue_name="Turf",
+        venue_address="Bangalore"
+    )
+    assert default_event.teams_per_session == 2
 
 def test_football_position_enum():
     assert FootballPosition.GOALKEEPER.value == "Goalkeeper"

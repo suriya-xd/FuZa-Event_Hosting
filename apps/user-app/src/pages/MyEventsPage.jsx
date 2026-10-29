@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Calendar, Trophy, Receipt, Image, Clock, MapPin, CheckCircle2, ChevronRight, UserPlus } from 'lucide-react';
+import { Calendar, Trophy, Receipt, Image, Clock, MapPin, CheckCircle2, ChevronRight, UserPlus, Shield } from 'lucide-react';
 import CalendarButton from '../components/CalendarButton';
+import { getTeamConfig } from '../components/UserTeamsPitchView';
 
 export default function MyEventsPage({ 
   registeredEvents = [], 
   mediaList = [], 
   onSelectEvent, 
   onViewReceipt,
-  onInviteFriends
+  onInviteFriends,
+  user
 }) {
   const [tab, setTab] = useState('upcoming'); // 'upcoming' | 'past'
 
@@ -97,20 +99,53 @@ export default function MyEventsPage({
               minute: '2-digit'
             });
 
-            // Find match tagged photos
-            const eventPhotos = mediaList.filter(m => m.event_id === match.id);
+            // Check if user is allocated to a team for this match
+            let assignedTeam = null;
+            if (user?.id && match?.team_allocations) {
+              const currentUserId = String(user.id);
+              for (const [key, val] of Object.entries(match.team_allocations)) {
+                if (val && String(val.user_id) === currentUserId) {
+                  const parts = key.split('_');
+                  const teamIdx = parseInt(parts[1], 10);
+                  const team = getTeamConfig(teamIdx);
+                  assignedTeam = {
+                    team,
+                    number: val.number,
+                    is_captain: val.is_captain
+                  };
+                  break;
+                }
+              }
+            }
 
             return (
               <div key={match.id} className="glass-panel" style={{ padding: '24px', background: 'var(--bg-card)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '0.8rem', color: 'var(--accent-gold)', fontWeight: 700, textTransform: 'uppercase' }}>
                         {dateStr} • {timeStr}
                       </span>
                       <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.72rem', fontWeight: 700 }}>
                         Confirmed Squad
                       </span>
+                      {assignedTeam && (
+                        <span style={{
+                          padding: '2px 8px',
+                          borderRadius: '4px',
+                          background: assignedTeam.team.color,
+                          color: assignedTeam.team.textActive,
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          boxShadow: `0 0 8px ${assignedTeam.team.glow}`
+                        }}>
+                          <span>{assignedTeam.team.name} • #{assignedTeam.number}</span>
+                          {assignedTeam.is_captain && <span>[C]</span>}
+                        </span>
+                      )}
                     </div>
                     <h3 
                       onClick={() => onSelectEvent(match)}

@@ -1,6 +1,8 @@
 import re
 import uuid
+import json
 import logging
+from pathlib import Path
 from typing import List, Optional
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends, Query, status
@@ -9,6 +11,25 @@ from app.core.supabase import get_supabase_admin, get_supabase_anon
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/events", tags=["Events"])
+
+CACHE_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "event_teams_cache.json"
+
+def load_teams_cache() -> dict:
+    try:
+        if CACHE_FILE.exists():
+            with open(CACHE_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception as e:
+        logger.warning(f"Could not load teams cache: {e}")
+    return {}
+
+def save_teams_cache(data: dict):
+    try:
+        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with open(CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+    except Exception as e:
+        logger.warning(f"Could not save teams cache: {e}")
 
 def generate_slug(title: str) -> str:
     """Creates a URL-safe share slug from title with random suffix."""
@@ -34,6 +55,7 @@ def list_events(
         events_data = response.data or []
 
         email_map = {}
+        teams_cache = load_teams_cache()
         try:
             auth_users = supabase.auth.admin.list_users()
             user_list = getattr(auth_users, 'users', auth_users)
@@ -77,6 +99,17 @@ def list_events(
 
             count = len(participants)
             is_full = count >= item.get("max_participants", 14)
+
+            # Overlay cached allocations if remote DB column not present
+            ev_id = str(item.get("id"))
+            cached_data = teams_cache.get(ev_id, {})
+            if (not item.get("team_allocations") or item.get("team_allocations") == {}) and cached_data.get("team_allocations"):
+                item["team_allocations"] = cached_data["team_allocations"]
+            if not item.get("game_format") and cached_data.get("game_format"):
+                item["game_format"] = cached_data["game_format"]
+            if not item.get("teams_per_session") and cached_data.get("teams_per_session"):
+                item["teams_per_session"] = cached_data["teams_per_session"]
+
             result.append(EventResponse(
                 **item,
                 participant_count=count,
@@ -154,6 +187,17 @@ def get_event(event_id_or_slug: str):
         count = len(participants)
         is_full = count >= event.get("max_participants", 14)
 
+        # Overlay cached allocations if remote DB column not present
+        teams_cache = load_teams_cache()
+        ev_id = str(event.get("id"))
+        cached_data = teams_cache.get(ev_id, {})
+        if (not event.get("team_allocations") or event.get("team_allocations") == {}) and cached_data.get("team_allocations"):
+            event["team_allocations"] = cached_data["team_allocations"]
+        if not event.get("game_format") and cached_data.get("game_format"):
+            event["game_format"] = cached_data["game_format"]
+        if not event.get("teams_per_session") and cached_data.get("teams_per_session"):
+            event["teams_per_session"] = cached_data["teams_per_session"]
+
         return EventResponse(
             **event,
             participant_count=count,
@@ -174,11 +218,27 @@ def create_event(payload: EventCreate):
         event_dict = payload.model_dump(mode='json')
         event_dict["share_slug"] = slug
 
-        res = supabase.table("events").insert(event_dict).execute()
+        try:
+            res = supabase.table("events").insert(event_dict).execute()
+        except Exception as insert_err:
+            err_str = str(insert_err)
+            if "teams_per_session" in err_str or "team_allocations" in err_str or "game_format" in err_str:
+                logger.warning("new columns missing in remote DB, inserting without them")
+                fallback_dict = {k: v for k, v in event_dict.items() if k not in ("teams_per_session", "team_allocations", "game_format")}
+                res = supabase.table("events").insert(fallback_dict).execute()
+            else:
+                raise insert_err
+
         if not res.data:
             raise HTTPException(status_code=400, detail="Failed to create event")
         
         created = res.data[0]
+        if "teams_per_session" not in created:
+            created["teams_per_session"] = payload.teams_per_session or 2
+        if "team_allocations" not in created:
+            created["team_allocations"] = payload.team_allocations or {}
+        if "game_format" not in created:
+            created["game_format"] = payload.game_format or "5v5"
         return EventResponse(**created, participant_count=0, participants=[], is_full=False)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to create event: {str(e)}")
@@ -192,7 +252,33 @@ def update_event(event_id: str, payload: EventUpdate):
         if not update_data:
             raise HTTPException(status_code=400, detail="No fields provided for update")
 
-        res = supabase.table("events").update(update_data).eq("id", event_id).execute()
+        # Save team allocations to persistent cache
+        teams_cache = load_teams_cache()
+        ev_id_str = str(event_id)
+        cached_ev = teams_cache.get(ev_id_str, {})
+        if payload.team_allocations is not None:
+            cached_ev["team_allocations"] = payload.team_allocations
+        if payload.game_format is not None:
+            cached_ev["game_format"] = payload.game_format
+        if payload.teams_per_session is not None:
+            cached_ev["teams_per_session"] = payload.teams_per_session
+        teams_cache[ev_id_str] = cached_ev
+        save_teams_cache(teams_cache)
+
+        try:
+            res = supabase.table("events").update(update_data).eq("id", event_id).execute()
+        except Exception as update_err:
+            err_str = str(update_err)
+            if "teams_per_session" in err_str or "team_allocations" in err_str or "game_format" in err_str:
+                logger.warning("new columns missing in remote DB, updating without them")
+                fallback_dict = {k: v for k, v in update_data.items() if k not in ("teams_per_session", "team_allocations", "game_format")}
+                if fallback_dict:
+                    res = supabase.table("events").update(fallback_dict).eq("id", event_id).execute()
+                else:
+                    res = type("DummyRes", (), {"data": [True]})()
+            else:
+                raise update_err
+
         if not res.data:
             raise HTTPException(status_code=404, detail="Event not found")
         
