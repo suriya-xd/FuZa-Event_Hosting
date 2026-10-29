@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, User, Lock, Mail, Phone, ShieldCheck, ArrowRight, ArrowLeft, CheckCircle2, AlertCircle, RefreshCw, Upload, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
+import ImageCropperModal from './ImageCropperModal';
+import { validateImageFile, checkImageCanLoad } from '../lib/imageUtils';
 
 export default function AuthModal({ initialMode = 'login', onSuccess, onClose }) {
   const [mode, setMode] = useState(initialMode); // 'login' | 'signup' | 'forgot'
@@ -22,6 +24,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
   // Form States - Step 2: Player Profile
   const [name, setName] = useState('');
   const [displayPicture, setDisplayPicture] = useState('');
+  const [cropModalSrc, setCropModalSrc] = useState(null);
   const [position, setPosition] = useState('Midfielder');
   const [emergencyContactName, setEmergencyContactName] = useState('');
   const [emergencyContactPhone, setEmergencyContactPhone] = useState('');
@@ -70,22 +73,32 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
   // Custom Image File Upload Handler
   const handleImageFileChange = (e) => {
     const file = e.target.files && e.target.files[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        setErrorMsg('Please select an image smaller than 5MB.');
-        return;
-      }
-      if (!file.type.startsWith('image/')) {
-        setErrorMsg('Please select a valid image file (JPEG, PNG, WEBP, etc.).');
-        return;
-      }
-      setErrorMsg('');
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setDisplayPicture(event.target.result);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+
+    // Reset value so selecting the same file triggers onChange
+    e.target.value = '';
+
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      setErrorMsg(validation.error);
+      return;
     }
+
+    setErrorMsg('');
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const dataUrl = event.target.result;
+      const canLoad = await checkImageCanLoad(dataUrl);
+      if (!canLoad.valid) {
+        setErrorMsg(canLoad.error);
+        return;
+      }
+      setCropModalSrc(dataUrl);
+    };
+    reader.onerror = () => {
+      setErrorMsg('Failed to read the selected file.');
+    };
+    reader.readAsDataURL(file);
   };
 
   // Handle Login Submission
@@ -661,7 +674,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept=".jpg,.jpeg,.png,.webp,.avif,image/jpeg,image/png,image/webp,image/avif"
                       onChange={handleImageFileChange}
                       style={{ display: 'none' }}
                     />
@@ -673,7 +686,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                         className="btn-secondary"
                         style={{ padding: '6px 14px', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                       >
-                        <Upload size={14} /> Upload Image
+                        <Upload size={14} /> {displayPicture ? 'Change Image' : 'Upload Image'}
                       </button>
 
                       {displayPicture && (
@@ -699,7 +712,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                     </div>
 
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                      Supports PNG, JPG, WEBP (Max 5MB)
+                      Supports JPG, PNG, WEBP, AVIF (Max 5MB)
                     </div>
                   </div>
                 </div>
@@ -833,6 +846,19 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
 
         </div>
       </div>
+
+      {cropModalSrc && (
+        <ImageCropperModal
+          imageSrc={cropModalSrc}
+          title="Crop Profile Photo"
+          onCropSave={(cropped) => {
+            setDisplayPicture(cropped);
+            setCropModalSrc(null);
+            setErrorMsg('');
+          }}
+          onClose={() => setCropModalSrc(null)}
+        />
+      )}
     </div>
   );
 }
