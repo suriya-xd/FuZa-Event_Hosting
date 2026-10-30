@@ -129,20 +129,17 @@ export const GAME_FORMAT_LAYOUTS = {
   }
 };
 
-const DEMO_PLAYERS = [
-  { user_id: 'usr-demo-1', name: 'Marco #1', username: 'marco_gk', position: 'Goalkeeper', display_picture_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43210' },
-  { user_id: 'usr-demo-2', name: 'Rohan', username: 'rohan_def', position: 'Defender', display_picture_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43211' },
-  { user_id: 'usr-demo-3', name: 'Arjun', username: 'arjun_def', position: 'Defender', display_picture_url: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43212' },
-  { user_id: 'usr-demo-4', name: 'Suriya', username: 'suriya_c', position: 'Midfielder', display_picture_url: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43213' },
-  { user_id: 'usr-demo-5', name: 'K. Silva', username: 'silva_9', position: 'Forward', display_picture_url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43214' },
-  { user_id: 'usr-demo-6', name: 'Leo David', username: 'leo_gk', position: 'Goalkeeper', display_picture_url: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43215' },
-  { user_id: 'usr-demo-7', name: 'Vikram R.', username: 'vikram_def', position: 'Defender', display_picture_url: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43216' },
-  { user_id: 'usr-demo-8', name: 'Kabir Khan', username: 'kabir_mid', position: 'Midfielder', display_picture_url: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43217' },
-  { user_id: 'usr-demo-9', name: 'Zack Thorne', username: 'zack_fwd', position: 'Forward', display_picture_url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43218' },
-  { user_id: 'usr-demo-10', name: 'Aditya P.', username: 'aditya_fwd', position: 'Forward', display_picture_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43219' },
-  { user_id: 'usr-demo-11', name: 'Kunal Sen', username: 'kunal_mid', position: 'Midfielder', display_picture_url: 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43220' },
-  { user_id: 'usr-demo-12', name: 'Daniel Craig', username: 'daniel_def', position: 'Defender', display_picture_url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80', phone: '+91 98765 43221' }
-];
+// Helper to filter out any legacy demo player allocations
+const cleanAllocations = (allocObj) => {
+  if (!allocObj) return {};
+  const cleaned = {};
+  Object.entries(allocObj).forEach(([key, val]) => {
+    if (val && val.user_id && !val.user_id.startsWith('usr-demo-')) {
+      cleaned[key] = val;
+    }
+  });
+  return cleaned;
+};
 
 export default function TacticalPitchAllocation({
   event,
@@ -171,28 +168,33 @@ export default function TacticalPitchAllocation({
   const currentLayout = GAME_FORMAT_LAYOUTS[activeFormatKey] || GAME_FORMAT_LAYOUTS['5v5'];
   const activeTeam = availableTeams[activeTeamIdx] || availableTeams[0];
 
-  // Registered participants (or fallback demo squad if 0 registered to enable immediate testing)
+  // Registered participants (strictly from real event registrations)
   const [roster, setRoster] = useState(() => {
-    if (event?.participants && event.participants.length > 0) {
-      return event.participants;
-    }
-    return DEMO_PLAYERS;
+    return Array.isArray(event?.participants) ? event.participants : [];
   });
+
+  useEffect(() => {
+    if (Array.isArray(event?.participants)) {
+      setRoster(prev => {
+        // Keep any manually added walk-in guests while updating registered participants
+        const guests = prev.filter(p => p.user_id && p.user_id.startsWith('guest_'));
+        const regIds = new Set(event.participants.map(p => p.user_id));
+        const nonDuplicateGuests = guests.filter(g => !regIds.has(g.user_id));
+        return [...event.participants, ...nonDuplicateGuests];
+      });
+    }
+  }, [event?.participants]);
 
   // Current allocations: { [`team_${teamIdx}_${slotId}`]: { user_id, number, is_captain, role_tag } }
   const [allocations, setAllocations] = useState(() => {
-    if (event?.team_allocations && Object.keys(event.team_allocations).length > 0) {
-      return event.team_allocations;
-    }
-    // Default initial allocation for Team A
-    return {
-      'team_0_gk': { user_id: 'usr-demo-1', number: 1, is_captain: false },
-      'team_0_def_l': { user_id: 'usr-demo-2', number: 3, is_captain: false },
-      'team_0_def_r': { user_id: 'usr-demo-3', number: 4, is_captain: false },
-      'team_0_mid': { user_id: 'usr-demo-4', number: 8, is_captain: true },
-      'team_0_fwd': { user_id: 'usr-demo-5', number: 9, is_captain: false }
-    };
+    return cleanAllocations(event?.team_allocations);
   });
+
+  useEffect(() => {
+    if (event?.team_allocations) {
+      setAllocations(cleanAllocations(event.team_allocations));
+    }
+  }, [event?.team_allocations]);
 
   const [activeModalSlot, setActiveModalSlot] = useState(null); // for assigning player to vacant slot
   const [activeEditPlayer, setActiveEditPlayer] = useState(null); // for editing assigned player
@@ -883,7 +885,9 @@ export default function TacticalPitchAllocation({
             background: 'rgba(255, 255, 255, 0.02)',
             borderRadius: '8px'
           }}>
-            All registered squad members have been allocated into teams!
+            {roster.length === 0
+              ? 'No players registered yet for this match. Tap any vacant slot above to add walk-in or guest players.'
+              : 'All registered squad members have been allocated into teams!'}
           </div>
         ) : (
           <div style={{
@@ -1092,7 +1096,7 @@ function AssignPlayerModal({
             </div>
             {filtered.length === 0 ? (
               <div style={{ padding: '20px', textAlign: 'center', color: 'rgba(255,255,255,0.5)', fontSize: '0.84rem' }}>
-                No available players match your search.
+                {search ? 'No available players match your search.' : 'No registered players currently on the unassigned bench.'}
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '220px', overflowY: 'auto' }}>
