@@ -28,7 +28,8 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const hasVipPass = Boolean(urlParams && (urlParams.get('vip_pass') || urlParams.get('free_invite')));
+  const vipPassToken = urlParams ? (urlParams.get('vip_pass') || urlParams.get('free_invite')) : null;
+  const hasVipPass = Boolean(vipPassToken);
   const isFree = event.cost_cents === 0 || hasVipPass;
 
   const symbol = '₹';
@@ -40,7 +41,48 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
     setIsProcessing(true);
     setErrorMsg('');
 
+    // Case 1: VIP Pass Claim
+    if (hasVipPass && vipPassToken) {
+      if (!user?.id) {
+        setStep('auth');
+        setIsProcessing(false);
+        return;
+      }
+      try {
+        const claimResult = await api.claimEventPass(event.id, vipPassToken, user.id);
+
+        // Remove vip_pass parameter from URL cleanly so subsequent refreshes don't re-attempt
+        try {
+          if (typeof window !== 'undefined' && window.history && window.history.replaceState) {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('vip_pass');
+            cleanUrl.searchParams.delete('free_invite');
+            window.history.replaceState({}, document.title, cleanUrl.toString());
+          }
+        } catch (e) {}
+
+        setIsProcessing(false);
+        setStep('success');
+        try { confetti({ particleCount: 85, spread: 75, origin: { y: 0.55 } }); } catch (e) {}
+        onConfirmJoin(event, { keepModalOpen: true, claimedVip: true, participant: claimResult });
+        return;
+      } catch (err) {
+        console.error('VIP pass claim error:', err);
+        setErrorMsg(err.message || 'This VIP pass could not be claimed (it may have expired or already been claimed).');
+        setIsProcessing(false);
+        return;
+      }
+    }
+
+    // Case 2: Naturally Free Game (cost_cents === 0)
     if (isFree) {
+      try {
+        if (user?.id) {
+          await api.registerForEvent(event.id, user.id);
+        }
+      } catch (e) {
+        console.warn('Free registration backend call:', e);
+      }
       setIsProcessing(false);
       setStep('success');
       try { confetti({ particleCount: 85, spread: 75, origin: { y: 0.55 } }); } catch (e) {}

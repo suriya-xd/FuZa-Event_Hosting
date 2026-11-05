@@ -119,6 +119,41 @@ export const api = {
     }
   },
 
+  // VIP Event Pass API
+  async validateEventPass(eventId, passToken) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/validate-pass?pass_token=${encodeURIComponent(passToken)}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        return { valid: false, message: err.detail || 'Invalid or expired VIP pass' };
+      }
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend error on validateEventPass:', e);
+      return { valid: false, message: 'Could not validate VIP pass' };
+    }
+  },
+
+  async claimEventPass(eventId, passToken, userId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/claim-pass?pass_token=${encodeURIComponent(passToken)}&user_id=${encodeURIComponent(userId)}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-id': userId
+        }
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.detail || 'Failed to claim VIP pass');
+      }
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend claimEventPass error:', e);
+      throw e;
+    }
+  },
+
   // Registrations API
   async registerForEvent(eventId, userId, attribution = null) {
     try {

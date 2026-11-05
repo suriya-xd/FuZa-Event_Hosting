@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowLeft, Calendar, MapPin, Users, Share2, Check, ExternalLink, Receipt, ShieldCheck, UserPlus, Sparkles, Copy, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, MapPin, Users, Share2, Check, ExternalLink, Receipt, ShieldCheck, UserPlus, Sparkles, Copy, MessageCircle, AlertCircle } from 'lucide-react';
 import RosterGrid from '../components/RosterGrid';
 import CalendarButton from '../components/CalendarButton';
 import { generateInviteUrl, getStoredAttribution } from '../lib/referral';
@@ -35,6 +35,10 @@ export default function EventDetailPage({
   const [liveParticipants, setLiveParticipants] = useState(event?.participants || []);
   const [currentEvent, setCurrentEvent] = useState(event);
   const attribution = getStoredAttribution();
+
+  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const vipPassToken = urlParams ? (urlParams.get('vip_pass') || urlParams.get('free_invite')) : null;
+  const [vipPassStatus, setVipPassStatus] = useState(null);
 
   // Normalize activeEvent from currentEvent or event prop, decoding any embedded fuza_meta
   const activeEvent = useMemo(() => {
@@ -92,6 +96,18 @@ export default function EventDetailPage({
     return () => { isMounted = false; };
   }, [event?.id, event?.share_slug]);
 
+  // Validate VIP pass if present in URL
+  useEffect(() => {
+    if (!vipPassToken || !activeEvent?.id) return;
+    let isMounted = true;
+    api.validateEventPass(activeEvent.id, vipPassToken).then(res => {
+      if (isMounted && res) {
+        setVipPassStatus(res);
+      }
+    }).catch(() => {});
+    return () => { isMounted = false; };
+  }, [vipPassToken, activeEvent?.id]);
+
   if (!activeEvent) return null;
 
   const eventDate = new Date(activeEvent.event_date);
@@ -113,10 +129,10 @@ export default function EventDetailPage({
   const isUserInRoster = Boolean(user && liveParticipants.some(p => (p.user_id && p.user_id === user.id) || p.id === user.id));
   const effectiveIsRegistered = isRegistered || isUserInRoster;
 
-  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const hasVipPass = Boolean(urlParams && (urlParams.get('vip_pass') || urlParams.get('free_invite')));
+  const hasValidVipPass = Boolean(vipPassToken && (!vipPassStatus || vipPassStatus.valid));
+  const isVipPassInvalid = Boolean(vipPassToken && vipPassStatus && !vipPassStatus.valid);
 
-  const costFormatted = (activeEvent.cost_cents === 0 || hasVipPass) ? 'FREE' : `₹${(activeEvent.cost_cents / 100).toFixed(2)}`;
+  const costFormatted = (activeEvent.cost_cents === 0 || hasValidVipPass) ? 'FREE' : `₹${(activeEvent.cost_cents / 100).toFixed(2)}`;
 
   const handleCopyShareLink = () => {
     const url = generateInviteUrl(activeEvent, user, 'share_button');
@@ -154,8 +170,8 @@ export default function EventDetailPage({
         </button>
       </div>
 
-      {/* VIP Match Invitation banner if user clicked a personal free invite link */}
-      {hasVipPass && (
+      {/* Active VIP Match Invitation banner if user clicked a valid personal free invite link */}
+      {hasValidVipPass && (
         <div style={{
           background: 'linear-gradient(135deg, rgba(236, 199, 46, 0.2) 0%, rgba(216, 178, 36, 0.1) 100%)',
           border: '1px solid rgba(236, 199, 46, 0.45)',
@@ -170,9 +186,34 @@ export default function EventDetailPage({
         }}>
           <Sparkles size={22} style={{ flexShrink: 0 }} />
           <div>
-            <div style={{ fontWeight: 800, fontSize: '0.98rem' }}>Personal VIP Match Invitation</div>
+            <div style={{ fontWeight: 800, fontSize: '0.98rem' }}>
+              Personal VIP Match Invitation {vipPassStatus?.recipient_name ? `for ${vipPassStatus.recipient_name}` : ''}
+            </div>
             <div style={{ fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.85)', marginTop: '2px' }}>
               You've been personally invited by the admin team. Registration fee is 100% waived — claim your spot for free!
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* VIP Link Inactive (Already Claimed or Expired) Notice */}
+      {isVipPassInvalid && (
+        <div style={{
+          background: 'rgba(239, 68, 68, 0.12)',
+          border: '1px solid rgba(239, 68, 68, 0.35)',
+          borderRadius: '12px',
+          padding: '12px 18px',
+          marginBottom: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          color: '#f87171'
+        }}>
+          <AlertCircle size={20} style={{ flexShrink: 0 }} />
+          <div>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>VIP Invitation Inactive</div>
+            <div style={{ fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.8)', marginTop: '2px' }}>
+              {vipPassStatus?.message || 'This VIP pass link has already been claimed or has expired.'} Standard match entry applies.
             </div>
           </div>
         </div>

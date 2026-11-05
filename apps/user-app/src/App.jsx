@@ -310,7 +310,15 @@ export default function App() {
     }
     
     // Add user to event participants roster
-    const newParticipant = {
+    const newParticipant = options?.participant ? {
+      registration_id: options.participant.registration_id || `reg_${Math.random().toString(36).substr(2, 9)}`,
+      user_id: user?.id || options.participant.user_id,
+      name: options.participant.name || user?.name || user?.username || 'Player',
+      username: options.participant.username || user?.username,
+      display_picture_url: options.participant.display_picture_url || user?.display_picture_url,
+      position: options.participant.position || user?.position || 'Midfielder',
+      registered_at: options.participant.registered_at || new Date().toISOString()
+    } : {
       registration_id: `reg_${Math.random().toString(36).substr(2, 9)}`,
       user_id: user.id,
       name: user.name || user.username || 'Player',
@@ -320,16 +328,20 @@ export default function App() {
       registered_at: new Date().toISOString()
     };
 
-    // Attempt backend registration call
-    try {
-      await api.registerForEvent(event.id, user.id);
-    } catch (e) {
-      console.warn('Backend registration failed/mocking locally:', e);
+    // Attempt backend registration call if not already claimed via VIP pass
+    if (!options?.claimedVip) {
+      try {
+        await api.registerForEvent(event.id, user.id);
+      } catch (e) {
+        console.warn('Backend registration failed/mocking locally:', e);
+      }
     }
 
     setEvents(prev => prev.map(e => {
       if (e.id === event.id) {
         const currentParticipants = e.participants || [];
+        const alreadyIn = currentParticipants.some(p => p.user_id === newParticipant.user_id);
+        if (alreadyIn) return e;
         return {
           ...e,
           participant_count: (e.participant_count || 0) + 1,
@@ -342,11 +354,17 @@ export default function App() {
     setRegisteredEventIds(prev => Array.from(new Set([...prev, event.id])));
 
     // Show receipt or refresh selected event
-    setSelectedEvent(prev => ({
-      ...prev,
-      participant_count: (prev?.participant_count || 0) + 1,
-      participants: [...(prev?.participants || []), newParticipant]
-    }));
+    setSelectedEvent(prev => {
+      if (!prev) return prev;
+      const currentParticipants = prev.participants || [];
+      const alreadyIn = currentParticipants.some(p => p.user_id === newParticipant.user_id);
+      if (alreadyIn) return prev;
+      return {
+        ...prev,
+        participant_count: (prev.participant_count || 0) + 1,
+        participants: [...currentParticipants, newParticipant]
+      };
+    });
 
     // In background, refresh fixture details to obtain actual DB record
     const slug = event.share_slug || event.id;
