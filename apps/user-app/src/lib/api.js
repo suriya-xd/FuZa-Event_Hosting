@@ -5,7 +5,7 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'demo-anon-k
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || '/api/v1';
+export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || 'https://fuza-axnd.onrender.com/api/v1';
 
 // Initial session & stores (Empty for clean production state)
 export const INITIAL_USER = null;

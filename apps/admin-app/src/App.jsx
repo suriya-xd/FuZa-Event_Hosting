@@ -228,7 +228,7 @@ export default function App() {
       name: inviteData.name,
       role: inviteData.role,
       token: `fuza_inv_${Math.random().toString(36).substring(2, 12)}`,
-      invite_url: `https://fuza.app/admin/join?token=fuza_inv_${Math.random().toString(36).substring(2, 12)}`,
+      invite_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=fuza_inv_${Math.random().toString(36).substring(2, 12)}`,
       status: 'pending',
       invited_by_name: adminUser?.name || 'Head Organizer',
       custom_message: inviteData.custom_message,

@@ -14,7 +14,8 @@ from app.core.supabase import get_supabase_admin
 router = APIRouter(prefix="/admins", tags=["Admin User Management"])
 
 def _build_invite_url(token: str) -> str:
-    return f"https://fuza.app/admin/join?token={token}"
+    base = os.getenv("ADMIN_APP_URL", os.getenv("USER_APP_URL", "https://fuza.vercel.app")).rstrip("/")
+    return f"{base}/admin/join?token={token}"
 
 # In-memory store fallback if Supabase DB table is pending migration execution
 _MEM_INVITES: List[dict] = []

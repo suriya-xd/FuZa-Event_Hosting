@@ -20,8 +20,11 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = "rzp_secret_placeholder"
     RAZORPAY_WEBHOOK_SECRET: str = "rzp_webhook_secret_placeholder"
 
+    # Frontend App URLs
+    USER_APP_URL: str = "https://fuza.vercel.app"
+
     # CORS configuration
-    CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174"
+    CORS_ORIGINS: str = "http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174,https://fuza.vercel.app,https://fuza-axnd.onrender.com"
 
     model_config = SettingsConfigDict(
         env_file=".env",

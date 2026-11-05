@@ -605,10 +605,10 @@ export default function AdminUsersPage({
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <code style={{ background: 'rgba(0,0,0,0.3)', padding: '3px 6px', borderRadius: '4px', fontSize: '0.75rem', color: 'var(--accent-gold)', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {inv.invite_url || `https://fuza.app/admin/join?token=${inv.token}`}
+                            {inv.invite_url || `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=${inv.token}`}
                           </code>
                           <button
-                            onClick={() => handleCopy(inv.invite_url || `https://fuza.app/admin/join?token=${inv.token}`, inv.id)}
+                            onClick={() => handleCopy(inv.invite_url || `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=${inv.token}`, inv.id)}
                             className="admin-btn-secondary"
                             style={{ padding: '4px 8px', fontSize: '0.75rem' }}
                           >
@@ -677,7 +677,7 @@ export default function AdminUsersPage({
                     <input
                       type="text"
                       readOnly
-                      value={inv.invite_url || `https://fuza.app/admin/join?token=${inv.token}`}
+                      value={inv.invite_url || `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=${inv.token}`}
                       style={{
                         flex: 1,
                         background: 'rgba(0, 0, 0, 0.3)',
@@ -690,7 +690,7 @@ export default function AdminUsersPage({
                       }}
                     />
                     <button
-                      onClick={() => handleCopy(inv.invite_url || `https://fuza.app/admin/join?token=${inv.token}`, inv.id)}
+                      onClick={() => handleCopy(inv.invite_url || `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=${inv.token}`, inv.id)}
                       className="admin-btn-secondary"
                       style={{ padding: '6px 12px', fontSize: '0.75rem', whiteSpace: 'nowrap' }}
                     >
@@ -1025,13 +1025,13 @@ export default function AdminUsersPage({
                     border: '1px solid rgba(236, 199, 46, 0.3)',
                     lineHeight: 1.35
                   }}>
-                    {generatedInvite.invite_url || `https://fuza.app/admin/join?token=${generatedInvite.token}`}
+                    {generatedInvite.invite_url || `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=${generatedInvite.token}`}
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <button
-                    onClick={() => handleCopy(generatedInvite.invite_url || `https://fuza.app/admin/join?token=${generatedInvite.token}`, 'modal_link')}
+                    onClick={() => handleCopy(generatedInvite.invite_url || `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=${generatedInvite.token}`, 'modal_link')}
                     className="admin-btn-primary"
                     style={{ width: '100%', padding: '12px' }}
                   >
@@ -1048,7 +1048,7 @@ export default function AdminUsersPage({
 
                   <button
                     onClick={() => {
-                      const template = `Hi ${generatedInvite.name},\n\nYou have been invited to join the FuZa Football Organizer Portal as a ${generatedInvite.role}.\n\nAccept your invite and setup 2FA here:\n${generatedInvite.invite_url || `https://fuza.app/admin/join?token=${generatedInvite.token}`}\n\nBest regards,\nFuZa Team`;
+                      const template = `Hi ${generatedInvite.name},\n\nYou have been invited to join the FuZa Football Organizer Portal as a ${generatedInvite.role}.\n\nAccept your invite and setup 2FA here:\n${generatedInvite.invite_url || `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=${generatedInvite.token}`}\n\nBest regards,\nFuZa Team`;
                       handleCopy(template, 'modal_email');
                     }}
                     className="admin-btn-secondary"

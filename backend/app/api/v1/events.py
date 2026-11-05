@@ -1,3 +1,4 @@
+import os
 import re
 import uuid
 import json
@@ -6,6 +7,7 @@ from pathlib import Path
 from typing import List, Optional
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, HTTPException, Depends, Query, status
+from app.core.config import settings
 from app.schemas.event import (
     EventCreate,
     EventUpdate,
@@ -802,12 +804,13 @@ def create_event_pass(event_id: str, payload: EventPassCreate):
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(days=payload.expiry_days)
 
+    user_app_base = os.getenv("USER_APP_URL", getattr(settings, "USER_APP_URL", "https://fuza.vercel.app")).rstrip("/")
     pass_obj = {
         "id": pass_id,
         "event_id": real_event_id,
         "token": token,
         "recipient_name": payload.recipient_name,
-        "pass_url": f"https://fuza.app/event/{slug}?vip_pass={token}",
+        "pass_url": f"{user_app_base}/event/{slug}?vip_pass={token}",
         "max_uses": payload.max_uses,
         "times_used": 0,
         "status": "active",
@@ -860,7 +863,16 @@ def list_event_passes(event_id: str):
         except Exception:
             pass
 
-    return [EventPassResponse(**p) for p in passes]
+    user_app_base = os.getenv("USER_APP_URL", getattr(settings, "USER_APP_URL", "https://fuza.vercel.app")).rstrip("/")
+    normalized_passes = []
+    for p in passes:
+        item = dict(p)
+        if "pass_url" in item and ("fuza.app" in item["pass_url"] or "fu-za-event-hosting" in item["pass_url"]):
+            tok = item.get("token")
+            item["pass_url"] = f"{user_app_base}/event/{event_id}?vip_pass={tok}"
+        normalized_passes.append(EventPassResponse(**item))
+
+    return normalized_passes
 
 @router.delete("/{event_id}/passes/{pass_id}", status_code=status.HTTP_200_OK)
 def revoke_event_pass(event_id: str, pass_id: str):
