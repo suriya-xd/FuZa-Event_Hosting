@@ -541,13 +541,26 @@ export const api = {
       throw new Error(`No account found for '${identifier}'. Please check your entry.`);
     }
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(resolvedEmail);
+      const { error } = await supabase.auth.resetPasswordForEmail(resolvedEmail, {
+        redirectTo: `${window.location.origin}/reset-password`
+      });
       if (error) throw error;
       return { success: true, email: resolvedEmail };
     } catch (e) {
       console.warn('Supabase resetPasswordForEmail error / simulated:', e);
       return { success: true, email: resolvedEmail, message: 'Password reset link sent (simulated).' };
     }
+  },
+
+  // Called from the password-recovery page after the user clicks the emailed link.
+  // Supabase has already created a recovery session from the URL at this point.
+  async updatePassword(newPassword) {
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+    const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+    return data.user;
   }
 };
 

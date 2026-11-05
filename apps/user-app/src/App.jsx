@@ -66,6 +66,20 @@ export default function App() {
     setShowAuthModal(true);
   };
 
+  // Landing from the Supabase password-reset email (redirectTo = /reset-password)
+  useEffect(() => {
+    if (window.location.pathname === '/reset-password') {
+      handleOpenAuth('reset');
+    }
+  }, []);
+
+  const closeAuthModal = () => {
+    setShowAuthModal(false);
+    if (window.location.pathname === '/reset-password') {
+      window.history.replaceState({}, '', '/');
+    }
+  };
+
   useEffect(() => {
     window.openFuZaAuth = handleOpenAuth;
     return () => {
@@ -117,6 +131,10 @@ export default function App() {
 
     // Listen to real-time auth changes (signed out, token revoked, deleted)
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setAuthMode('reset');
+        setShowAuthModal(true);
+      }
       if (event === 'SIGNED_OUT' || !session?.user) {
         setUser(null);
         localStorage.removeItem('fuza_user');
@@ -370,7 +388,7 @@ export default function App() {
 
   const handleAuthSuccess = (authenticatedUser) => {
     setUser(authenticatedUser);
-    setShowAuthModal(false);
+    closeAuthModal();
     if (authenticatedUser?.id) {
       api.getMyRegistrations(authenticatedUser.id).then(regs => {
         if (Array.isArray(regs)) {
@@ -521,7 +539,7 @@ export default function App() {
         <AuthModal
           initialMode={authMode}
           onSuccess={handleAuthSuccess}
-          onClose={() => setShowAuthModal(false)}
+          onClose={closeAuthModal}
         />
       )}
 

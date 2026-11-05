@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, User, Lock, Mail, Phone, ShieldCheck, ArrowRight, ArrowLeft, CheckCircle2, AlertCircle, RefreshCw, Upload, Image as ImageIcon, Trash2 } from 'lucide-react';
-import { api } from '../lib/api';
+import { api, supabase } from '../lib/api';
 import ImageCropperModal from './ImageCropperModal';
 import { validateImageFile, checkImageCanLoad } from '../lib/imageUtils';
 
 export default function AuthModal({ initialMode = 'login', onSuccess, onClose }) {
-  const [mode, setMode] = useState(initialMode); // 'login' | 'signup' | 'forgot'
+  const [mode, setMode] = useState(initialMode); // 'login' | 'signup' | 'forgot' | 'reset'
   const [step, setStep] = useState(1); // Sign-up wizard step 1, 2
 
   const fileInputRef = useRef(null);
@@ -218,6 +218,35 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
     }
   };
 
+  // Handle setting a new password after arriving from the reset email link
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSuccessMsg('');
+    if (password !== confirmPassword) {
+      setErrorMsg('Passwords do not match.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session) {
+        throw new Error('This reset link is invalid or has expired. Please request a new one.');
+      }
+      const authUser = await api.updatePassword(password);
+      setSuccessMsg('Password updated successfully. You are now signed in.');
+      const profile = authUser?.id ? await api.getProfile(authUser.id) : null;
+      setTimeout(() => {
+        if (profile) onSuccess(profile);
+        else onClose();
+      }, 1200);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to update password.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="modal-overlay">
       <div 
@@ -262,11 +291,13 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 {mode === 'login' && 'Welcome Back to FuZa'}
                 {mode === 'signup' && 'Create Player Account'}
                 {mode === 'forgot' && 'Reset Password'}
+                {mode === 'reset' && 'Set a New Password'}
               </div>
               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                 {mode === 'login' && 'Sign in with your Email or Username'}
                 {mode === 'signup' && `Step ${step} of 2 • ${step === 1 ? 'Credentials & Contact' : 'Player Profile'}`}
                 {mode === 'forgot' && 'We will send password reset instructions'}
+                {mode === 'reset' && 'Choose a new password for your account'}
               </div>
             </div>
           </div>
@@ -841,6 +872,61 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                   ← Back to Sign In
                 </button>
               </div>
+            </form>
+          )}
+
+          {/* ==================================================== */}
+          {/* RESET PASSWORD VIEW (from email link) */}
+          {/* ==================================================== */}
+          {mode === 'reset' && (
+            <form onSubmit={handleResetPasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+                  New Password
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Lock size={16} style={{ position: 'absolute', left: '14px', top: '14px', color: 'var(--text-muted)' }} />
+                  <input
+                    type="password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    className="input-field"
+                    style={{ paddingLeft: '40px' }}
+                  />
+                </div>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+                  Confirm New Password
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Lock size={16} style={{ position: 'absolute', left: '14px', top: '14px', color: 'var(--text-muted)' }} />
+                  <input
+                    type="password"
+                    placeholder="••••••••"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    className="input-field"
+                    style={{ paddingLeft: '40px' }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn-primary"
+                style={{ width: '100%', justifyContent: 'center', padding: '12px' }}
+              >
+                {loading ? <RefreshCw className="animate-spin" size={18} /> : 'Update Password'}
+              </button>
             </form>
           )}
 
