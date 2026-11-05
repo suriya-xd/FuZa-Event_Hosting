@@ -12,6 +12,40 @@ export const INITIAL_USER = null;
 export const INITIAL_EVENTS = [];
 export const INITIAL_MEDIA = [];
 
+export function normalizeEvent(ev) {
+  if (!ev) return ev;
+  const item = { ...ev };
+
+  // Parse fuza_meta embedded in description if present
+  if (item.description && typeof item.description === 'string' && item.description.includes('<!--fuza_meta:')) {
+    const match = item.description.match(/<!--fuza_meta:([\s\S]*?)-->/);
+    if (match) {
+      try {
+        const meta = JSON.parse(match[1]);
+        if (meta.teams_per_session) {
+          item.teams_per_session = Number(meta.teams_per_session);
+        }
+        if (meta.game_format) {
+          item.game_format = meta.game_format;
+        }
+        if (meta.team_allocations && (!item.team_allocations || Object.keys(item.team_allocations).length === 0)) {
+          item.team_allocations = meta.team_allocations;
+        }
+      } catch (e) {}
+      item.description = item.description.replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim();
+    }
+  }
+
+  // Automatic smart inference: if max_participants is 21 and format is 7v7, teams is 3
+  if (item.max_participants === 21 && (!item.teams_per_session || item.teams_per_session === 2)) {
+    if (item.game_format === '7v7') {
+      item.teams_per_session = 3;
+    }
+  }
+
+  return item;
+}
+
 // ==========================================
 // BACKEND API CLIENT CALLS
 // ==========================================
@@ -32,9 +66,16 @@ export const api = {
     try {
       const res = await fetch(`${BACKEND_API_URL}/events?include_past=${includePast}`);
       if (!res.ok) throw new Error('Failed to fetch events from backend');
-      return await res.json();
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(normalizeEvent) : [];
     } catch (e) {
-      console.warn('Backend unavailable, using client store:', e);
+      console.warn('Backend unavailable, querying Supabase directly:', e);
+      try {
+        const { data, error } = await supabase.table('events').select('*').order('event_date', { ascending: true });
+        if (!error && Array.isArray(data)) {
+          return data.map(normalizeEvent);
+        }
+      } catch (err) {}
       return null;
     }
   },
@@ -43,9 +84,22 @@ export const api = {
     try {
       const res = await fetch(`${BACKEND_API_URL}/events/${idOrSlug}`);
       if (!res.ok) throw new Error('Failed to fetch event');
-      return await res.json();
+      const data = await res.json();
+      return normalizeEvent(data);
     } catch (e) {
-      console.warn('Backend unavailable, using client store:', e);
+      console.warn('Backend unavailable, querying Supabase directly:', e);
+      try {
+        let query = supabase.table('events').select('*');
+        if (idOrSlug && idOrSlug.includes('-') && idOrSlug.length > 30) {
+          query = query.eq('id', idOrSlug);
+        } else {
+          query = query.or(`id.eq.${idOrSlug},share_slug.eq.${idOrSlug}`);
+        }
+        const { data, error } = await query.single();
+        if (!error && data) {
+          return normalizeEvent(data);
+        }
+      } catch (err) {}
       return null;
     }
   },

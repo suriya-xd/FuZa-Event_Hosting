@@ -14,10 +14,16 @@ import {
   RefreshCw,
   UserCheck,
   AlertCircle,
-  Shield
+  Shield,
+  UserPlus,
+  UserMinus,
+  Sparkles,
+  Trash2
 } from 'lucide-react';
 import { adminApi } from '../lib/api';
 import TacticalPitchAllocation from './TacticalPitchAllocation';
+import InvitePlayerModal from './InvitePlayerModal';
+import RemoveParticipantModal from './RemoveParticipantModal';
 
 const POSITION_COLORS = {
   GK: { bg: 'rgba(236, 199, 46, 0.18)', border: 'rgba(236, 199, 46, 0.45)', text: '#ECC72E', label: 'Goalkeeper' },
@@ -53,6 +59,10 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
   const [actionNotice, setActionNotice] = useState(null);
   const [viewMode, setViewMode] = useState('pitch'); // 'pitch' | 'roster' | 'teams'
 
+  // Modal states for personal invitations & removals
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [removeTargetParticipant, setRemoveTargetParticipant] = useState(null);
+
   // Sync event on open and allow refresh
   const fetchLiveLineup = async () => {
     if (!currentEvent?.id) return;
@@ -68,6 +78,59 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handlePlayerInvited = (newParticipant) => {
+    setCurrentEvent(prev => {
+      const existing = prev.participants || [];
+      const updatedParticipants = [
+        newParticipant,
+        ...existing.filter(p => (p.user_id || p.registration_id) !== (newParticipant.user_id || newParticipant.registration_id))
+      ];
+      const updated = {
+        ...prev,
+        participants: updatedParticipants,
+        participant_count: updatedParticipants.length
+      };
+      if (onUpdateEvent) onUpdateEvent(updated);
+      return updated;
+    });
+    setActionNotice(`${newParticipant.name} has been personally added to the game!`);
+    setTimeout(() => setActionNotice(null), 3000);
+  };
+
+  const handleConfirmRemoveParticipant = async (eventId, participantId) => {
+    await adminApi.removeParticipantFromEvent(eventId, participantId);
+    setCurrentEvent(prev => {
+      const existing = prev.participants || [];
+      const target = existing.find(p => (p.user_id || p.registration_id) === participantId);
+      const updatedParticipants = existing.filter(p => (p.user_id || p.registration_id) !== participantId);
+
+      // Clean up team_allocations if this player was allocated on the tactical pitch
+      let updatedAllocations = prev.team_allocations;
+      if (updatedAllocations) {
+        const cleaned = { ...updatedAllocations };
+        let modified = false;
+        Object.entries(cleaned).forEach(([k, v]) => {
+          if (v && v.user_id === participantId) {
+            delete cleaned[k];
+            modified = true;
+          }
+        });
+        if (modified) updatedAllocations = cleaned;
+      }
+
+      const updated = {
+        ...prev,
+        participants: updatedParticipants,
+        participant_count: updatedParticipants.length,
+        team_allocations: updatedAllocations
+      };
+      if (onUpdateEvent) onUpdateEvent(updated);
+      setActionNotice(`${target?.name || 'Player'} removed from game. Spot reopened.`);
+      setTimeout(() => setActionNotice(null), 3500);
+      return updated;
+    });
   };
 
   useEffect(() => {
@@ -406,6 +469,26 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => setIsInviteModalOpen(true)}
+              className="admin-btn-primary"
+              title="Personally invite player to game without payment"
+              style={{
+                padding: '8px 14px',
+                fontSize: '0.8rem',
+                fontWeight: 800,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                borderRadius: '8px',
+                boxShadow: '0 0 15px rgba(236, 199, 46, 0.25)'
+              }}
+            >
+              <Sparkles size={14} />
+              <span>Invite to Game (Free)</span>
+            </button>
+
             <button
               onClick={fetchLiveLineup}
               disabled={isLoading}
@@ -1083,8 +1166,30 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                       </div>
                     </div>
 
-                    {/* Position & Status Badges */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                    {/* Position & Status Badges and Actions */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, flexWrap: 'wrap' }}>
+                      {(player.is_invited || (player.user_id && player.user_id.startsWith('guest_'))) && (
+                        <span
+                          style={{
+                            background: 'rgba(236, 199, 46, 0.18)',
+                            border: '1px solid rgba(236, 199, 46, 0.45)',
+                            color: 'var(--accent-gold)',
+                            padding: '4px 10px',
+                            borderRadius: '8px',
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            letterSpacing: '0.02em'
+                          }}
+                          title="Personally invited by Admin (Complimentary waived entry)"
+                        >
+                          <Sparkles size={12} />
+                          VIP Free Entry
+                        </span>
+                      )}
+
                       <span
                         style={{
                           background: posTheme.bg,
@@ -1118,6 +1223,38 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                         <UserCheck size={12} />
                         {player.status || 'Confirmed'}
                       </span>
+
+                      {/* Remove from Game Button */}
+                      <button
+                        type="button"
+                        onClick={() => setRemoveTargetParticipant(player)}
+                        style={{
+                          background: 'rgba(239, 68, 68, 0.12)',
+                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                          color: '#f87171',
+                          padding: '4px 10px',
+                          borderRadius: '8px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          transition: 'all 0.15s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.background = '#ef4444';
+                          e.currentTarget.style.color = '#fff';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = 'rgba(239, 68, 68, 0.12)';
+                          e.currentTarget.style.color = '#f87171';
+                        }}
+                        title="Remove player from this game fixture"
+                      >
+                        <UserMinus size={13} />
+                        <span>Remove</span>
+                      </button>
                     </div>
                   </div>
 
@@ -1306,18 +1443,36 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                           </span>
                           <span style={{ fontSize: '0.82rem', fontWeight: 500 }}>Awaiting Player</span>
                         </div>
-                        <span
+                        <button
+                          type="button"
+                          onClick={() => setIsInviteModalOpen(true)}
                           style={{
-                            fontSize: '0.7rem',
-                            fontWeight: 700,
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
                             color: 'var(--accent-gold)',
-                            background: 'rgba(236, 199, 46, 0.08)',
-                            padding: '2px 6px',
-                            borderRadius: '4px'
+                            background: 'rgba(236, 199, 46, 0.12)',
+                            border: '1px solid rgba(236, 199, 46, 0.3)',
+                            padding: '3px 8px',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            transition: 'all 0.15s ease'
                           }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.background = 'var(--accent-gold)';
+                            e.currentTarget.style.color = '#0e2917';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.background = 'rgba(236, 199, 46, 0.12)';
+                            e.currentTarget.style.color = 'var(--accent-gold)';
+                          }}
+                          title="Personally invite player to this spot"
                         >
-                          OPEN
-                        </span>
+                          <UserPlus size={11} />
+                          <span>Invite</span>
+                        </button>
                       </div>
                     );
                   })}
@@ -1365,6 +1520,25 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
           </div>
         </div>
       </div>
+
+      {/* Personally Invite Player Modal (Free Entry) */}
+      {isInviteModalOpen && (
+        <InvitePlayerModal
+          event={currentEvent}
+          onPlayerAdded={handlePlayerInvited}
+          onClose={() => setIsInviteModalOpen(false)}
+        />
+      )}
+
+      {/* Remove Player from Game Confirmation Modal */}
+      {removeTargetParticipant && (
+        <RemoveParticipantModal
+          event={currentEvent}
+          participant={removeTargetParticipant}
+          onConfirmRemove={handleConfirmRemoveParticipant}
+          onClose={() => setRemoveTargetParticipant(null)}
+        />
+      )}
     </div>
   );
 }

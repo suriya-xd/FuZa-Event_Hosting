@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Calendar, Users, PlusCircle, Share2, Check, Pencil, Trash2, XCircle, Shield } from 'lucide-react';
+import { Calendar, Users, PlusCircle, Share2, Check, Pencil, Trash2, XCircle, Shield, Sparkles, UserPlus } from 'lucide-react';
 import { USER_APP_URL } from '../lib/api';
 import EditEventModal from '../components/EditEventModal';
 import DeleteEventModal from '../components/DeleteEventModal';
 import CancelEventModal from '../components/CancelEventModal';
 import SquadLineupModal from '../components/SquadLineupModal';
+import InvitePlayerModal from '../components/InvitePlayerModal';
 
 export default function DashboardPage({ events = [], onNavigate, onEditEvent, onDeleteEvent, onCancelEvent, onUpdateEvent }) {
   const [copiedId, setCopiedId] = useState(null);
@@ -14,6 +15,7 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   const [lineupTarget, setLineupTarget] = useState(null);
+  const [inviteTarget, setInviteTarget] = useState(null);
 
   // Loading states
   const [isSaving, setIsSaving] = useState(false);
@@ -113,6 +115,26 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
             setLineupTarget(updated);
             if (onUpdateEvent) onUpdateEvent(updated);
           }}
+        />
+      )}
+      {inviteTarget && (
+        <InvitePlayerModal
+          event={inviteTarget}
+          onPlayerAdded={(newParticipant) => {
+            const existing = inviteTarget.participants || [];
+            const updatedParticipants = [
+              newParticipant,
+              ...existing.filter(p => (p.user_id || p.registration_id) !== (newParticipant.user_id || newParticipant.registration_id))
+            ];
+            const updated = {
+              ...inviteTarget,
+              participants: updatedParticipants,
+              participant_count: updatedParticipants.length
+            };
+            setInviteTarget(updated);
+            if (onUpdateEvent) onUpdateEvent(updated);
+          }}
+          onClose={() => setInviteTarget(null)}
         />
       )}
 
@@ -302,28 +324,53 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
                   </strong>
                 </div>
 
-                {/* View Squad Lineup Button */}
-                <button
-                  onClick={() => setLineupTarget(ev)}
-                  className="admin-btn-primary"
-                  style={{
-                    width: '100%',
-                    padding: '9px 12px',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    borderRadius: '8px'
-                  }}
-                  title="View complete squad roster, player contacts, and emergency details"
-                >
-                  <Shield size={15} />
-                  <span>
-                    Teams ({ev.participant_count || (ev.participants?.length || 0)}/{ev.max_participants || 14})
-                  </span>
-                </button>
+                {/* View Squad Lineup & Direct Invite Action Buttons */}
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    onClick={() => setLineupTarget(ev)}
+                    className="admin-btn-primary"
+                    style={{
+                      flex: 1,
+                      padding: '9px 12px',
+                      fontSize: '0.84rem',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      borderRadius: '8px'
+                    }}
+                    title="View complete squad roster, player contacts, and tactical lineups"
+                  >
+                    <Shield size={15} />
+                    <span>
+                      Teams ({ev.participant_count || (ev.participants?.length || 0)}/{ev.max_participants || 14})
+                    </span>
+                  </button>
+
+                  {!ev.is_cancelled && (
+                    <button
+                      onClick={() => setInviteTarget(ev)}
+                      className="admin-btn-secondary"
+                      style={{
+                        padding: '9px 12px',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        borderRadius: '8px',
+                        borderColor: 'rgba(236, 199, 46, 0.4)',
+                        color: 'var(--accent-gold)'
+                      }}
+                      title="Personally invite someone to this game without needing to pay"
+                    >
+                      <Sparkles size={14} />
+                      <span>Invite</span>
+                    </button>
+                  )}
+                </div>
 
                 {/* Responsive Action Buttons (2x2 grid on mobile via .fixture-actions-grid) */}
                 <div className="fixture-actions-grid" style={{ paddingTop: '8px', borderTop: '1px dashed var(--border-subtle)' }}>

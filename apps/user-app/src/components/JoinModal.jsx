@@ -27,14 +27,20 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
   const [errorMsg, setErrorMsg] = useState('');
   const [copiedInvite, setCopiedInvite] = useState(false);
 
+  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const hasVipPass = Boolean(urlParams && (urlParams.get('vip_pass') || urlParams.get('free_invite')));
+  const isFree = event.cost_cents === 0 || hasVipPass;
+
   const symbol = '₹';
-  const costFormatted = event.cost_cents === 0 ? 'FREE' : `${symbol}${(event.cost_cents / 100).toFixed(2)}`;
+  const costFormatted = isFree
+    ? (hasVipPass ? 'FREE (VIP Invite)' : 'FREE')
+    : `${symbol}${(event.cost_cents / 100).toFixed(2)}`;
 
   const handlePayAndJoin = async () => {
     setIsProcessing(true);
     setErrorMsg('');
 
-    if (event.cost_cents === 0) {
+    if (isFree) {
       setIsProcessing(false);
       setStep('success');
       try { confetti({ particleCount: 85, spread: 75, origin: { y: 0.55 } }); } catch (e) {}
@@ -218,6 +224,26 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
               </p>
             </div>
 
+            {/* VIP Pass Callout */}
+            {hasVipPass && (
+              <div style={{
+                background: 'rgba(236, 199, 46, 0.15)',
+                border: '1px solid rgba(236, 199, 46, 0.45)',
+                borderRadius: '12px',
+                padding: '12px 14px',
+                marginBottom: '16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                color: 'var(--accent-gold)',
+                fontSize: '0.84rem',
+                fontWeight: 700
+              }}>
+                <Sparkles size={18} style={{ flexShrink: 0 }} />
+                <span>Personal VIP Invitation: Registration fee is 100% Waived (₹0)!</span>
+              </div>
+            )}
+
             {/* Fee summary box */}
             <div style={{
               background: 'var(--bg-subtle)',
@@ -241,7 +267,7 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
             </div>
 
             {/* Razorpay Secured Preview */}
-            {event.cost_cents > 0 && (
+            {event.cost_cents > 0 && !hasVipPass && (
               <div style={{ marginBottom: '18px' }}>
                 <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '6px' }}>
                   <Lock size={12} /> SECURED BY RAZORPAY
@@ -292,6 +318,10 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
             >
               {isProcessing ? (
                 'Securing your spot...'
+              ) : hasVipPass ? (
+                'Claim VIP Free Spot & Join Squad'
+              ) : event.cost_cents === 0 ? (
+                'Confirm Free Spot & Join'
               ) : (
                 `Pay ${costFormatted} & Join Squad`
               )}

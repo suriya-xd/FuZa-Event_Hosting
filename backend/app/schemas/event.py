@@ -50,6 +50,38 @@ class ParticipantInfo(BaseModel):
     position: str
     status: Optional[str] = "confirmed"
     registered_at: datetime
+    is_invited: Optional[bool] = False
+    invited_by: Optional[str] = None
+    notes: Optional[str] = None
+
+class EventInviteRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    position: Optional[str] = "Midfielder"
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    emergency_contact_name: Optional[str] = None
+    emergency_contact_phone: Optional[str] = None
+    user_id: Optional[str] = None
+    notes: Optional[str] = None
+
+class EventPassCreate(BaseModel):
+    recipient_name: Optional[str] = None
+    notes: Optional[str] = None
+    max_uses: int = Field(default=1, ge=1, le=10)
+    expiry_days: int = Field(default=7, ge=1, le=30)
+
+class EventPassResponse(BaseModel):
+    id: str
+    event_id: str
+    token: str
+    recipient_name: Optional[str] = None
+    pass_url: str
+    max_uses: int = 1
+    times_used: int = 0
+    status: str = "active"
+    notes: Optional[str] = None
+    expires_at: datetime
+    created_at: datetime
 
 class EventResponse(EventBase):
     id: str

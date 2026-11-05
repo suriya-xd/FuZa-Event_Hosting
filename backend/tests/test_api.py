@@ -106,3 +106,19 @@ def test_participant_info_complete_schema():
     assert dumped["position"] == "Forward"
     assert dumped["status"] == "confirmed"
 
+def test_metadata_extraction_and_embedding():
+    from app.api.v1.events import extract_meta_from_description, embed_meta_in_description
+
+    item = {
+        "description": "Saturday morning turf game<!--fuza_meta:{\"teams_per_session\":3,\"game_format\":\"7v7\"}-->"
+    }
+    meta = extract_meta_from_description(item)
+    assert meta["teams_per_session"] == 3
+    assert meta["game_format"] == "7v7"
+    assert item["description"] == "Saturday morning turf game"
+
+    re_embedded = embed_meta_in_description(item["description"], meta)
+    assert "Saturday morning turf game<!--fuza_meta:{" in re_embedded
+    assert '"teams_per_session":3' in re_embedded or '"teams_per_session": 3' in re_embedded
+
+

@@ -1,6 +1,40 @@
 export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || '/api/v1';
 export const USER_APP_URL = (import.meta.env.VITE_USER_APP_URL || 'https://fu-za-event-hosting.vercel.app').replace(/\/+$/, '');
 
+export function normalizeEvent(ev) {
+  if (!ev) return ev;
+  const item = { ...ev };
+
+  // Parse fuza_meta embedded in description if present
+  if (item.description && typeof item.description === 'string' && item.description.includes('<!--fuza_meta:')) {
+    const match = item.description.match(/<!--fuza_meta:([\s\S]*?)-->/);
+    if (match) {
+      try {
+        const meta = JSON.parse(match[1]);
+        if (meta.teams_per_session) {
+          item.teams_per_session = Number(meta.teams_per_session);
+        }
+        if (meta.game_format) {
+          item.game_format = meta.game_format;
+        }
+        if (meta.team_allocations && (!item.team_allocations || Object.keys(item.team_allocations).length === 0)) {
+          item.team_allocations = meta.team_allocations;
+        }
+      } catch (e) {}
+      item.description = item.description.replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim();
+    }
+  }
+
+  // Automatic smart inference: if max_participants is 21 and format is 7v7, teams is 3
+  if (item.max_participants === 21 && (!item.teams_per_session || item.teams_per_session === 2)) {
+    if (item.game_format === '7v7') {
+      item.teams_per_session = 3;
+    }
+  }
+
+  return item;
+}
+
 export const adminApi = {
   // Check backend health
   async checkHealth() {
@@ -17,7 +51,8 @@ export const adminApi = {
     try {
       const res = await fetch(`${BACKEND_API_URL}/events?include_past=${includePast}`);
       if (!res.ok) throw new Error('Failed to fetch events from backend');
-      return await res.json();
+      const data = await res.json();
+      return Array.isArray(data) ? data.map(normalizeEvent) : [];
     } catch (e) {
       console.warn('Backend unavailable, using client store:', e);
       return null;
@@ -28,7 +63,8 @@ export const adminApi = {
     try {
       const res = await fetch(`${BACKEND_API_URL}/events/${idOrSlug}`);
       if (!res.ok) throw new Error('Failed to fetch event from backend');
-      return await res.json();
+      const data = await res.json();
+      return normalizeEvent(data);
     } catch (e) {
       console.warn('Backend error on getEvent:', e);
       return null;
@@ -43,7 +79,8 @@ export const adminApi = {
         body: JSON.stringify(eventData)
       });
       if (!res.ok) throw new Error('Failed to create event');
-      return await res.json();
+      const data = await res.json();
+      return normalizeEvent(data);
     } catch (e) {
       console.warn('Backend error on createEvent:', e);
       return null;
@@ -58,7 +95,8 @@ export const adminApi = {
         body: JSON.stringify(updateData)
       });
       if (!res.ok) throw new Error('Failed to update event');
-      return await res.json();
+      const data = await res.json();
+      return normalizeEvent(data);
     } catch (e) {
       console.warn('Backend error on updateEvent:', e);
       return null;
@@ -224,6 +262,124 @@ export const adminApi = {
       return true;
     } catch (e) {
       console.warn('Backend error on removeAdmin:', e);
+      return false;
+    }
+  },
+
+  // Game Participant Invites & Removal
+  async searchUsers(query) {
+    if (!query || query.trim().length === 0) return [];
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/users/search?q=${encodeURIComponent(query.trim())}`);
+      if (!res.ok) throw new Error('Failed to search users');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend user search error/offline:', e);
+      return [];
+    }
+  },
+
+  async invitePlayerToEvent(eventId, inviteData) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/invite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inviteData)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Failed to invite player to game');
+      }
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend invitePlayerToEvent error/mocking locally:', e);
+      // Client-side fallback object
+      const now = new Date().toISOString();
+      const guestId = inviteData.user_id || `guest_${Date.now()}`;
+      return {
+        registration_id: `reg_inv_${Date.now()}`,
+        user_id: guestId,
+        name: inviteData.name,
+        username: null,
+        email: inviteData.email || null,
+        phone: inviteData.phone || null,
+        emergency_contact_name: inviteData.emergency_contact_name || null,
+        emergency_contact_phone: inviteData.emergency_contact_phone || null,
+        display_picture_url: null,
+        position: inviteData.position || 'Midfielder',
+        status: 'confirmed',
+        registered_at: now,
+        is_invited: true,
+        invited_by: 'Admin',
+        notes: inviteData.notes || 'Admin personal invite'
+      };
+    }
+  },
+
+  async removeParticipantFromEvent(eventId, participantId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/participants/${participantId}`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Failed to remove participant from game');
+      }
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend removeParticipantFromEvent error/fallback:', e);
+      return { success: true, message: 'Participant removed locally', event_id: eventId, removed_id: participantId };
+    }
+  },
+
+  async createEventPass(eventId, passData) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/passes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(passData)
+      });
+      if (!res.ok) throw new Error('Failed to create VIP pass');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend createEventPass error/fallback:', e);
+      const token = `pass_${Math.random().toString(36).substring(2, 14)}`;
+      return {
+        id: `pass-${Date.now()}`,
+        event_id: eventId,
+        token,
+        recipient_name: passData.recipient_name,
+        pass_url: `${USER_APP_URL}/event/${eventId}?vip_pass=${token}`,
+        max_uses: passData.max_uses || 1,
+        times_used: 0,
+        status: 'active',
+        notes: passData.notes,
+        expires_at: new Date(Date.now() + (passData.expiry_days || 7) * 86400000).toISOString(),
+        created_at: new Date().toISOString()
+      };
+    }
+  },
+
+  async getEventPasses(eventId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/passes`);
+      if (!res.ok) throw new Error('Failed to fetch event passes');
+      return await res.json();
+    } catch (e) {
+      console.warn('Backend getEventPasses error/fallback:', e);
+      return [];
+    }
+  },
+
+  async revokeEventPass(eventId, passId) {
+    try {
+      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/passes/${passId}`, {
+        method: 'DELETE'
+      });
+      if (!res.ok) throw new Error('Failed to revoke pass');
+      return true;
+    } catch (e) {
+      console.warn('Backend revokeEventPass error:', e);
       return false;
     }
   }

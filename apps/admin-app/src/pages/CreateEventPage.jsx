@@ -54,10 +54,18 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     const teamsCount = Math.max(2, parseInt(teamsPerSession, 10) || 2);
+    const baseDesc = description.trim().replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim();
+    const meta = {
+      teams_per_session: teamsCount,
+      game_format: gameFormat,
+      team_allocations: {}
+    };
+    const finalDesc = baseDesc ? `${baseDesc}<!--fuza_meta:${JSON.stringify(meta)}-->` : `<!--fuza_meta:${JSON.stringify(meta)}-->`;
+
     const newEvent = {
       id: `evt_${Math.random().toString(36).substr(2, 9)}`,
       title: title.trim(),
-      description: description.trim(),
+      description: finalDesc,
       event_date: new Date(eventDate).toISOString(),
       venue_name: venueName.trim(),
       venue_address: venueAddress.trim(),

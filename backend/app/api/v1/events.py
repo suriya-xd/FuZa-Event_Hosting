@@ -4,32 +4,93 @@ import json
 import logging
 from pathlib import Path
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, HTTPException, Depends, Query, status
-from app.schemas.event import EventCreate, EventUpdate, EventResponse, ParticipantInfo
+from app.schemas.event import (
+    EventCreate,
+    EventUpdate,
+    EventResponse,
+    ParticipantInfo,
+    EventInviteRequest,
+    EventPassCreate,
+    EventPassResponse
+)
 from app.core.supabase import get_supabase_admin, get_supabase_anon
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/events", tags=["Events"])
 
-CACHE_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "event_teams_cache.json"
+CACHE_DIR = Path(__file__).resolve().parent.parent.parent / "data"
+CACHE_FILE = CACHE_DIR / "event_teams_cache.json"
+INVITES_CACHE_FILE = CACHE_DIR / "event_invites_cache.json"
+REMOVED_CACHE_FILE = CACHE_DIR / "event_removed_cache.json"
+PASSES_CACHE_FILE = CACHE_DIR / "event_passes_cache.json"
 
-def load_teams_cache() -> dict:
+def _load_json_cache(filepath: Path) -> dict:
     try:
-        if CACHE_FILE.exists():
-            with open(CACHE_FILE, "r", encoding="utf-8") as f:
+        if filepath.exists():
+            with open(filepath, "r", encoding="utf-8") as f:
                 return json.load(f)
     except Exception as e:
-        logger.warning(f"Could not load teams cache: {e}")
+        logger.warning(f"Could not load cache {filepath.name}: {e}")
     return {}
 
-def save_teams_cache(data: dict):
+def _save_json_cache(filepath: Path, data: dict):
     try:
-        CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        with open(CACHE_FILE, "w", encoding="utf-8") as f:
+        filepath.parent.mkdir(parents=True, exist_ok=True)
+        with open(filepath, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
     except Exception as e:
-        logger.warning(f"Could not save teams cache: {e}")
+        logger.warning(f"Could not save cache {filepath.name}: {e}")
+
+def load_teams_cache() -> dict:
+    return _load_json_cache(CACHE_FILE)
+
+def save_teams_cache(data: dict):
+    _save_json_cache(CACHE_FILE, data)
+
+def load_invites_cache() -> dict:
+    return _load_json_cache(INVITES_CACHE_FILE)
+
+def save_invites_cache(data: dict):
+    _save_json_cache(INVITES_CACHE_FILE, data)
+
+def load_removed_cache() -> dict:
+    return _load_json_cache(REMOVED_CACHE_FILE)
+
+def save_removed_cache(data: dict):
+    _save_json_cache(REMOVED_CACHE_FILE, data)
+
+def load_passes_cache() -> dict:
+    return _load_json_cache(PASSES_CACHE_FILE)
+
+def save_passes_cache(data: dict):
+    _save_json_cache(PASSES_CACHE_FILE, data)
+
+META_TAG_REGEX = re.compile(r'<!--fuza_meta:(.*?)-->', re.DOTALL)
+
+def extract_meta_from_description(item: dict) -> dict:
+    """Extracts hidden metadata embedded in description when remote DB lacks columns."""
+    desc = item.get("description") or ""
+    meta = {}
+    if "<!--fuza_meta:" in desc:
+        match = META_TAG_REGEX.search(desc)
+        if match:
+            try:
+                meta = json.loads(match.group(1))
+            except Exception:
+                pass
+            item["description"] = META_TAG_REGEX.sub("", desc).strip()
+    return meta
+
+def embed_meta_in_description(description: Optional[str], meta: dict) -> str:
+    """Embeds JSON metadata cleanly into description string."""
+    base_desc = META_TAG_REGEX.sub("", description or "").strip()
+    clean_meta = {k: v for k, v in (meta or {}).items() if v is not None}
+    if not clean_meta:
+        return base_desc
+    meta_json = json.dumps(clean_meta, separators=(',', ':'))
+    return f"{base_desc}<!--fuza_meta:{meta_json}-->" if base_desc else f"<!--fuza_meta:{meta_json}-->"
 
 def generate_slug(title: str) -> str:
     """Creates a URL-safe share slug from title with random suffix."""
@@ -37,6 +98,110 @@ def generate_slug(title: str) -> str:
     slug_base = re.sub(r'[\s-]+', '-', clean)
     random_suffix = uuid.uuid4().hex[:6]
     return f"{slug_base[:30]}-{random_suffix}"
+
+def resolve_event_participants(supabase, event_id: str, email_map: dict = None) -> List[ParticipantInfo]:
+    """Combines confirmed registrations and personal guest invites, excluding any removed players."""
+    if email_map is None:
+        email_map = {}
+        try:
+            auth_users = supabase.auth.admin.list_users()
+            user_list = getattr(auth_users, 'users', auth_users)
+            if isinstance(user_list, list):
+                for u in user_list:
+                    if hasattr(u, 'id') and hasattr(u, 'email'):
+                        email_map[str(u.id)] = u.email
+        except Exception as e:
+            logger.warning(f"Could not fetch auth user emails: {e}")
+
+    removed_cache = load_removed_cache()
+    removed_ids = set(removed_cache.get(str(event_id), []))
+    participants_map = {}
+
+    # 1. Query remote confirmed registrations from database
+    try:
+        reg_res = supabase.table("registrations")\
+            .select("id, user_id, status, registered_at, profiles(id, name, username, phone, emergency_contact_name, emergency_contact_phone, display_picture_url, position)")\
+            .eq("event_id", event_id)\
+            .eq("status", "confirmed")\
+            .order("registered_at", desc=False)\
+            .execute()
+
+        for reg in (reg_res.data or []):
+            reg_id = str(reg.get("id"))
+            u_id = str(reg.get("user_id"))
+            if reg_id in removed_ids or u_id in removed_ids:
+                continue
+
+            profile = reg.get("profiles") or {}
+            name_val = profile.get("name") or profile.get("username") or "Player"
+            pos_val = profile.get("position") or "Midfielder"
+
+            reg_at = reg.get("registered_at")
+            if isinstance(reg_at, str):
+                try:
+                    reg_at_dt = datetime.fromisoformat(reg_at.replace("Z", "+00:00"))
+                except Exception:
+                    reg_at_dt = datetime.now(timezone.utc)
+            else:
+                reg_at_dt = reg_at or datetime.now(timezone.utc)
+
+            participants_map[u_id] = ParticipantInfo(
+                registration_id=reg_id,
+                user_id=u_id,
+                name=name_val,
+                username=profile.get("username"),
+                email=email_map.get(u_id) or profile.get("email"),
+                phone=profile.get("phone"),
+                emergency_contact_name=profile.get("emergency_contact_name"),
+                emergency_contact_phone=profile.get("emergency_contact_phone"),
+                display_picture_url=profile.get("display_picture_url"),
+                position=pos_val,
+                status=reg.get("status") or "confirmed",
+                registered_at=reg_at_dt,
+                is_invited=False,
+                invited_by=None,
+                notes=None
+            )
+    except Exception as e:
+        logger.warning(f"Error querying remote registrations: {e}")
+
+    # 2. Overlay personal guest invites from persistent cache
+    invites_cache = load_invites_cache()
+    cached_invites = invites_cache.get(str(event_id), [])
+    for inv in cached_invites:
+        u_id = str(inv.get("user_id"))
+        reg_id = str(inv.get("registration_id"))
+        if u_id in removed_ids or reg_id in removed_ids:
+            continue
+
+        reg_at = inv.get("registered_at")
+        if isinstance(reg_at, str):
+            try:
+                reg_at_dt = datetime.fromisoformat(reg_at.replace("Z", "+00:00"))
+            except Exception:
+                reg_at_dt = datetime.now(timezone.utc)
+        else:
+            reg_at_dt = reg_at or datetime.now(timezone.utc)
+
+        participants_map[u_id] = ParticipantInfo(
+            registration_id=reg_id,
+            user_id=u_id,
+            name=inv.get("name") or "Invited Player",
+            username=inv.get("username"),
+            email=inv.get("email"),
+            phone=inv.get("phone"),
+            emergency_contact_name=inv.get("emergency_contact_name"),
+            emergency_contact_phone=inv.get("emergency_contact_phone"),
+            display_picture_url=inv.get("display_picture_url"),
+            position=inv.get("position") or "Midfielder",
+            status=inv.get("status") or "confirmed",
+            registered_at=reg_at_dt,
+            is_invited=True,
+            invited_by=inv.get("invited_by") or "Admin",
+            notes=inv.get("notes")
+        )
+
+    return list(participants_map.values())
 
 @router.get("", response_model=List[EventResponse])
 def list_events(
@@ -48,7 +213,7 @@ def list_events(
     try:
         query = supabase.table("events").select("*")
         if not include_past:
-            now_iso = datetime.utcnow().isoformat()
+            now_iso = datetime.now(timezone.utc).isoformat()
             query = query.gte("event_date", now_iso)
         query = query.order("event_date", desc=False).limit(limit)
         response = query.execute()
@@ -68,46 +233,29 @@ def list_events(
 
         result = []
         for item in events_data:
-            # Query confirmed participants with profile information
-            reg_res = supabase.table("registrations")\
-                .select("id, user_id, status, registered_at, profiles(id, name, username, phone, emergency_contact_name, emergency_contact_phone, display_picture_url, position)")\
-                .eq("event_id", item["id"])\
-                .eq("status", "confirmed")\
-                .order("registered_at", desc=False)\
-                .execute()
-            
-            participants: List[ParticipantInfo] = []
-            for reg in (reg_res.data or []):
-                profile = reg.get("profiles") or {}
-                name_val = profile.get("name") or profile.get("username") or "Player"
-                pos_val = profile.get("position") or "Midfielder"
-                user_id_str = str(reg.get("user_id", ""))
-                participants.append(ParticipantInfo(
-                    registration_id=reg["id"],
-                    user_id=reg["user_id"],
-                    name=name_val,
-                    username=profile.get("username"),
-                    email=email_map.get(user_id_str) or profile.get("email"),
-                    phone=profile.get("phone"),
-                    emergency_contact_name=profile.get("emergency_contact_name"),
-                    emergency_contact_phone=profile.get("emergency_contact_phone"),
-                    display_picture_url=profile.get("display_picture_url"),
-                    position=pos_val,
-                    status=reg.get("status") or "confirmed",
-                    registered_at=reg["registered_at"]
-                ))
-
+            ev_id = str(item["id"])
+            participants = resolve_event_participants(supabase, ev_id, email_map)
             count = len(participants)
             is_full = count >= item.get("max_participants", 14)
 
-            # Overlay cached allocations if remote DB column not present
-            ev_id = str(item.get("id"))
+            # 1. Check if description has embedded metadata (resilient fallback for missing DB columns)
+            meta = extract_meta_from_description(item)
+
+            # 2. Overlay cached allocations if remote DB column not present
             cached_data = teams_cache.get(ev_id, {})
-            if (not item.get("team_allocations") or item.get("team_allocations") == {}) and cached_data.get("team_allocations"):
+            if meta.get("team_allocations") and (not item.get("team_allocations") or item.get("team_allocations") == {}):
+                item["team_allocations"] = meta["team_allocations"]
+            elif (not item.get("team_allocations") or item.get("team_allocations") == {}) and cached_data.get("team_allocations"):
                 item["team_allocations"] = cached_data["team_allocations"]
-            if not item.get("game_format") and cached_data.get("game_format"):
+
+            if meta.get("game_format") and (not item.get("game_format") or item.get("game_format") == "5v5"):
+                item["game_format"] = meta["game_format"]
+            elif not item.get("game_format") and cached_data.get("game_format"):
                 item["game_format"] = cached_data["game_format"]
-            if not item.get("teams_per_session") and cached_data.get("teams_per_session"):
+
+            if meta.get("teams_per_session"):
+                item["teams_per_session"] = meta["teams_per_session"]
+            elif not item.get("teams_per_session") and cached_data.get("teams_per_session"):
                 item["teams_per_session"] = cached_data["teams_per_session"]
 
             result.append(EventResponse(
@@ -119,6 +267,21 @@ def list_events(
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch events: {str(e)}")
+
+@router.get("/users/search")
+def search_users_to_invite(q: str = Query("", min_length=1)):
+    """Search registered users to personally invite them to a game."""
+    supabase = get_supabase_admin()
+    try:
+        res = supabase.table("profiles")\
+            .select("id, name, username, phone, display_picture_url, position")\
+            .or_(f"name.ilike.%{q}%,username.ilike.%{q}%,phone.ilike.%{q}%")\
+            .limit(10)\
+            .execute()
+        return res.data or []
+    except Exception as e:
+        logger.warning(f"Error searching users: {e}")
+        return []
 
 @router.get("/{event_id_or_slug}", response_model=EventResponse)
 def get_event(event_id_or_slug: str):
@@ -142,60 +305,31 @@ def get_event(event_id_or_slug: str):
             raise HTTPException(status_code=404, detail="Event fixture not found")
 
         event = res.data[0]
-        event_id = event["id"]
+        event_id = str(event["id"])
 
-        # Fetch confirmed participants with profile information
-        reg_res = supabase.table("registrations")\
-            .select("id, user_id, status, registered_at, profiles(id, name, username, phone, emergency_contact_name, emergency_contact_phone, display_picture_url, position)")\
-            .eq("event_id", event_id)\
-            .eq("status", "confirmed")\
-            .order("registered_at", desc=False)\
-            .execute()
-
-        email_map = {}
-        try:
-            auth_users = supabase.auth.admin.list_users()
-            user_list = getattr(auth_users, 'users', auth_users)
-            if isinstance(user_list, list):
-                for u in user_list:
-                    if hasattr(u, 'id') and hasattr(u, 'email'):
-                        email_map[str(u.id)] = u.email
-        except Exception as e:
-            logger.warning(f"Could not fetch auth user emails: {e}")
-
-        participants: List[ParticipantInfo] = []
-        for reg in (reg_res.data or []):
-            profile = reg.get("profiles") or {}
-            name_val = profile.get("name") or profile.get("username") or "Player"
-            pos_val = profile.get("position") or "Midfielder"
-            user_id_str = str(reg.get("user_id", ""))
-            participants.append(ParticipantInfo(
-                registration_id=reg["id"],
-                user_id=reg["user_id"],
-                name=name_val,
-                username=profile.get("username"),
-                email=email_map.get(user_id_str) or profile.get("email"),
-                phone=profile.get("phone"),
-                emergency_contact_name=profile.get("emergency_contact_name"),
-                emergency_contact_phone=profile.get("emergency_contact_phone"),
-                display_picture_url=profile.get("display_picture_url"),
-                position=pos_val,
-                status=reg.get("status") or "confirmed",
-                registered_at=reg["registered_at"]
-            ))
-
+        participants = resolve_event_participants(supabase, event_id)
         count = len(participants)
         is_full = count >= event.get("max_participants", 14)
 
-        # Overlay cached allocations if remote DB column not present
+        # 1. Check if description has embedded metadata (resilient fallback for missing DB columns)
+        meta = extract_meta_from_description(event)
+
+        # 2. Overlay cached allocations if remote DB column not present
         teams_cache = load_teams_cache()
-        ev_id = str(event.get("id"))
-        cached_data = teams_cache.get(ev_id, {})
-        if (not event.get("team_allocations") or event.get("team_allocations") == {}) and cached_data.get("team_allocations"):
+        cached_data = teams_cache.get(event_id, {})
+        if meta.get("team_allocations") and (not event.get("team_allocations") or event.get("team_allocations") == {}):
+            event["team_allocations"] = meta["team_allocations"]
+        elif (not event.get("team_allocations") or event.get("team_allocations") == {}) and cached_data.get("team_allocations"):
             event["team_allocations"] = cached_data["team_allocations"]
-        if not event.get("game_format") and cached_data.get("game_format"):
+
+        if meta.get("game_format") and (not event.get("game_format") or event.get("game_format") == "5v5"):
+            event["game_format"] = meta["game_format"]
+        elif not event.get("game_format") and cached_data.get("game_format"):
             event["game_format"] = cached_data["game_format"]
-        if not event.get("teams_per_session") and cached_data.get("teams_per_session"):
+
+        if meta.get("teams_per_session"):
+            event["teams_per_session"] = meta["teams_per_session"]
+        elif not event.get("teams_per_session") and cached_data.get("teams_per_session"):
             event["teams_per_session"] = cached_data["teams_per_session"]
 
         return EventResponse(
@@ -218,6 +352,14 @@ def create_event(payload: EventCreate):
         event_dict = payload.model_dump(mode='json')
         event_dict["share_slug"] = slug
 
+        meta_to_embed = {
+            "teams_per_session": payload.teams_per_session,
+            "game_format": payload.game_format,
+            "team_allocations": payload.team_allocations
+        }
+        # Embed metadata inside description so Supabase holds it persistently even without migrations
+        event_dict["description"] = embed_meta_in_description(event_dict.get("description"), meta_to_embed)
+
         try:
             res = supabase.table("events").insert(event_dict).execute()
         except Exception as insert_err:
@@ -233,11 +375,22 @@ def create_event(payload: EventCreate):
             raise HTTPException(status_code=400, detail="Failed to create event")
         
         created = res.data[0]
-        if "teams_per_session" not in created:
+        extract_meta_from_description(created)
+
+        ev_id_str = str(created["id"])
+        teams_cache = load_teams_cache()
+        teams_cache[ev_id_str] = {
+            "teams_per_session": payload.teams_per_session or 2,
+            "game_format": payload.game_format or "5v5",
+            "team_allocations": payload.team_allocations or {}
+        }
+        save_teams_cache(teams_cache)
+
+        if "teams_per_session" not in created or not created.get("teams_per_session"):
             created["teams_per_session"] = payload.teams_per_session or 2
-        if "team_allocations" not in created:
+        if "team_allocations" not in created or not created.get("team_allocations"):
             created["team_allocations"] = payload.team_allocations or {}
-        if "game_format" not in created:
+        if "game_format" not in created or not created.get("game_format"):
             created["game_format"] = payload.game_format or "5v5"
         return EventResponse(**created, participant_count=0, participants=[], is_full=False)
     except Exception as e:
@@ -264,6 +417,29 @@ def update_event(event_id: str, payload: EventUpdate):
             cached_ev["teams_per_session"] = payload.teams_per_session
         teams_cache[ev_id_str] = cached_ev
         save_teams_cache(teams_cache)
+
+        # Embed metadata in description for persistent fallback in Supabase
+        meta_to_embed = {}
+        if payload.teams_per_session is not None:
+            meta_to_embed["teams_per_session"] = payload.teams_per_session
+        elif "teams_per_session" in cached_ev:
+            meta_to_embed["teams_per_session"] = cached_ev["teams_per_session"]
+        if payload.game_format is not None:
+            meta_to_embed["game_format"] = payload.game_format
+        elif "game_format" in cached_ev:
+            meta_to_embed["game_format"] = cached_ev["game_format"]
+        if payload.team_allocations is not None:
+            meta_to_embed["team_allocations"] = payload.team_allocations
+        elif "team_allocations" in cached_ev:
+            meta_to_embed["team_allocations"] = cached_ev["team_allocations"]
+
+        if meta_to_embed:
+            existing_desc = payload.description
+            if existing_desc is None:
+                curr_res = supabase.table("events").select("description").eq("id", event_id).execute()
+                if curr_res.data:
+                    existing_desc = curr_res.data[0].get("description") or ""
+            update_data["description"] = embed_meta_in_description(existing_desc, meta_to_embed)
 
         try:
             res = supabase.table("events").update(update_data).eq("id", event_id).execute()
@@ -416,3 +592,235 @@ def cancel_event(event_id: str):
     except Exception as e:
         logger.error(f"Failed to cancel event {event_id}: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to cancel event: {str(e)}")
+
+@router.post("/{event_id}/invite", response_model=ParticipantInfo, status_code=status.HTTP_201_CREATED)
+def invite_to_event(event_id: str, payload: EventInviteRequest):
+    """Admin endpoint to personally invite a player to a game without payment."""
+    supabase = get_supabase_admin()
+    
+    # Check event exists
+    res = supabase.table("events").select("*").eq("id", event_id).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Event not found")
+    event = res.data[0]
+    if event.get("is_cancelled"):
+        raise HTTPException(status_code=400, detail="Cannot invite to a cancelled fixture")
+
+    guest_id = payload.user_id or f"guest_{uuid.uuid4().hex[:10]}"
+    reg_id = f"reg_inv_{uuid.uuid4().hex[:10]}"
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+    ev_id_str = str(event_id)
+
+    # Clear any previous removed flag for this user on this event
+    removed_cache = load_removed_cache()
+    if ev_id_str in removed_cache:
+        removed_cache[ev_id_str] = [rid for rid in removed_cache[ev_id_str] if rid not in (guest_id, reg_id)]
+        save_removed_cache(removed_cache)
+
+    new_participant_data = {
+        "registration_id": reg_id,
+        "user_id": guest_id,
+        "name": payload.name.strip(),
+        "username": None,
+        "email": payload.email.strip() if payload.email else None,
+        "phone": payload.phone.strip() if payload.phone else None,
+        "emergency_contact_name": payload.emergency_contact_name,
+        "emergency_contact_phone": payload.emergency_contact_phone,
+        "display_picture_url": None,
+        "position": payload.position or "Midfielder",
+        "status": "confirmed",
+        "registered_at": now_dt,
+        "is_invited": True,
+        "invited_by": "Admin",
+        "notes": payload.notes
+    }
+
+    # If payload.user_id was provided from an existing profile, enrich from profile
+    if payload.user_id:
+        try:
+            prof_res = supabase.table("profiles").select("*").eq("id", payload.user_id).execute()
+            if prof_res.data and len(prof_res.data) > 0:
+                p = prof_res.data[0]
+                new_participant_data["name"] = p.get("name") or new_participant_data["name"]
+                new_participant_data["username"] = p.get("username")
+                new_participant_data["display_picture_url"] = p.get("display_picture_url")
+                if not new_participant_data["phone"]:
+                    new_participant_data["phone"] = p.get("phone")
+                if not new_participant_data["emergency_contact_name"]:
+                    new_participant_data["emergency_contact_name"] = p.get("emergency_contact_name")
+                if not new_participant_data["emergency_contact_phone"]:
+                    new_participant_data["emergency_contact_phone"] = p.get("emergency_contact_phone")
+        except Exception as e:
+            logger.warning(f"Could not enrich user profile: {e}")
+
+    # Persist in invites cache
+    invites_cache = load_invites_cache()
+    if ev_id_str not in invites_cache:
+        invites_cache[ev_id_str] = []
+    # Avoid duplicate
+    invites_cache[ev_id_str] = [i for i in invites_cache[ev_id_str] if i.get("user_id") != guest_id]
+    cache_record = {**new_participant_data, "registered_at": now_iso}
+    invites_cache[ev_id_str].append(cache_record)
+    save_invites_cache(invites_cache)
+
+    # Try inserting into Supabase registrations table if user_id is a valid UUID
+    if payload.user_id:
+        try:
+            supabase.table("registrations").upsert({
+                "id": reg_id if len(reg_id) == 36 else str(uuid.uuid4()),
+                "event_id": event_id,
+                "user_id": payload.user_id,
+                "status": "confirmed"
+            }).execute()
+        except Exception as db_err:
+            logger.warning(f"Remote registration upsert fallback: {db_err}")
+
+    logger.info(f"Admin invited participant {new_participant_data['name']} to event {event_id} (free of charge)")
+    return ParticipantInfo(**new_participant_data)
+
+@router.delete("/{event_id}/participants/{participant_id}", status_code=status.HTTP_200_OK)
+def remove_participant_from_event(event_id: str, participant_id: str):
+    """Admin endpoint to remove a participant from a game."""
+    supabase = get_supabase_admin()
+    ev_id_str = str(event_id)
+
+    # 1. Update remote Supabase registration if exists
+    try:
+        supabase.table("registrations")\
+            .update({"status": "cancelled"})\
+            .eq("event_id", event_id)\
+            .or_(f"id.eq.{participant_id},user_id.eq.{participant_id}")\
+            .execute()
+    except Exception as e:
+        logger.warning(f"Could not cancel remote registration: {e}")
+
+    # 2. Add to removed cache so it's immediately filtered out
+    removed_cache = load_removed_cache()
+    if ev_id_str not in removed_cache:
+        removed_cache[ev_id_str] = []
+    if participant_id not in removed_cache[ev_id_str]:
+        removed_cache[ev_id_str].append(participant_id)
+    save_removed_cache(removed_cache)
+
+    # 3. Clean from invites cache
+    invites_cache = load_invites_cache()
+    if ev_id_str in invites_cache:
+        invites_cache[ev_id_str] = [
+            i for i in invites_cache[ev_id_str]
+            if i.get("user_id") != participant_id and i.get("registration_id") != participant_id
+        ]
+        save_invites_cache(invites_cache)
+
+    # 4. Clean from tactical pitch team allocations
+    teams_cache = load_teams_cache()
+    cached_ev = teams_cache.get(ev_id_str, {})
+    allocs = cached_ev.get("team_allocations", {})
+    updated_allocs = {
+        k: v for k, v in allocs.items()
+        if v.get("user_id") != participant_id
+    }
+    if len(updated_allocs) != len(allocs):
+        cached_ev["team_allocations"] = updated_allocs
+        teams_cache[ev_id_str] = cached_ev
+        save_teams_cache(teams_cache)
+        try:
+            supabase.table("events").update({"team_allocations": updated_allocs}).eq("id", event_id).execute()
+        except Exception:
+            pass
+
+    logger.info(f"Participant {participant_id} removed from event {event_id} by admin")
+    return {
+        "success": True,
+        "message": "Participant removed from game",
+        "event_id": event_id,
+        "removed_id": participant_id
+    }
+
+@router.post("/{event_id}/passes", response_model=EventPassResponse, status_code=status.HTTP_201_CREATED)
+def create_event_pass(event_id: str, payload: EventPassCreate):
+    """Admin creates a personal free VIP pass link for a game."""
+    supabase = get_supabase_admin()
+    res = supabase.table("events").select("id, title, share_slug").eq("id", event_id).execute()
+    if not res.data:
+        raise HTTPException(status_code=404, detail="Event fixture not found")
+    event = res.data[0]
+    slug = event.get("share_slug") or event_id
+
+    token = f"pass_{uuid.uuid4().hex[:12]}"
+    pass_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(days=payload.expiry_days)
+
+    pass_obj = {
+        "id": pass_id,
+        "event_id": str(event_id),
+        "token": token,
+        "recipient_name": payload.recipient_name,
+        "pass_url": f"https://fuza.app/event/{slug}?vip_pass={token}",
+        "max_uses": payload.max_uses,
+        "times_used": 0,
+        "status": "active",
+        "notes": payload.notes,
+        "expires_at": expires_at.isoformat(),
+        "created_at": now.isoformat()
+    }
+
+    passes_cache = load_passes_cache()
+    ev_id_str = str(event_id)
+    if ev_id_str not in passes_cache:
+        passes_cache[ev_id_str] = []
+    passes_cache[ev_id_str].append(pass_obj)
+    save_passes_cache(passes_cache)
+
+    return EventPassResponse(**pass_obj)
+
+@router.get("/{event_id}/passes", response_model=List[EventPassResponse])
+def list_event_passes(event_id: str):
+    """Lists all free passes created for an event fixture."""
+    passes_cache = load_passes_cache()
+    passes = passes_cache.get(str(event_id), [])
+    return [EventPassResponse(**p) for p in passes]
+
+@router.delete("/{event_id}/passes/{pass_id}", status_code=status.HTTP_200_OK)
+def revoke_event_pass(event_id: str, pass_id: str):
+    """Admin revokes a free VIP match pass."""
+    passes_cache = load_passes_cache()
+    ev_id_str = str(event_id)
+    if ev_id_str in passes_cache:
+        passes_cache[ev_id_str] = [
+            p for p in passes_cache[ev_id_str]
+            if p.get("id") != pass_id and p.get("token") != pass_id
+        ]
+        save_passes_cache(passes_cache)
+    return {"success": True, "message": "Pass revoked successfully"}
+
+@router.post("/{event_id}/claim-pass")
+def claim_event_pass(event_id: str, pass_token: str = Query(...), user_id: str = Query(...)):
+    """User claims a free VIP match pass to join without paying."""
+    passes_cache = load_passes_cache()
+    ev_id_str = str(event_id)
+    event_passes = passes_cache.get(ev_id_str, [])
+
+    matched_pass = None
+    for p in event_passes:
+        if p.get("token") == pass_token and p.get("status") == "active":
+            matched_pass = p
+            break
+
+    if not matched_pass:
+        raise HTTPException(status_code=400, detail="Invalid, expired, or already claimed pass token")
+
+    matched_pass["times_used"] = (matched_pass.get("times_used") or 0) + 1
+    if matched_pass["times_used"] >= matched_pass.get("max_uses", 1):
+        matched_pass["status"] = "claimed"
+    save_passes_cache(passes_cache)
+
+    return invite_to_event(
+        event_id=event_id,
+        payload=EventInviteRequest(
+            name=matched_pass.get("recipient_name") or "VIP Guest",
+            user_id=user_id,
+            notes=f"Claimed VIP Pass: {pass_token}"
+        )
+    )

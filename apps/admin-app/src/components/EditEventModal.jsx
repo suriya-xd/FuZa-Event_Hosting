@@ -3,7 +3,7 @@ import { X, Save, Calendar, MapPin, IndianRupee, Users, Link as LinkIcon, AlertC
 
 export default function EditEventModal({ event, onSave, onClose, isSaving }) {
   const [title, setTitle] = useState(event.title || '');
-  const [description, setDescription] = useState(event.description || '');
+  const [description, setDescription] = useState((event.description || '').replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim());
   const [eventDate, setEventDate] = useState('');
   const [venueName, setVenueName] = useState(event.venue_name || '');
   const [venueAddress, setVenueAddress] = useState(event.venue_address || '');
@@ -23,13 +23,16 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
         `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
       );
     }
+    if (event.description) {
+      setDescription((event.description || '').replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim());
+    }
     if (event.teams_per_session) {
       setTeamsPerSession(String(event.teams_per_session));
     }
     if (event.game_format) {
       setGameFormat(event.game_format);
     }
-  }, [event.event_date, event.teams_per_session, event.game_format]);
+  }, [event.event_date, event.teams_per_session, event.game_format, event.description]);
 
   const parsedTeams = Math.max(2, parseInt(teamsPerSession, 10) || 2);
   const parsedSquad = Math.max(2, parseInt(maxParticipants, 10) || 14);
@@ -44,16 +47,25 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
       setError('Please enter a valid registration fee.');
       return;
     }
+    const teamsCount = parseInt(teamsPerSession, 10) || 2;
+    const baseDesc = description.trim().replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim();
+    const meta = {
+      teams_per_session: teamsCount,
+      game_format: gameFormat,
+      team_allocations: event.team_allocations || {}
+    };
+    const finalDesc = baseDesc ? `${baseDesc}<!--fuza_meta:${JSON.stringify(meta)}-->` : `<!--fuza_meta:${JSON.stringify(meta)}-->`;
+
     onSave({
       title: title.trim(),
-      description: description.trim(),
+      description: finalDesc,
       event_date: new Date(eventDate).toISOString(),
       venue_name: venueName.trim(),
       venue_address: venueAddress.trim(),
       venue_maps_url: venueMapsUrl.trim() || `https://maps.google.com/?q=${encodeURIComponent(venueAddress || venueName)}`,
       cost_cents: Math.round(cost * 100),
       max_participants: parseInt(maxParticipants, 10) || 14,
-      teams_per_session: parseInt(teamsPerSession, 10) || 2,
+      teams_per_session: teamsCount,
       game_format: gameFormat,
       share_slug: shareSlug.trim() || event.share_slug,
     });

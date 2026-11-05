@@ -11,7 +11,7 @@ import ReceiptModal from './components/ReceiptModal';
 import PolicyPages from './components/PolicyPages';
 import AuthModal from './components/AuthModal';
 import InviteModal from './components/InviteModal';
-import { INITIAL_EVENTS, INITIAL_MEDIA, INITIAL_USER, api, supabase } from './lib/api';
+import { INITIAL_EVENTS, INITIAL_MEDIA, INITIAL_USER, api, supabase, normalizeEvent } from './lib/api';
 import { captureUtmAttribution } from './lib/referral';
 
 export default function App() {
@@ -20,7 +20,7 @@ export default function App() {
     const saved = localStorage.getItem('fuza_events');
     if (saved) {
       const parsed = JSON.parse(saved);
-      return parsed.filter(e => e.id && !e.id.startsWith('11111111') && !e.id.startsWith('22222222') && !e.id.startsWith('33333333') && !e.id.startsWith('44444444'));
+      return parsed.map(normalizeEvent).filter(e => e.id && !e.id.startsWith('11111111') && !e.id.startsWith('22222222') && !e.id.startsWith('33333333') && !e.id.startsWith('44444444'));
     }
     return INITIAL_EVENTS;
   });

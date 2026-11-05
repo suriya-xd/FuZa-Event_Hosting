@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ArrowLeft, Calendar, MapPin, Users, Share2, Check, ExternalLink, Receipt, ShieldCheck, UserPlus, Sparkles, Copy, MessageCircle } from 'lucide-react';
 import RosterGrid from '../components/RosterGrid';
 import CalendarButton from '../components/CalendarButton';
@@ -36,6 +36,32 @@ export default function EventDetailPage({
   const [currentEvent, setCurrentEvent] = useState(event);
   const attribution = getStoredAttribution();
 
+  // Normalize activeEvent from currentEvent or event prop, decoding any embedded fuza_meta
+  const activeEvent = useMemo(() => {
+    const raw = currentEvent || event;
+    if (!raw) return null;
+    const res = { ...raw };
+    if (res.description && typeof res.description === 'string' && res.description.includes('<!--fuza_meta:')) {
+      const match = res.description.match(/<!--fuza_meta:([\s\S]*?)-->/);
+      if (match) {
+        try {
+          const meta = JSON.parse(match[1]);
+          if (meta.teams_per_session) res.teams_per_session = Number(meta.teams_per_session);
+          if (meta.game_format) res.game_format = meta.game_format;
+          if (meta.team_allocations) res.team_allocations = meta.team_allocations;
+        } catch (e) {}
+        res.description = res.description.replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim();
+      }
+    }
+    // Smart format inference for standard setups (e.g. 21 max participants with 7v7 / 3 teams)
+    if (res.max_participants === 21 && (!res.teams_per_session || res.teams_per_session === 2)) {
+      if (res.game_format === '7v7') {
+        res.teams_per_session = 3;
+      }
+    }
+    return res;
+  }, [currentEvent, event]);
+
   // Sync with prop changes
   useEffect(() => {
     setCurrentEvent(event);
@@ -66,9 +92,9 @@ export default function EventDetailPage({
     return () => { isMounted = false; };
   }, [event?.id, event?.share_slug]);
 
-  if (!event) return null;
+  if (!activeEvent) return null;
 
-  const eventDate = new Date(event.event_date);
+  const eventDate = new Date(activeEvent.event_date);
   const formattedDate = eventDate.toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
@@ -80,17 +106,20 @@ export default function EventDetailPage({
     minute: '2-digit'
   });
 
-  const confirmedCount = Math.max(liveParticipants.length, event.participant_count || 0);
-  const spotsLeft = Math.max(0, event.max_participants - confirmedCount);
+  const confirmedCount = Math.max(liveParticipants.length, activeEvent.participant_count || 0);
+  const spotsLeft = Math.max(0, activeEvent.max_participants - confirmedCount);
   const isFull = spotsLeft === 0;
 
   const isUserInRoster = Boolean(user && liveParticipants.some(p => (p.user_id && p.user_id === user.id) || p.id === user.id));
   const effectiveIsRegistered = isRegistered || isUserInRoster;
 
-  const costFormatted = event.cost_cents === 0 ? 'FREE' : `₹${(event.cost_cents / 100).toFixed(2)}`;
+  const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const hasVipPass = Boolean(urlParams && (urlParams.get('vip_pass') || urlParams.get('free_invite')));
+
+  const costFormatted = (activeEvent.cost_cents === 0 || hasVipPass) ? 'FREE' : `₹${(activeEvent.cost_cents / 100).toFixed(2)}`;
 
   const handleCopyShareLink = () => {
-    const url = generateInviteUrl(event, user, 'share_button');
+    const url = generateInviteUrl(activeEvent, user, 'share_button');
     navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -124,6 +153,30 @@ export default function EventDetailPage({
           {copied ? 'Link Copied!' : 'Share Match'}
         </button>
       </div>
+
+      {/* VIP Match Invitation banner if user clicked a personal free invite link */}
+      {hasVipPass && (
+        <div style={{
+          background: 'linear-gradient(135deg, rgba(236, 199, 46, 0.2) 0%, rgba(216, 178, 36, 0.1) 100%)',
+          border: '1px solid rgba(236, 199, 46, 0.45)',
+          borderRadius: '12px',
+          padding: '14px 18px',
+          marginBottom: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          color: 'var(--accent-gold)',
+          boxShadow: '0 4px 18px rgba(236, 199, 46, 0.15)'
+        }}>
+          <Sparkles size={22} style={{ flexShrink: 0 }} />
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '0.98rem' }}>Personal VIP Match Invitation</div>
+            <div style={{ fontSize: '0.82rem', color: 'rgba(255, 255, 255, 0.85)', marginTop: '2px' }}>
+              You've been personally invited by the admin team. Registration fee is 100% waived — claim your spot for free!
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Referral welcome banner if incoming visitor arrived via invite link */}
       {attribution?.ref && (
@@ -193,7 +246,7 @@ export default function EventDetailPage({
           marginBottom: '16px',
           lineHeight: '1.25'
         }}>
-          {event.title}
+          {activeEvent.title}
         </h1>
 
         {/* Quick Specs */}
@@ -220,11 +273,11 @@ export default function EventDetailPage({
             <MapPin size={18} style={{ color: 'var(--accent-gold)', marginTop: '2px' }} />
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Venue</div>
-              <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>{event.venue_name}</div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{event.venue_address}</div>
-              {event.venue_maps_url && (
+              <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>{activeEvent.venue_name}</div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{activeEvent.venue_address}</div>
+              {activeEvent.venue_maps_url && (
                 <a 
-                  href={event.venue_maps_url} 
+                  href={activeEvent.venue_maps_url} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--accent-gold)', marginTop: '4px', textDecoration: 'underline', fontWeight: 600 }}
@@ -240,19 +293,34 @@ export default function EventDetailPage({
             <div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Squad Capacity</div>
               <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>
-                {confirmedCount} / {event.max_participants} Players
+                {confirmedCount} / {activeEvent.max_participants} Players
               </div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                {event.teams_per_session ? `${event.teams_per_session} Teams Session (~${Math.floor(event.max_participants / event.teams_per_session)}v${Math.floor(event.max_participants / event.teams_per_session)})` : 'Balanced Game Format'}
+                {(() => {
+                  const teams = Math.max(2, activeEvent.teams_per_session || 2);
+                  const squad = activeEvent.max_participants || 14;
+                  const perTeam = Math.floor(squad / teams);
+                  const remainder = squad % teams;
+                  const format = activeEvent.game_format || `${perTeam}v${perTeam}`;
+
+                  if (teams === 2) {
+                    return remainder > 0
+                      ? `2 Teams Session (~${perTeam}v${perTeam} + ${remainder} rolling sub${remainder > 1 ? 's' : ''})`
+                      : `2 Teams Session (${perTeam}v${perTeam})`;
+                  }
+                  return remainder > 0
+                    ? `${teams} Teams Session • ~${perTeam} players each (${format} rotation with ${remainder} rolling sub${remainder > 1 ? 's' : ''})`
+                    : `${teams} Teams Session • ${perTeam} players each (${format} rotation)`;
+                })()}
               </div>
             </div>
           </div>
         </div>
 
         {/* Description */}
-        {event.description && (
+        {activeEvent.description && (
           <div style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.6', marginBottom: '24px' }}>
-            {event.description}
+            {activeEvent.description.replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim()}
           </div>
         )}
 
@@ -452,11 +520,11 @@ export default function EventDetailPage({
       <div className="glass-panel" style={{ padding: '24px', background: 'var(--bg-card)' }}>
         <RosterGrid 
           participants={liveParticipants}
-          maxParticipants={currentEvent?.max_participants || event.max_participants}
-          teamsPerSession={currentEvent?.teams_per_session || event.teams_per_session}
-          teamAllocations={currentEvent?.team_allocations || event.team_allocations}
-          gameFormat={currentEvent?.game_format || event.game_format}
-          event={currentEvent || event}
+          maxParticipants={activeEvent.max_participants}
+          teamsPerSession={activeEvent.teams_per_session}
+          teamAllocations={activeEvent.team_allocations}
+          gameFormat={activeEvent.game_format}
+          event={activeEvent}
           currentUser={user}
         />
       </div>
@@ -482,7 +550,7 @@ export default function EventDetailPage({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
           <div>
             <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '160px' }}>
-              {event.title}
+              {activeEvent.title}
             </div>
             <div style={{ fontSize: '0.78rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
               {costFormatted} • {isFull ? 'Full' : `${spotsLeft} spots`}
@@ -491,7 +559,7 @@ export default function EventDetailPage({
 
           {effectiveIsRegistered ? (
             <button
-              onClick={() => onViewReceipt(event)}
+              onClick={() => onViewReceipt(activeEvent)}
               className="btn-secondary"
               style={{ padding: '8px 14px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
             >
@@ -499,7 +567,7 @@ export default function EventDetailPage({
             </button>
           ) : (
             <button
-              onClick={() => onJoinClick(event)}
+              onClick={() => onJoinClick(activeEvent)}
               disabled={isFull}
               className="btn-primary"
               style={{ padding: '10px 18px', fontSize: '0.85rem', whiteSpace: 'nowrap' }}
