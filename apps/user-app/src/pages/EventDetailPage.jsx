@@ -385,7 +385,7 @@ export default function EventDetailPage({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <div className="btn-stack-mobile" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button 
                   onClick={() => onInviteFriends ? onInviteFriends(event) : handleCopyShareLink()}
                   className="btn-primary"
@@ -505,7 +505,7 @@ export default function EventDetailPage({
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <div className="btn-stack-mobile" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <a
             href={WHATSAPP_GROUP_URL}
             target="_blank"
@@ -580,12 +580,14 @@ export default function EventDetailPage({
         )}
       </div>
 
-      {/* MOBILE FLOATING STICKY CTA BAR */}
+      {/* MOBILE FLOATING STICKY CTA BAR: only while the player can still join, so registered users
+          never get a second fixed layer stacked on the bottom nav. */}
+      {!effectiveIsRegistered && !isFull && (
       <div 
         className="mobile-only"
         style={{
           position: 'fixed',
-          bottom: user ? 'calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 8px)' : 'calc(var(--safe-area-bottom) + 12px)',
+          bottom: 'calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 8px)',
           left: '12px',
           right: '12px',
           zIndex: 85,
@@ -608,26 +610,16 @@ export default function EventDetailPage({
             </div>
           </div>
 
-          {effectiveIsRegistered ? (
-            <button
-              onClick={() => onViewReceipt(activeEvent)}
-              className="btn-secondary"
-              style={{ padding: '8px 14px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-            >
-              <Receipt size={14} /> Receipt
-            </button>
-          ) : (
-            <button
-              onClick={() => onJoinClick(activeEvent)}
-              disabled={isFull}
-              className="btn-primary"
-              style={{ padding: '10px 18px', fontSize: '0.85rem', whiteSpace: 'nowrap' }}
-            >
-              {isFull ? 'Full' : `Join (${costFormatted})`}
-            </button>
-          )}
+          <button
+            onClick={() => onJoinClick(activeEvent)}
+            className="btn-primary"
+            style={{ padding: '10px 18px', fontSize: '0.85rem', whiteSpace: 'nowrap' }}
+          >
+            {`Join (${costFormatted})`}
+          </button>
         </div>
       </div>
+      )}
     </div>
   );
 }

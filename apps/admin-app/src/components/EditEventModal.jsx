@@ -74,17 +74,9 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
   return (
     <div
       onClick={e => e.target === e.currentTarget && onClose()}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(0,0,0,0.78)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '12px',
-        animation: 'fadeIn 0.15s ease'
-      }}
+      className="modal-overlay" style={{ zIndex: 1000 }}
     >
-      <div style={{
+      <div className="modal-content-responsive" style={{
         background: 'linear-gradient(145deg, #1c4828 0%, #12331c 100%)',
         border: '1px solid rgba(236,199,46,0.3)',
         borderRadius: '16px',

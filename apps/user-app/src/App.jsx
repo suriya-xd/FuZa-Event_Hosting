@@ -522,8 +522,8 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer style={{
-        padding: user ? '24px 20px calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 20px) 20px' : '24px 20px',
+      <footer className="app-footer" style={{
+        padding: '24px 0',
         borderTop: '1px solid var(--border-glass)',
         color: 'var(--text-muted)',
         fontSize: '0.85rem',
@@ -605,8 +605,8 @@ export default function App() {
         />
       )}
 
-      {/* MOBILE BOTTOM NAVIGATION BAR (Only for authenticated users) */}
-      {user && !showAuthModal && (
+      {/* MOBILE BOTTOM NAVIGATION BAR (signed-out visitors get it too; Gallery, History and Sign In open the login sheet) */}
+      {!showAuthModal && (
         <MobileBottomNav
           activePage={activePage}
           setActivePage={handleNavigatePage}

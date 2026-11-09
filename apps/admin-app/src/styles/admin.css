@@ -446,21 +446,55 @@ select.admin-input {
   }
 }
 
-@media (max-width: 640px) {
-  .admin-modal-container {
-    padding: 12px !important;
-    align-items: flex-end !important;
+@keyframes slideUpSheet {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* Modal overlay: a centred dialog on desktop, a bottom sheet on mobile (same pattern as the user app).
+   Put .modal-overlay on the backdrop and .modal-content-responsive on the panel. */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  animation: fadeIn 0.15s ease;
+}
+
+@media (max-width: 767px) {
+  .modal-overlay {
+    padding: 0;
+    align-items: flex-end;
   }
-  .admin-modal-content {
-    border-radius: 20px 20px 0 0 !important;
-    max-height: 92vh !important;
+
+  .modal-content-responsive {
     width: 100% !important;
+    max-width: 100% !important;
+    max-height: 90vh !important;
+    max-height: 90dvh !important;
+    overflow-y: auto !important;
+    border-radius: 24px 24px 0 0 !important;
+    border-bottom: none !important;
+    padding-bottom: var(--safe-bottom) !important;
+    animation: slideUpSheet 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
   }
-  .admin-modal-header {
-    padding: 16px 18px !important;
-  }
-  .admin-modal-body {
-    padding: 18px 16px !important;
+
+  /* Grab handle */
+  .modal-content-responsive::before {
+    content: '';
+    display: block;
+    flex-shrink: 0;
+    width: 40px;
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.2);
+    margin: 10px auto 0 auto;
   }
 }
 
@@ -478,4 +512,81 @@ select.admin-input {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-gold);
+}
+
+/* Squad Lineup modal: stack the header, keep stats on one line, scroll the tabs on mobile */
+.squad-header { flex-wrap: wrap; }
+.squad-header-main { flex: 1 1 260px !important; }
+
+@media (max-width: 767px) {
+  .squad-header { padding: 14px 16px !important; gap: 12px !important; }
+  .squad-header-actions { width: 100%; }
+  .squad-header-actions .admin-btn-primary { flex: 1; justify-content: center; }
+  .squad-body { padding: 16px !important; }
+  .squad-stat-total { grid-column: 1 / -1; }
+  .squad-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .squad-tabs::-webkit-scrollbar { display: none; }
+  .squad-tabs > button { flex-shrink: 0; white-space: nowrap; }
+}
+
+/* Tables that become labelled cards on mobile (add data-label to each td) */
+@media (max-width: 767px) {
+  .admin-table--stack,
+  .admin-table--stack tbody,
+  .admin-table--stack tr,
+  .admin-table--stack td { display: block; width: 100%; }
+  .admin-table--stack thead { display: none; }
+  .admin-table--stack tr {
+    border: 1px solid var(--admin-card-border);
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.18);
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .admin-table--stack td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0 !important;
+    border: none !important;
+    text-align: right;
+    position: static !important;
+    min-width: 0 !important;
+    background: none !important;
+  }
+  .admin-table--stack td::before {
+    content: attr(data-label);
+    color: var(--text-dim);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  /* The first cell is the card title */
+  .admin-table--stack td:first-child {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 1rem;
+    padding-bottom: 8px !important;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--admin-card-border) !important;
+  }
+  .admin-table--stack td:first-child::before { display: none; }
+  /* Empty-state row */
+  .admin-table--stack td[colspan] { justify-content: center; text-align: center; }
+  .admin-table--stack td[colspan]::before { display: none; }
+  .admin-table--stack tr:hover td { background: none !important; }
+}
+
+/* Page-level primary actions fill the width on mobile */
+@media (max-width: 767px) {
+  .btn-full-mobile { max-width: none !important; width: 100% !important; justify-content: center; }
 }

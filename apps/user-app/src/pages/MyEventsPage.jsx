@@ -42,7 +42,8 @@ export default function MyEventsPage({
         <button
           onClick={() => setTab('upcoming')}
           style={{
-            padding: '10px 20px',
+            padding: '10px 18px',
+            whiteSpace: 'nowrap',
             borderRadius: '12px',
             background: tab === 'upcoming' ? 'var(--accent-gold)' : 'var(--bg-card)',
             color: tab === 'upcoming' ? '#0d2615' : 'var(--text-secondary)',
@@ -58,13 +59,14 @@ export default function MyEventsPage({
           }}
         >
           <Clock size={16} />
-          Upcoming Fixtures ({upcomingMatches.length})
+          Upcoming ({upcomingMatches.length})
         </button>
 
         <button
           onClick={() => setTab('past')}
           style={{
-            padding: '10px 20px',
+            padding: '10px 18px',
+            whiteSpace: 'nowrap',
             borderRadius: '12px',
             background: tab === 'past' ? 'var(--accent-gold)' : 'var(--bg-card)',
             color: tab === 'past' ? '#0d2615' : 'var(--text-secondary)',
@@ -80,7 +82,7 @@ export default function MyEventsPage({
           }}
         >
           <Trophy size={16} />
-          Past Matches ({pastMatches.length})
+          Past ({pastMatches.length})
         </button>
       </div>
 
@@ -156,7 +158,7 @@ export default function MyEventsPage({
                   </div>
 
                   {/* Actions */}
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <div className="btn-stack-mobile" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                     {tab === 'upcoming' && (
                       <button 
                         onClick={() => onInviteFriends && onInviteFriends(match)}

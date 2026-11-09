@@ -460,8 +460,8 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
             <label style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
               <LinkIcon size={14} style={{ color: 'var(--accent-gold)' }} /> Auto-Generated Share URL Preview
             </label>
-            <div style={{ fontFamily: 'monospace', fontSize: '0.82rem', color: 'var(--accent-gold)', fontWeight: 700, wordBreak: 'break-all', lineHeight: 1.4 }}>
-              {USER_APP_URL}/event/{shareSlug || 'fixture-slug'}
+            <div style={{ fontFamily: 'monospace', fontSize: '0.82rem', color: 'var(--accent-gold)', fontWeight: 700, overflowWrap: 'anywhere', lineHeight: 1.4 }}>
+              {USER_APP_URL}/event/<wbr />{shareSlug || 'fixture-slug'}
             </div>
           </div>
 

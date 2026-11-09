@@ -221,7 +221,7 @@ export default function AdminUsersPage({
             setGeneratedInvite(null);
             setIsInviteModalOpen(true);
           }}
-          className="admin-btn-primary"
+          className="admin-btn-primary btn-full-mobile"
           style={{ padding: '11px 18px', width: '100%', maxWidth: '200px', fontSize: '0.9rem' }}
         >
           <UserPlus size={16} />
@@ -818,19 +818,8 @@ export default function AdminUsersPage({
       {/* MODAL: INVITE NEW ADMIN */}
       {/* ==================================================== */}
       {isInviteModalOpen && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.78)',
-          backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
-          zIndex: 1000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '16px'
-        }}>
-          <div className="admin-card" style={{
+        <div className="modal-overlay" style={{ zIndex: 1000 }}>
+          <div className="admin-card modal-content-responsive" style={{
             width: '100%',
             maxWidth: '500px',
             maxHeight: '92vh',
@@ -925,9 +914,9 @@ export default function AdminUsersPage({
                       onChange={(e) => setInviteForm(prev => ({ ...prev, role: e.target.value }))}
                       className="admin-input"
                     >
-                      <option value="organizer">Match Organizer (Fixtures & Squads)</option>
-                      <option value="media_manager">Media Manager (Photos & Highlights)</option>
-                      <option value="super_admin">Super Admin (Full Root Permissions)</option>
+                      <option value="organizer">Match Organizer</option>
+                      <option value="media_manager">Media Manager</option>
+                      <option value="super_admin">Super Admin</option>
                     </select>
                   </div>
 
@@ -1085,18 +1074,8 @@ export default function AdminUsersPage({
       {/* MODAL: EDIT ROLE */}
       {/* ==================================================== */}
       {editingAdmin && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.78)',
-          backdropFilter: 'blur(8px)',
-          zIndex: 1000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '16px'
-        }}>
-          <div className="admin-card" style={{
+        <div className="modal-overlay" style={{ zIndex: 1000 }}>
+          <div className="admin-card modal-content-responsive" style={{
             width: '100%',
             maxWidth: '440px',
             padding: '22px',
@@ -1139,9 +1118,9 @@ export default function AdminUsersPage({
                   onChange={(e) => setSelectedRoleForEdit(e.target.value)}
                   className="admin-input"
                 >
-                  <option value="organizer">Match Organizer (Fixtures & Rosters)</option>
-                  <option value="media_manager">Media Manager (Photos & Highlights)</option>
-                  <option value="super_admin">Super Admin (Unrestricted Root Access)</option>
+                  <option value="organizer">Match Organizer</option>
+                  <option value="media_manager">Media Manager</option>
+                  <option value="super_admin">Super Admin</option>
                 </select>
               </div>
 

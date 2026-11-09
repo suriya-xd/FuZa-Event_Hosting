@@ -6,17 +6,9 @@ export default function DeleteEventModal({ event, onConfirm, onClose, isDeleting
   return (
     <div
       onClick={e => e.target === e.currentTarget && onClose()}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(0,0,0,0.78)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: '12px',
-        animation: 'fadeIn 0.15s ease'
-      }}
+      className="modal-overlay" style={{ zIndex: 1000 }}
     >
-      <div style={{
+      <div className="modal-content-responsive" style={{
         background: 'linear-gradient(145deg, #2a1a1a 0%, #1a0f0f 100%)',
         border: '1px solid rgba(239,68,68,0.35)',
         borderRadius: '16px',

@@ -30,7 +30,7 @@ export default function RemoveParticipantModal({
   return (
     <div className="modal-overlay" style={{ zIndex: 1100 }}>
       <div
-        className="glass-panel"
+        className="glass-panel modal-content-responsive"
         style={{
           width: '100%',
           maxWidth: '460px',

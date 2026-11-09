@@ -538,7 +538,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                   <Phone size={16} style={{ position: 'absolute', left: '14px', top: '14px', color: 'var(--text-muted)' }} />
                   <input
                     type="tel"
-                    placeholder="e.g. +44 7911 123456 or +91 98765 43210"
+                    placeholder="e.g. +91 98765 43210"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     required

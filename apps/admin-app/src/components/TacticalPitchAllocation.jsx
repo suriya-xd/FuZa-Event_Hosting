@@ -1014,19 +1014,9 @@ function AssignPlayerModal({
   return (
     <div
       onClick={e => e.target === e.currentTarget && onClose()}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1100,
-        background: 'rgba(0,0,0,0.8)',
-        backdropFilter: 'blur(5px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '12px'
-      }}
+      className="modal-overlay" style={{ zIndex: 1100 }}
     >
-      <div style={{
+      <div className="modal-content-responsive" style={{
         background: 'linear-gradient(145deg, #091c10 0%, #05140b 100%)',
         border: '1.5px solid rgba(52, 211, 153, 0.4)',
         borderRadius: '16px',
@@ -1278,19 +1268,9 @@ function EditAllocatedPlayerModal({
   return (
     <div
       onClick={e => e.target === e.currentTarget && onClose()}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1100,
-        background: 'rgba(0,0,0,0.8)',
-        backdropFilter: 'blur(5px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '12px'
-      }}
+      className="modal-overlay" style={{ zIndex: 1100 }}
     >
-      <div style={{
+      <div className="modal-content-responsive" style={{
         background: 'linear-gradient(145deg, #091c10 0%, #05140b 100%)',
         border: '1.5px solid rgba(52, 211, 153, 0.4)',
         borderRadius: '16px',

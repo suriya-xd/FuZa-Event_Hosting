@@ -315,21 +315,9 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
   return (
     <div
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        background: 'rgba(0, 0, 0, 0.82)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '12px',
-        animation: 'fadeIn 0.15s ease'
-      }}
+      className="modal-overlay" style={{ zIndex: 1000 }}
     >
-      <div
+      <div className="modal-content-responsive"
         style={{
           background: 'linear-gradient(145deg, #184224 0%, #0f2c17 100%)',
           border: '1px solid rgba(236, 199, 46, 0.32)',
@@ -346,6 +334,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
       >
         {/* Header Banner */}
         <div
+          className="squad-header"
           style={{
             padding: '18px 22px',
             borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
@@ -356,8 +345,8 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
             gap: '16px'
           }}
         >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+          <div className="squad-header-main" style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '6px' }}>
               <span
                 style={{
                   display: 'inline-flex',
@@ -450,7 +439,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="squad-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <button
               type="button"
               onClick={() => setIsInviteModalOpen(true)}
@@ -524,7 +513,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
         )}
 
         {/* Scrollable Content Container */}
-        <div style={{ padding: '20px 22px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div className="squad-body" style={{ padding: '20px 22px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '18px' }}>
           {/* Tactical Position Breakdown Pill Bar */}
           <div
             style={{
@@ -534,6 +523,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
             }}
           >
             <div
+              className="squad-stat-total"
               style={{
                 background: 'rgba(0, 0, 0, 0.25)',
                 border: '1px solid rgba(255, 255, 255, 0.1)',
@@ -541,11 +531,12 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                 padding: '10px 14px',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between'
+                justifyContent: 'space-between',
+                gap: '8px'
               }}
             >
               <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', fontWeight: 600 }}>Total Registered</span>
-              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)' }}>
+              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
                 {participantCount} <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>/ {maxParticipants}</span>
               </span>
             </div>
@@ -625,7 +616,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
               padding: '8px 12px'
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div className="squad-tabs" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => setViewMode('pitch')}

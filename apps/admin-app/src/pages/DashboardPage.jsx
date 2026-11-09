@@ -159,7 +159,7 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
 
         <button
           onClick={() => onNavigate('create-event')}
-          className="admin-btn-primary"
+          className="admin-btn-primary btn-full-mobile"
           style={{
             padding: '12px 20px',
             fontSize: '0.92rem',

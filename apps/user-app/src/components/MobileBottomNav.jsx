@@ -137,8 +137,8 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
               boxShadow: '0 0 8px var(--accent-gold-glow)'
             }} />
           )}
-          <div style={{ position: 'relative' }}>
-            <Trophy size={22} style={{ marginBottom: '3px', transform: activePage === 'my-events' ? 'scale(1.1)' : 'scale(1)', transition: 'transform 0.2s ease' }} />
+          <div style={{ position: 'relative', display: 'flex', marginBottom: '3px' }}>
+            <Trophy size={22} style={{ transform: activePage === 'my-events' ? 'scale(1.1)' : 'scale(1)', transition: 'transform 0.2s ease' }} />
             {registeredCount > 0 && (
               <span style={{
                 position: 'absolute',
@@ -207,7 +207,7 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
             <User size={22} style={{ marginBottom: '3px', transform: activePage === 'profile' ? 'scale(1.1)' : 'scale(1)', transition: 'transform 0.2s ease' }} />
           )}
           <span style={{ fontSize: '0.72rem', fontWeight: activePage === 'profile' ? 700 : 500 }}>
-            Profile
+            {user ? 'Profile' : 'Sign In'}
           </span>
         </button>
       </div>

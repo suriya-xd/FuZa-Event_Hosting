@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, TrendingUp, ArrowRight, Calendar } from 'lucide-react';
+import { Users, TrendingUp, Calendar } from 'lucide-react';
 
 import { formatDate, formatRupees } from '../lib/format';
 export default function AnalyticsPage({ events = [] }) {
@@ -69,9 +69,6 @@ export default function AnalyticsPage({ events = [] }) {
             <TrendingUp size={18} style={{ color: 'var(--accent-gold)' }} />
             Fixture Participation & Turnout
           </h2>
-          <span className="mobile-scroll-hint">
-            <ArrowRight size={12} /> Swipe for details
-          </span>
         </div>
 
         {events.length === 0 ? (
@@ -81,7 +78,7 @@ export default function AnalyticsPage({ events = [] }) {
           </div>
         ) : (
           <div className="admin-table-container">
-            <table className="admin-table">
+            <table className="admin-table admin-table--stack">
               <thead>
                 <tr>
                   <th style={{ position: 'sticky', left: 0, zIndex: 2, background: 'rgba(18, 51, 28, 0.95)' }}>Fixture Name</th>
@@ -98,22 +95,22 @@ export default function AnalyticsPage({ events = [] }) {
                   const regCount = ev.participant_count || 0;
                   const cap = ev.max_participants || 14;
                   const pct = Math.round((regCount / cap) * 100);
-                  const rev = (regCount * (ev.cost_cents || 0)) / 100;
+                  const rev = regCount * (ev.cost_cents || 0);
 
                   return (
                     <tr key={ev.id}>
-                      <td style={{ fontWeight: 700, position: 'sticky', left: 0, zIndex: 1, background: 'rgba(18, 51, 28, 0.92)', minWidth: '160px' }}>
+                      <td data-label="Fixture Name" style={{ fontWeight: 700, position: 'sticky', left: 0, zIndex: 1, background: 'rgba(18, 51, 28, 0.92)', minWidth: '160px' }}>
                         {ev.title}
                       </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{new Date(ev.event_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</td>
-                      <td>₹{((ev.cost_cents || 0) / 100).toFixed(0)}</td>
-                      <td>{cap}</td>
-                      <td>
+                      <td data-label="Date" style={{ whiteSpace: 'nowrap' }}>{formatDate(ev.event_date)}</td>
+                      <td data-label="Fee">{formatRupees(ev.cost_cents)}</td>
+                      <td data-label="Cap">{cap}</td>
+                      <td data-label="Registered">
                         <span style={{ color: regCount >= cap ? '#f87171' : 'var(--accent-gold)', fontWeight: 700 }}>
                           {regCount} / {cap}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Turnout">
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '100px' }}>
                           <div style={{ width: '60px', height: '6px', background: 'rgba(255, 255, 255, 0.15)', borderRadius: '3px', overflow: 'hidden' }}>
                             <div style={{ width: `${Math.min(pct, 100)}%`, height: '100%', background: 'var(--accent-gold)' }} />
@@ -121,7 +118,7 @@ export default function AnalyticsPage({ events = [] }) {
                           <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>{pct}%</span>
                         </div>
                       </td>
-                      <td style={{ fontWeight: 700, color: 'var(--accent-gold)', whiteSpace: 'nowrap' }}>₹{rev.toFixed(0)}</td>
+                      <td data-label="Revenue" style={{ fontWeight: 700, color: 'var(--accent-gold)', whiteSpace: 'nowrap' }}>{formatRupees(rev)}</td>
                     </tr>
                   );
                 })}
@@ -139,7 +136,7 @@ export default function AnalyticsPage({ events = [] }) {
         </h2>
 
         <div className="admin-table-container">
-          <table className="admin-table">
+          <table className="admin-table admin-table--stack">
             <thead>
               <tr>
                 <th>Player Name</th>
@@ -160,16 +157,16 @@ export default function AnalyticsPage({ events = [] }) {
               ) : (
                 regularPlayers.map((p, idx) => (
                   <tr key={idx}>
-                    <td style={{ fontWeight: 600 }}>{p.name}</td>
-                    <td style={{ color: 'var(--text-muted)' }}>@{p.username}</td>
-                    <td>
+                    <td data-label="Player Name" style={{ fontWeight: 600 }}>{p.name}</td>
+                    <td data-label="Handle" style={{ color: 'var(--text-muted)' }}>@{p.username}</td>
+                    <td data-label="Position">
                       <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.78rem', border: '1px solid rgba(236, 199, 46, 0.35)' }}>
                         {p.position}
                       </span>
                     </td>
-                    <td style={{ fontWeight: 700 }}>{p.matches} matches</td>
-                    <td style={{ color: '#4ade80', fontWeight: 600 }}>{p.attendanceRate}</td>
-                    <td style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>{p.totalPaid}</td>
+                    <td data-label="Matches" style={{ fontWeight: 700 }}>{p.matches} matches</td>
+                    <td data-label="Attendance" style={{ color: '#4ade80', fontWeight: 600 }}>{p.attendanceRate}</td>
+                    <td data-label="Contributed" style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>{p.totalPaid}</td>
                   </tr>
                 ))
               )}
