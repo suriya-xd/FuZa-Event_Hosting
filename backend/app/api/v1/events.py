@@ -18,7 +18,7 @@ from app.schemas.event import (
     EventPassResponse
 )
 from app.core.supabase import get_supabase_admin, get_supabase_anon
-from app.core.auth import Caller, current_user, require_role
+from app.core.auth import Caller, current_user, has_role, optional_caller, require_role
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/events", tags=["Events"])
@@ -103,19 +103,48 @@ def generate_slug(title: str) -> str:
     random_suffix = uuid.uuid4().hex[:6]
     return f"{slug_base[:30]}-{random_suffix}"
 
-def resolve_event_participants(supabase, event_id: str, email_map: dict = None) -> List[ParticipantInfo]:
-    """Combines confirmed registrations and personal guest invites, excluding any removed players."""
-    if email_map is None:
+# How much of the roster a caller may see:
+#   "count"  anonymous visitors: only how many are playing (no profiles are loaded)
+#   "public" signed-in players: who is playing, without contact details
+#   "full"   organizers: everything, including email, phone and emergency contacts
+ROSTER_SELECT = {
+    "count": "id, user_id, status, registered_at",
+    "public": "id, user_id, status, registered_at, profiles(id, name, username, display_picture_url, position)",
+    "full": "id, user_id, status, registered_at, profiles(id, name, username, phone, emergency_contact_name, emergency_contact_phone, display_picture_url, position)",
+}
+PRIVATE_PARTICIPANT_FIELDS = ("email", "phone", "emergency_contact_name", "emergency_contact_phone", "notes", "invited_by")
+
+
+def roster_detail_for(caller: Optional[Caller]) -> str:
+    if caller is None:
+        return "count"
+    return "full" if has_role(caller, "organizer") else "public"
+
+
+def fetch_email_map(supabase) -> dict:
+    """Every auth user's email by id. Lists all users, so only call it for organizers."""
+    email_map = {}
+    try:
+        auth_users = supabase.auth.admin.list_users()
+        user_list = getattr(auth_users, 'users', auth_users)
+        if isinstance(user_list, list):
+            for u in user_list:
+                if hasattr(u, 'id') and hasattr(u, 'email'):
+                    email_map[str(u.id)] = u.email
+    except Exception as e:
+        logger.warning(f"Could not fetch auth user emails: {e}")
+    return email_map
+
+
+def resolve_event_participants(supabase, event_id: str, email_map: dict = None, detail: str = "full") -> List[ParticipantInfo]:
+    """Combines confirmed registrations and personal guest invites, excluding any removed players.
+
+    `detail` (see ROSTER_SELECT) limits which profile fields are loaded and returned.
+    """
+    if detail != "full":
         email_map = {}
-        try:
-            auth_users = supabase.auth.admin.list_users()
-            user_list = getattr(auth_users, 'users', auth_users)
-            if isinstance(user_list, list):
-                for u in user_list:
-                    if hasattr(u, 'id') and hasattr(u, 'email'):
-                        email_map[str(u.id)] = u.email
-        except Exception as e:
-            logger.warning(f"Could not fetch auth user emails: {e}")
+    elif email_map is None:
+        email_map = fetch_email_map(supabase)
 
     removed_cache = load_removed_cache()
     removed_ids = set(removed_cache.get(str(event_id), []))
@@ -124,7 +153,7 @@ def resolve_event_participants(supabase, event_id: str, email_map: dict = None) 
     # 1. Query remote confirmed registrations from database
     try:
         reg_res = supabase.table("registrations")\
-            .select("id, user_id, status, registered_at, profiles(id, name, username, phone, emergency_contact_name, emergency_contact_phone, display_picture_url, position)")\
+            .select(ROSTER_SELECT[detail])\
             .eq("event_id", event_id)\
             .eq("status", "confirmed")\
             .order("registered_at", desc=False)\
@@ -218,15 +247,33 @@ def resolve_event_participants(supabase, event_id: str, email_map: dict = None) 
             notes=inv.get("notes")
         )
 
-    return list(participants_map.values())
+    participants = list(participants_map.values())
+    if detail != "full":
+        # Guest invites carry contact details too; drop them for non-organizers.
+        blank = {field: None for field in PRIVATE_PARTICIPANT_FIELDS}
+        participants = [p.model_copy(update=blank) for p in participants]
+    return participants
+
+
+def roster_response_fields(participants: List[ParticipantInfo], team_allocations, detail: str) -> dict:
+    """The roster part of an EventResponse. Anonymous callers get the count but not who's playing."""
+    count = len(participants)
+    if detail == "count":
+        return {"participant_count": count, "participants": [], "team_allocations": {}}
+    return {"participant_count": count, "participants": participants, "team_allocations": team_allocations}
 
 @router.get("", response_model=List[EventResponse])
 def list_events(
     include_past: bool = Query(False, description="Include past fixtures"),
-    limit: int = Query(20, ge=1, le=100)
+    limit: int = Query(20, ge=1, le=100),
+    caller: Optional[Caller] = Depends(optional_caller),
 ):
-    """Lists events. Defaults to upcoming fixtures ordered by date."""
+    """Lists events. Defaults to upcoming fixtures ordered by date.
+
+    Anyone can list events; the roster is only included for signed-in callers.
+    """
     supabase = get_supabase_admin()
+    detail = roster_detail_for(caller)
     try:
         query = supabase.table("events").select("*")
         if not include_past:
@@ -236,22 +283,13 @@ def list_events(
         response = query.execute()
         events_data = response.data or []
 
-        email_map = {}
         teams_cache = load_teams_cache()
-        try:
-            auth_users = supabase.auth.admin.list_users()
-            user_list = getattr(auth_users, 'users', auth_users)
-            if isinstance(user_list, list):
-                for u in user_list:
-                    if hasattr(u, 'id') and hasattr(u, 'email'):
-                        email_map[str(u.id)] = u.email
-        except Exception as e:
-            logger.warning(f"Could not fetch auth user emails: {e}")
+        email_map = fetch_email_map(supabase) if detail == "full" else {}
 
         result = []
         for item in events_data:
             ev_id = str(item["id"])
-            participants = resolve_event_participants(supabase, ev_id, email_map)
+            participants = resolve_event_participants(supabase, ev_id, email_map, detail=detail)
             count = len(participants)
             is_full = count >= item.get("max_participants", 14)
 
@@ -276,9 +314,7 @@ def list_events(
                 item["teams_per_session"] = cached_data["teams_per_session"]
 
             result.append(EventResponse(
-                **item,
-                participant_count=count,
-                participants=participants,
+                **{**item, **roster_response_fields(participants, item.get("team_allocations"), detail)},
                 is_full=is_full
             ))
         return result
@@ -301,9 +337,10 @@ def search_users_to_invite(q: str = Query("", min_length=1)):
         return []
 
 @router.get("/{event_id_or_slug}", response_model=EventResponse)
-def get_event(event_id_or_slug: str):
-    """Retrieves an event by UUID or share slug with participant roster."""
+def get_event(event_id_or_slug: str, caller: Optional[Caller] = Depends(optional_caller)):
+    """Retrieves an event by UUID or share slug. The roster is only included for signed-in callers."""
     supabase = get_supabase_admin()
+    detail = roster_detail_for(caller)
     try:
         # Check if UUID
         is_uuid = False
@@ -324,7 +361,7 @@ def get_event(event_id_or_slug: str):
         event = res.data[0]
         event_id = str(event["id"])
 
-        participants = resolve_event_participants(supabase, event_id)
+        participants = resolve_event_participants(supabase, event_id, detail=detail)
         count = len(participants)
         is_full = count >= event.get("max_participants", 14)
 
@@ -350,9 +387,7 @@ def get_event(event_id_or_slug: str):
             event["teams_per_session"] = cached_data["teams_per_session"]
 
         return EventResponse(
-            **event,
-            participant_count=count,
-            participants=participants,
+            **{**event, **roster_response_fields(participants, event.get("team_allocations"), detail)},
             is_full=is_full
         )
     except HTTPException:

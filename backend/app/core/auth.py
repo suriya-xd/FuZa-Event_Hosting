@@ -2,6 +2,7 @@
 
 Interface (everything a route needs to know):
     current_user        -> Caller        401 if the bearer token is missing or invalid
+    optional_caller     -> Caller|None   None for anonymous callers; Role loaded when signed in
     require_role(role)  -> dependency    403 if the Caller's Role ranks below `role`
 
 Tokens are Supabase access tokens, verified locally against the project's
@@ -94,6 +95,24 @@ def lookup_role(user_id: str) -> str:
 def caller_with_role(caller: Caller = Depends(current_user)) -> Caller:
     """The Caller with their Role loaded. Tests override this to set a Role directly."""
     return replace(caller, role=lookup_role(caller.id))
+
+
+def optional_caller(creds: Optional[HTTPAuthorizationCredentials] = Depends(_bearer)) -> Optional[Caller]:
+    """The Caller with their Role loaded, or None for an anonymous (or expired) session.
+
+    For public routes that show more to signed-in users. Never raises 401.
+    """
+    if creds is None or not creds.credentials:
+        return None
+    try:
+        claims = decode_token(creds.credentials)
+    except InvalidToken:
+        return None
+    return Caller(id=claims["sub"], email=claims.get("email"), role=lookup_role(claims["sub"]))
+
+
+def has_role(caller: Optional[Caller], min_role: str) -> bool:
+    return caller is not None and ROLE_RANK.get(caller.role, 0) >= ROLE_RANK[min_role]
 
 
 def require_role(min_role: str) -> Callable[..., Caller]:

@@ -94,7 +94,8 @@ export default function EventDetailPage({
     }
     loadFreshRoster();
     return () => { isMounted = false; };
-  }, [event?.id, event?.share_slug]);
+    // Refetch when the user signs in or out: the roster is only returned to signed-in players.
+  }, [event?.id, event?.share_slug, user?.id]);
 
   // Validate VIP pass if present in URL
   useEffect(() => {
@@ -559,15 +560,31 @@ export default function EventDetailPage({
 
       {/* PARTICIPANT ROSTER & TEAMS */}
       <div className="glass-panel" style={{ padding: '24px', background: 'var(--bg-card)' }}>
-        <RosterGrid 
-          participants={liveParticipants}
-          maxParticipants={activeEvent.max_participants}
-          teamsPerSession={activeEvent.teams_per_session}
-          teamAllocations={activeEvent.team_allocations}
-          gameFormat={activeEvent.game_format}
-          event={activeEvent}
-          currentUser={user}
-        />
+        {user ? (
+          <RosterGrid
+            participants={liveParticipants}
+            maxParticipants={activeEvent.max_participants}
+            teamsPerSession={activeEvent.teams_per_session}
+            teamAllocations={activeEvent.team_allocations}
+            gameFormat={activeEvent.game_format}
+            event={activeEvent}
+            currentUser={user}
+          />
+        ) : (
+          // The API only returns the roster to signed-in players.
+          <div style={{ textAlign: 'center', padding: '16px 8px' }}>
+            <Users size={28} style={{ color: 'var(--accent-gold)', marginBottom: '10px' }} />
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '6px' }}>
+              {confirmedCount} / {activeEvent.max_participants} players in
+            </h3>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '16px' }}>
+              Sign in to see who's playing and the team lineups.
+            </p>
+            <button onClick={() => window.openFuZaAuth?.('login')} className="btn-secondary" style={{ padding: '10px 24px' }}>
+              Sign in to see the squad
+            </button>
+          </div>
+        )}
       </div>
 
       {/* MOBILE FLOATING STICKY CTA BAR */}

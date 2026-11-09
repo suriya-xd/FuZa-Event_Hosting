@@ -1,0 +1,141 @@
+"""Who can see an event's roster: anonymous visitors see the event and the count,
+signed-in players see who's playing, and only organizers see contact details."""
+import uuid
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+EVENT_ID = str(uuid.uuid4())
+PLAYER_ID = str(uuid.uuid4())
+
+EVENT_ROW = {
+    "id": EVENT_ID,
+    "title": "Friday 7v7",
+    "description": "Bring boots",
+    "event_date": "2099-01-01T19:00:00+00:00",
+    "venue_name": "Turf",
+    "venue_address": "Bangalore",
+    "max_participants": 14,
+    "share_slug": "friday-7v7-abc123",
+    "is_cancelled": False,
+    "created_at": "2026-01-01T00:00:00+00:00",
+    "updated_at": "2026-01-01T00:00:00+00:00",
+    "team_allocations": {"team_0_fwd": {"user_id": PLAYER_ID, "number": 9}},
+}
+
+REGISTRATION_ROW = {
+    "id": str(uuid.uuid4()),
+    "user_id": PLAYER_ID,
+    "status": "confirmed",
+    "registered_at": "2026-01-02T00:00:00+00:00",
+    "profiles": {
+        "id": PLAYER_ID,
+        "name": "Asha",
+        "username": "asha9",
+        "phone": "+91 90000 00000",
+        "emergency_contact_name": "Ravi",
+        "emergency_contact_phone": "+91 91111 11111",
+        "display_picture_url": "https://img.example/asha.webp",
+        "position": "Forward",
+    },
+}
+
+
+@pytest.fixture
+def supabase(monkeypatch):
+    sb = MagicMock()
+    sb.registrations_select = MagicMock()
+
+    def table(name):
+        t = MagicMock()
+        if name == "events":
+            chain = t.select.return_value
+            chain.eq.return_value.execute.return_value.data = [dict(EVENT_ROW)]
+            chain.gte.return_value.order.return_value.limit.return_value.execute.return_value.data = [dict(EVENT_ROW)]
+            chain.order.return_value.limit.return_value.execute.return_value.data = [dict(EVENT_ROW)]
+        elif name == "registrations":
+            t.select = sb.registrations_select
+            q = t.select.return_value.eq.return_value.eq.return_value.order.return_value
+            q.execute.return_value.data = [REGISTRATION_ROW]
+        return t
+
+    sb.table.side_effect = table
+    sb.auth.admin.list_users.return_value = [SimpleNamespace(id=PLAYER_ID, email="asha@example.com")]
+    monkeypatch.setattr("app.api.v1.events.get_supabase_admin", lambda: sb)
+    # Keep the on-disk caches out of these tests.
+    for loader in ("load_removed_cache", "load_invites_cache", "load_teams_cache"):
+        monkeypatch.setattr(f"app.api.v1.events.{loader}", lambda: {})
+    return sb
+
+
+@pytest.fixture
+def client():
+    return TestClient(app)
+
+
+ENDPOINTS = ["/api/v1/events", f"/api/v1/events/{EVENT_ID}"]
+
+
+def _event(res):
+    body = res.json()
+    return body[0] if isinstance(body, list) else body
+
+
+@pytest.mark.parametrize("path", ENDPOINTS)
+def test_anonymous_sees_event_and_count_but_not_who(client, supabase, path):
+    res = client.get(path)
+    assert res.status_code == 200
+    ev = _event(res)
+    assert ev["title"] == "Friday 7v7"
+    assert ev["participant_count"] == 1
+    assert ev["participants"] == []
+    assert ev["team_allocations"] == {}
+    # No profiles loaded and no user listing for anonymous visitors.
+    assert "profiles" not in supabase.registrations_select.call_args.args[0]
+    supabase.auth.admin.list_users.assert_not_called()
+
+
+@pytest.mark.parametrize("path", ENDPOINTS)
+def test_invalid_token_is_treated_as_anonymous(client, supabase, path):
+    res = client.get(path, headers={"Authorization": "Bearer not-a-real-token"})
+    assert res.status_code == 200
+    assert _event(res)["participants"] == []
+
+
+@pytest.mark.parametrize("path", ENDPOINTS)
+def test_signed_in_player_sees_roster_without_contact_details(client, supabase, act_as, path):
+    act_as("user")
+    ev = _event(client.get(path))
+    [p] = ev["participants"]
+    assert p["name"] == "Asha"
+    assert p["display_picture_url"] == "https://img.example/asha.webp"
+    for field in ("email", "phone", "emergency_contact_name", "emergency_contact_phone"):
+        assert p[field] is None
+    assert ev["team_allocations"] == EVENT_ROW["team_allocations"]
+    supabase.auth.admin.list_users.assert_not_called()
+
+
+@pytest.mark.parametrize("path", ENDPOINTS)
+def test_organizer_sees_contact_details(client, supabase, act_as, path):
+    act_as("organizer")
+    [p] = _event(client.get(path))["participants"]
+    assert p["email"] == "asha@example.com"
+    assert p["phone"] == "+91 90000 00000"
+    assert p["emergency_contact_phone"] == "+91 91111 11111"
+
+
+def test_guest_invite_contacts_hidden_from_players(client, supabase, act_as, monkeypatch):
+    invite = {
+        "user_id": "guest-1", "registration_id": "inv-1", "name": "Guest",
+        "phone": "+91 92222 22222", "email": "guest@example.com", "notes": "pays cash",
+        "registered_at": "2026-01-03T00:00:00+00:00",
+    }
+    monkeypatch.setattr("app.api.v1.events.load_invites_cache", lambda: {EVENT_ID: [invite]})
+    act_as("user")
+    participants = _event(client.get(f"/api/v1/events/{EVENT_ID}"))["participants"]
+    guest = next(p for p in participants if p["name"] == "Guest")
+    assert guest["phone"] is None and guest["email"] is None and guest["notes"] is None

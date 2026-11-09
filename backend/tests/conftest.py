@@ -6,7 +6,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from app.core import auth
-from app.core.auth import Caller, caller_with_role, current_user
+from app.core.auth import Caller, caller_with_role, current_user, optional_caller
 from app.main import app
 
 
@@ -55,5 +55,6 @@ def act_as():
         caller = Caller(id=user_id, email=email, role=role)
         app.dependency_overrides[current_user] = lambda: caller
         app.dependency_overrides[caller_with_role] = lambda: caller
+        app.dependency_overrides[optional_caller] = lambda: caller
         return caller
     return _act_as
