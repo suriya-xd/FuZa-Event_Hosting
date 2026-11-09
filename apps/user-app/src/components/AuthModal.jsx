@@ -456,7 +456,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 className="btn-primary"
                 style={{ width: '100%', justifyContent: 'center', padding: '12px', marginTop: '8px', fontSize: '0.95rem' }}
               >
-                {loading ? <RefreshCw className="animate-spin" size={18} /> : 'Sign In to FuZa ⚽'}
+                {loading ? <RefreshCw className="animate-spin" size={18} /> : <>Sign In to FuZa <ArrowRight size={16} /></>}
               </button>
 
               <div style={{ textAlign: 'center', marginTop: '12px', paddingTop: '16px', borderTop: '1px solid var(--border-glass)' }}>
@@ -826,7 +826,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                   className="btn-primary"
                   style={{ flex: 2, justifyContent: 'center', padding: '12px' }}
                 >
-                  {loading ? <RefreshCw className="animate-spin" size={18} /> : '⚽ Complete Registration'}
+                  {loading ? <RefreshCw className="animate-spin" size={18} /> : <><CheckCircle2 size={18} /> Complete Registration</>}
                 </button>
               </div>
             </form>
@@ -861,7 +861,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
                 className="btn-primary"
                 style={{ width: '100%', justifyContent: 'center', padding: '12px' }}
               >
-                {loading ? <RefreshCw className="animate-spin" size={18} /> : 'Send Reset Link 📧'}
+                {loading ? <RefreshCw className="animate-spin" size={18} /> : <><Mail size={16} /> Send Reset Link</>}
               </button>
 
               <div style={{ textAlign: 'center', marginTop: '12px', paddingTop: '16px', borderTop: '1px solid var(--border-glass)' }}>

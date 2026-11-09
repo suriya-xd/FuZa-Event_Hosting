@@ -56,7 +56,7 @@ export default function DeleteEventModal({ event, onConfirm, onClose, isDeleting
               {event.venue_name} • {formatDate(event.event_date)}
             </div>
             <div style={{ fontSize: '0.74rem', color: '#f87171', marginTop: '6px', fontWeight: 600 }}>
-              ⚠ Does NOT process refunds. Use "Cancel Event" if players paid.
+              <AlertTriangle size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} />Does NOT process refunds. Use "Cancel Event" if players paid.
             </div>
           </div>
 

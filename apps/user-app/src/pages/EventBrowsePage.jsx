@@ -172,7 +172,7 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
         </div>
       ) : (
         <div className="glass-panel" style={{ padding: '60px 20px', textAlign: 'center', background: 'var(--bg-card)' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>🔍</div>
+          <div className="empty-icon"><Search size={26} /></div>
           <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>No fixtures found</h3>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
             Try adjusting your search criteria or switch to "All Matches".

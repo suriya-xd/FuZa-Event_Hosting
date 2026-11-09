@@ -590,3 +590,6 @@ select.admin-input {
 @media (max-width: 767px) {
   .btn-full-mobile { max-width: none !important; width: 100% !important; justify-content: center; }
 }
+
+/* Tab icons keep their size when the tabs share the row equally */
+.admin-scroll-tabs button svg { flex-shrink: 0; }

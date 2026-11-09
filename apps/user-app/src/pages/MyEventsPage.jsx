@@ -235,7 +235,7 @@ export default function MyEventsPage({
         </div>
       ) : (
         <div className="glass-panel" style={{ padding: '60px 20px', textAlign: 'center', background: 'var(--bg-card)' }}>
-          <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>⚽</div>
+          <div className="empty-icon"><Trophy size={26} /></div>
           <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>
             No {tab} matches found
           </h3>

@@ -297,11 +297,14 @@ export default function AdminUsersPage({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                whiteSpace: 'nowrap'
+                whiteSpace: 'nowrap',
+                flex: '1 1 0',
+                justifyContent: 'center',
+                minWidth: 0
               }}
             >
               <Users size={14} />
-              Active Admins ({admins.length})
+              Active ({admins.length})
             </button>
 
             <button
@@ -317,7 +320,10 @@ export default function AdminUsersPage({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                whiteSpace: 'nowrap'
+                whiteSpace: 'nowrap',
+                flex: '1 1 0',
+                justifyContent: 'center',
+                minWidth: 0
               }}
             >
               <Mail size={14} />
@@ -337,11 +343,14 @@ export default function AdminUsersPage({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                whiteSpace: 'nowrap'
+                whiteSpace: 'nowrap',
+                flex: '1 1 0',
+                justifyContent: 'center',
+                minWidth: 0
               }}
             >
               <Shield size={14} />
-              Permissions
+              Roles
             </button>
           </div>
 

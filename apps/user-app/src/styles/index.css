@@ -300,17 +300,17 @@ a {
   border-radius: 50%;
 }
 
-.capacity-available .capacity-indicator {
+.capacity-indicator.capacity-available {
   background-color: #4ade80;
   box-shadow: 0 0 6px rgba(74, 222, 128, 0.5);
 }
 
-.capacity-limited .capacity-indicator {
+.capacity-indicator.capacity-limited {
   background-color: var(--accent-gold);
   box-shadow: 0 0 6px var(--accent-gold-glow);
 }
 
-.capacity-full .capacity-indicator {
+.capacity-indicator.capacity-full {
   background-color: #f87171;
   box-shadow: 0 0 6px rgba(248, 113, 113, 0.5);
 }
@@ -455,4 +455,23 @@ a {
   .app-footer {
     padding-bottom: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 20px) !important;
   }
+}
+
+/* Empty-state icon (replaces emoji) */
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px auto;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-gold);
+  background: var(--accent-gold-light);
+  border: 1px solid var(--border-gold);
+}
+
+/* Profile actions: Save on top, Sign Out underneath, both full width on mobile */
+@media (max-width: 767px) {
+  .btn-stack-mobile--reverse { flex-direction: column-reverse; }
 }

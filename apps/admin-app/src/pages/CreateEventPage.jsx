@@ -330,7 +330,6 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
                   }}
                   required
                   className="admin-input"
-                  style={{ fontWeight: 700, color: 'var(--accent-gold)' }}
                 />
               </div>
             </div>

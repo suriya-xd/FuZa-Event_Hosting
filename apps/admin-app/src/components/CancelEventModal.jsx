@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, XCircle, AlertTriangle, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, XCircle, AlertTriangle, RefreshCw, CheckCircle2, AlertCircle, Users } from 'lucide-react';
 
 import { formatDate, formatRupees } from '../lib/format';
 export default function CancelEventModal({ event, onConfirm, onClose, isCancelling, cancelResult }) {
@@ -115,7 +115,7 @@ export default function CancelEventModal({ event, onConfirm, onClose, isCancelli
                 </div>
                 <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.7)' }}>
-                    👥 <strong style={{ color: '#fff' }}>{participantCount}</strong> players
+                    <Users size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} /><strong style={{ color: '#fff' }}>{participantCount}</strong> players
                   </span>
                   <span style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.7)' }}>
                     <strong style={{ color: '#ECC72E' }}>{formatRupees(event.cost_cents)}</strong> per player

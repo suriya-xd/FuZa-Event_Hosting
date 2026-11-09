@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, Calendar, MapPin, IndianRupee, Users, Link as LinkIcon, AlertCircle, Shield } from 'lucide-react';
+import { X, Save, Calendar, MapPin, IndianRupee, Users, Link as LinkIcon, AlertCircle, Shield, Zap } from 'lucide-react';
 
 export default function EditEventModal({ event, onSave, onClose, isSaving }) {
   const [title, setTitle] = useState(event.title || '');
@@ -275,7 +275,7 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
               gap: '6px'
             }}>
               <span>
-                ⚡ {parsedTeams} Teams Format: ~{playersPerTeam}{remainder > 0 ? `-${playersPerTeam + 1}` : ''} players/team ({playersPerTeam}v{playersPerTeam}{remainder > 0 ? ` + ${remainder} sub${remainder > 1 ? 's' : ''}` : ''})
+                <Zap size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '4px' }} />{parsedTeams} Teams Format: ~{playersPerTeam}{remainder > 0 ? `-${playersPerTeam + 1}` : ''} players/team ({playersPerTeam}v{playersPerTeam}{remainder > 0 ? ` + ${remainder} sub${remainder > 1 ? 's' : ''}` : ''})
               </span>
             </div>
           </div>

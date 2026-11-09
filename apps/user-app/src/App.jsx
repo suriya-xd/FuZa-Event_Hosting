@@ -14,6 +14,7 @@ import InviteModal from './components/InviteModal';
 import { INITIAL_EVENTS, INITIAL_MEDIA, INITIAL_USER, api, supabase, normalizeEvent } from './lib/api';
 import { captureUtmAttribution } from './lib/referral';
 
+import { LogIn } from 'lucide-react';
 export default function App() {
   const [activePage, setActivePage] = useState('browse');
   const [events, setEvents] = useState(() => {
@@ -492,13 +493,12 @@ export default function App() {
             user={user}
             onUpdateProfile={handleUpdateProfile}
             onLogout={handleLogout}
-            onOpenPolicy={handleOpenPolicy}
           />
         )}
 
         {(activePage === 'profile' || activePage === 'media' || activePage === 'my-events') && !user && (
           <div style={{ maxWidth: '540px', margin: '60px auto', padding: '40px 24px', textAlign: 'center' }} className="glass-panel">
-            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>⚽</div>
+            <div className="empty-icon"><LogIn size={26} /></div>
             <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
               Sign In Required
             </h2>
@@ -544,8 +544,7 @@ export default function App() {
             © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
           </div>
 
-          {!user && (
-            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
               <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('terms')}>
                 Terms & Conditions
               </span>
@@ -558,8 +557,7 @@ export default function App() {
               <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('contact')}>
                 Contact Us
               </span>
-            </div>
-          )}
+          </div>
         </div>
       </footer>
 

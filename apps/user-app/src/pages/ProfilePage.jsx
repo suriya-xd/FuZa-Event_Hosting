@@ -4,7 +4,7 @@ import ImageCropperModal from '../components/ImageCropperModal';
 import { validateImageFile, checkImageCanLoad } from '../lib/imageUtils';
 
 import { fallbackAvatar } from '../lib/avatar';
-export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPolicy }) {
+export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
   const [name, setName] = useState(user?.name || '');
   const [username, setUsername] = useState(user?.username || '');
   const [phone, setPhone] = useState(user?.phone || '');
@@ -244,7 +244,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="e.g. +44 7911 123456"
+                  placeholder="e.g. +91 98765 43210"
                   required
                   className="input-field"
                   style={{ paddingLeft: '40px' }}
@@ -286,7 +286,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
               <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
                   Contact Name
                 </label>
                 <input
@@ -299,12 +299,12 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
               </div>
 
               <div>
-                <label style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
+                <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
                   Contact Phone Number
                 </label>
                 <input
                   type="tel"
-                  placeholder="e.g. +44 7911 123456"
+                  placeholder="e.g. +91 98765 43210"
                   value={emergencyPhone}
                   onChange={(e) => setEmergencyPhone(e.target.value)}
                   className="input-field"
@@ -314,7 +314,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
           </div>
 
           {/* Action Buttons */}
-          <div style={{
+          <div className="btn-stack-mobile btn-stack-mobile--reverse" style={{
             display: 'flex',
             flexWrap: 'wrap-reverse',
             gap: '12px',
@@ -359,42 +359,6 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
             </button>
           </div>
         </form>
-      </div>
-
-      {/* Legal & Policy Links */}
-      <div className="glass-panel" style={{ padding: '24px', marginTop: '24px', background: 'var(--bg-card)' }}>
-        <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>
-          Terms & Platform Policies
-        </div>
-        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', fontSize: '0.85rem' }}>
-          <span
-            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }}
-            onClick={() => onOpenPolicy && onOpenPolicy('terms')}
-          >
-            Terms & Conditions
-          </span>
-          <span
-            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }}
-            onClick={() => onOpenPolicy && onOpenPolicy('privacy')}
-          >
-            Privacy Policy
-          </span>
-          <span
-            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }}
-            onClick={() => onOpenPolicy && onOpenPolicy('refund')}
-          >
-            Refund & Cancellation
-          </span>
-          <span
-            style={{ cursor: 'pointer', color: 'var(--accent-gold)', textDecoration: 'underline', fontWeight: 600 }}
-            onClick={() => onOpenPolicy && onOpenPolicy('contact')}
-          >
-            Contact Us
-          </span>
-        </div>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '14px' }}>
-          © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
-        </div>
       </div>
 
       {cropModalSrc && (
