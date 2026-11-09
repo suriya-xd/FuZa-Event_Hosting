@@ -118,6 +118,9 @@ export default function MyEventsPage({
               }
             }
 
+            // Photos for this fixture (empty while the gallery is paused).
+            const eventPhotos = mediaList.filter(m => m.event_id === match.id);
+
             return (
               <div key={match.id} className="glass-panel" style={{ padding: '24px', background: 'var(--bg-card)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
