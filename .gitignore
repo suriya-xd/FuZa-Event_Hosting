@@ -31,3 +31,5 @@ backend/app/data/
 
 # Local backups written by backend/scripts/migrate_avatars_to_storage.py (contain user photos)
 avatar_backup_*.json
+# Added by code-review-graph
+.code-review-graph/
