@@ -109,12 +109,15 @@ const createImage = (url) =>
   });
 
 /**
- * Crops an image based on pixel coordinates and rotation, outputting a high-res JPEG Data URL.
- * 
+ * Crops an image based on pixel coordinates and rotation, outputting a small avatar Data URL.
+ *
+ * The Data URL is only a local preview: it is uploaded to Supabase Storage on save
+ * (see api.uploadAvatar) and never stored in the database.
+ *
  * @param {string} imageSrc Data URL or URL of the image
  * @param {{ x: number, y: number, width: number, height: number }} pixelCrop Crop dimensions
  * @param {number} rotation Rotation in degrees (e.g. 0, 90, 180, 270)
- * @returns {Promise<string>} Cropped image as base64 JPEG Data URL
+ * @returns {Promise<string>} Cropped 256x256 image as a WebP (or JPEG fallback) Data URL
  */
 export async function getCroppedImg(imageSrc, pixelCrop, rotation = 0) {
   const image = await createImage(imageSrc);
@@ -142,8 +145,8 @@ export async function getCroppedImg(imageSrc, pixelCrop, rotation = 0) {
   ctx.translate(-image.naturalWidth / 2, -image.naturalHeight / 2);
   ctx.drawImage(image, 0, 0);
 
-  // Target cropped output canvas (square 400x400 for crisp, lightweight avatar)
-  const targetSize = 400;
+  // Avatars show at up to ~110px, so 256px stays sharp on 2x screens at ~10-20 KB.
+  const targetSize = 256;
   const croppedCanvas = document.createElement('canvas');
   croppedCanvas.width = targetSize;
   croppedCanvas.height = targetSize;
@@ -168,5 +171,7 @@ export async function getCroppedImg(imageSrc, pixelCrop, rotation = 0) {
     targetSize
   );
 
-  return croppedCanvas.toDataURL('image/jpeg', 0.9);
+  // Browsers that can't encode WebP silently return PNG instead, which is much larger; use JPEG there.
+  const webp = croppedCanvas.toDataURL('image/webp', 0.82);
+  return webp.startsWith('data:image/webp') ? webp : croppedCanvas.toDataURL('image/jpeg', 0.85);
 }

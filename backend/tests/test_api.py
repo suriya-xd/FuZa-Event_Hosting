@@ -136,3 +136,15 @@ def test_list_media_filters_base64_in_the_database(monkeypatch):
 
     assert TestClient(app).get("/api/v1/media").status_code == 200
     query.not_.like.assert_called_once_with("media_url", "data:%")
+
+
+def test_profile_update_rejects_inline_base64_pictures():
+    from pydantic import ValidationError
+    from app.schemas.profile import ProfileUpdate
+
+    with pytest.raises(ValidationError):
+        ProfileUpdate(display_picture_url="data:image/jpeg;base64,/9j/4AAQ")
+    with pytest.raises(ValidationError):
+        ProfileUpdate(display_picture_url="https://x.example/" + "a" * 3000)
+    assert ProfileUpdate(display_picture_url="https://abc.supabase.co/storage/v1/object/public/avatars/u/1.webp")
+    assert ProfileUpdate(display_picture_url="").display_picture_url == ""

@@ -391,12 +391,19 @@ export default function App() {
   };
 
   const handleUpdateProfile = async (updatedUser) => {
+    const previousPicture = user?.display_picture_url;
     setUser(updatedUser);
     if (updatedUser?.id) {
-      try {
-        await api.updateProfile(updatedUser.id, updatedUser);
-      } catch (err) {
-        console.warn('Backend updateProfile error:', err);
+      // updateProfile uploads a newly cropped photo first, so `saved` carries its storage URL
+      // in place of the local data: preview.
+      const saved = await api.updateProfile(updatedUser.id, updatedUser);
+      if (saved) {
+        setUser(prev => ({ ...prev, ...saved }));
+      } else {
+        console.warn('Backend updateProfile failed');
+        if (updatedUser.display_picture_url?.startsWith('data:')) {
+          setUser(prev => ({ ...prev, display_picture_url: previousPicture }));
+        }
       }
     }
   };

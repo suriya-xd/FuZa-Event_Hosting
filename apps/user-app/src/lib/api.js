@@ -7,6 +7,9 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || 'https://fuza-axnd.onrender.com/api/v1';
 
+const AVATAR_BUCKET = 'avatars';
+const isDataUrl = (value) => typeof value === 'string' && value.startsWith('data:');
+
 // Every backend call goes through here: the backend identifies the Caller from the
 // Supabase session token, never from a user id the browser sends.
 async function request(url, options = {}) {
@@ -307,12 +310,38 @@ export const api = {
     }
   },
 
+  // Uploads a cropped avatar (a data: URL from getCroppedImg) to the public `avatars` bucket
+  // and returns its public URL. Storage policies only allow writes under the caller's own folder.
+  async uploadAvatar(userId, dataUrl) {
+    const blob = await (await fetch(dataUrl)).blob();
+    const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+    // A new file name per upload, so the URL can be cached forever.
+    const path = `${userId}/${Date.now()}.${ext}`;
+    const bucket = supabase.storage.from(AVATAR_BUCKET);
+    const { error } = await bucket.upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+    if (error) throw error;
+
+    // Best effort: remove this user's previous avatars.
+    try {
+      const { data: files } = await bucket.list(userId);
+      const stale = (files || []).map(f => `${userId}/${f.name}`).filter(p => p !== path);
+      if (stale.length) await bucket.remove(stale);
+    } catch (_) {}
+
+    return bucket.getPublicUrl(path).data.publicUrl;
+  },
+
   async updateProfile(userId, profileData) {
     try {
+      let body = profileData;
+      if (isDataUrl(profileData?.display_picture_url)) {
+        const url = await this.uploadAvatar(userId, profileData.display_picture_url);
+        body = { ...profileData, display_picture_url: url };
+      }
       const res = await request(`${BACKEND_API_URL}/profiles/me`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(profileData)
+        body: JSON.stringify(body)
       });
       if (!res.ok) throw new Error('Failed to update profile');
       return await res.json();
@@ -557,13 +586,18 @@ export const api = {
 
     const resolvedPhone = phone ? phone.trim() : (emergency_contact_phone ? emergency_contact_phone.trim() : null);
 
+    // A cropped photo is uploaded once the account exists. It must never go into auth metadata:
+    // Supabase copies that into every session token.
+    const defaultAvatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`;
+    const pendingAvatar = isDataUrl(display_picture_url) ? display_picture_url : null;
+
     const metadata = {
       name: name.trim(),
       username: cleanUsername,
       phone: resolvedPhone,
       emergency_contact_name: emergency_contact_name ? emergency_contact_name.trim() : null,
       emergency_contact_phone: emergency_contact_phone ? emergency_contact_phone.trim() : resolvedPhone,
-      display_picture_url: display_picture_url ? display_picture_url.trim() : `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`,
+      display_picture_url: (!pendingAvatar && display_picture_url) ? display_picture_url.trim() : defaultAvatar,
       position: position || 'Midfielder',
       role: 'user'
     };
@@ -598,9 +632,15 @@ export const api = {
         ...metadata
       };
 
-      // Automatically attempt login or session store
-      if (data?.session) {
-        // Active Supabase session available
+      if (pendingAvatar && data?.session && data?.user?.id) {
+        try {
+          const url = await this.uploadAvatar(data.user.id, pendingAvatar);
+          const saved = await this.updateProfile(data.user.id, { display_picture_url: url });
+          if (saved) newUser.display_picture_url = url;
+        } catch (err) {
+          // The account still works with the default avatar; the photo can be re-added from the profile.
+          console.warn('Avatar upload after sign up failed:', err);
+        }
       }
 
       return newUser;
