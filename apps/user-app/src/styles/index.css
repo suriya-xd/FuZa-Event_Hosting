@@ -475,3 +475,12 @@ a {
 @media (max-width: 767px) {
   .btn-stack-mobile--reverse { flex-direction: column-reverse; }
 }
+
+/* Card grids: columns fill the row so a few cards never leave a hole; a lone card stays a sensible width */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.card-grid > :only-child {
+  max-width: 560px;
+}

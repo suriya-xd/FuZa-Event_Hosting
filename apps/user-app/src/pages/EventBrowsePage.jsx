@@ -156,11 +156,7 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
 
       {/* Event Grid */}
       {filteredEvents.length > 0 ? (
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
-          gap: '20px'
-        }}>
+        <div className="card-grid" style={{ gap: '20px' }}>
           {filteredEvents.map(event => (
             <EventCard
               key={event.id}

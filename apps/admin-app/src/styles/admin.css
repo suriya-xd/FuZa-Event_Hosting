@@ -593,3 +593,17 @@ select.admin-input {
 
 /* Tab icons keep their size when the tabs share the row equally */
 .admin-scroll-tabs button svg { flex-shrink: 0; }
+
+/* Card grids: columns fill the row so a few cards never leave a hole; a lone card stays a sensible width */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.card-grid > :only-child {
+  max-width: 560px;
+}
+
+/* Three stat cards on mobile: the first spans the row so no card is left alone */
+@media (max-width: 767px) {
+  .stat-grid > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+}

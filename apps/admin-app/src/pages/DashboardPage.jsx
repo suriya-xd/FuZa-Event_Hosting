@@ -227,11 +227,7 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
         )}
 
         {/* Fixtures Grid (Cards) */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
-          gap: '14px'
-        }}>
+        <div className="card-grid" style={{ gap: '14px' }}>
           {events.map((ev) => {
             const badge = getStatusBadge(ev);
 

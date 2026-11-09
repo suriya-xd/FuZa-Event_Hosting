@@ -25,7 +25,7 @@ export default function AnalyticsPage({ events = [] }) {
       </div>
 
       {/* KPI Cards (Responsive grid: 2-column on mobile, 3-column on desktop) */}
-      <div style={{
+      <div className="stat-grid" style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
         gap: '12px',

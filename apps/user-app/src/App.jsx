@@ -449,7 +449,7 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <main style={{ flex: 1, paddingBottom: user ? 'calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 20px)' : '40px' }}>
+      <main style={{ flex: 1, paddingBottom: '24px' }}>
         {activePage === 'browse' && (
           <EventBrowsePage
             events={events}

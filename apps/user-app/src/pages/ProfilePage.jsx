@@ -251,10 +251,9 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
                 />
               </div>
             </div>
-          </div>
 
-          {/* Football Position */}
-          <div>
+            {/* Football Position */}
+            <div>
             <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
               Primary Football Position
             </label>
@@ -269,6 +268,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
               <option value="Midfielder">Midfielder (MID)</option>
               <option value="Forward">Forward (FWD)</option>
             </select>
+            </div>
           </div>
 
           {/* Emergency Contact */}
