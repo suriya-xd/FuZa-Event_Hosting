@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { avatarUrl } from '../lib/avatar';
 import {
   Users,
   UserPlus,
@@ -397,7 +398,7 @@ export default function AdminUsersPage({
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <img
-                            src={admin.display_picture_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
+                            src={avatarUrl(admin)}
                             alt={admin.name}
                             style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(236, 199, 46, 0.4)' }}
                           />
@@ -471,7 +472,7 @@ export default function AdminUsersPage({
                   {/* Avatar & Info */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <img
-                      src={admin.display_picture_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
+                      src={avatarUrl(admin)}
                       alt={admin.name}
                       style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(236, 199, 46, 0.4)' }}
                     />

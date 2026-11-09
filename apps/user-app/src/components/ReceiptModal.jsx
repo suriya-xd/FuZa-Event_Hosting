@@ -1,17 +1,12 @@
 import React from 'react';
 import { X, CheckCircle2, Receipt, Download, Calendar, MapPin, Hash, CreditCard } from 'lucide-react';
 
+import { formatDateTime, formatRupees } from '../lib/format';
 export default function ReceiptModal({ receipt, event, onClose }) {
   if (!receipt || !event) return null;
 
   const paidDate = receipt.paid_at ? new Date(receipt.paid_at) : new Date();
-  const formattedPaidDate = paidDate.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const formattedPaidDate = formatDateTime(paidDate);
 
   const printReceipt = () => {
     window.print();
@@ -100,7 +95,7 @@ export default function ReceiptModal({ receipt, event, onClose }) {
           }}>
             <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Total Paid</span>
             <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--accent-gold)' }}>
-              ₹{((receipt.amount_cents || event.cost_cents || 0) / 100).toFixed(2)}
+              {formatRupees(receipt.amount_cents || event.cost_cents || 0)}
             </span>
           </div>
 

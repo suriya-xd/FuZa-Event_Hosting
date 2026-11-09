@@ -1,6 +1,7 @@
 import React from 'react';
 import { Users, TrendingUp, ArrowRight, Calendar } from 'lucide-react';
 
+import { formatDate, formatRupees } from '../lib/format';
 export default function AnalyticsPage({ events = [] }) {
   // Aggregate mock & dynamic analytics metrics
   const totalRevenue = events.reduce((acc, e) => acc + ((e.participant_count || 0) * (e.cost_cents || 0)), 0);
@@ -35,7 +36,7 @@ export default function AnalyticsPage({ events = [] }) {
             Total Revenue
           </div>
           <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--accent-gold)', margin: '4px 0', lineHeight: 1.15 }}>
-            ₹{(totalRevenue / 100).toFixed(0)}
+            {formatRupees(totalRevenue)}
           </div>
           <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Verified bookings</div>
         </div>

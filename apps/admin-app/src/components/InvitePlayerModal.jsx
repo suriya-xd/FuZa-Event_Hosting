@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { adminApi, USER_APP_URL } from '../lib/api';
 
+import { formatDateTime } from '../lib/format';
 const POSITIONS = [
   { value: 'Goalkeeper', label: 'GK', name: 'Goalkeeper', color: '#ECC72E', bg: 'rgba(236, 199, 46, 0.18)', border: 'rgba(236, 199, 46, 0.45)' },
   { value: 'Defender', label: 'DEF', name: 'Defender', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.18)', border: 'rgba(56, 189, 248, 0.45)' },
@@ -216,13 +217,7 @@ export default function InvitePlayerModal({
 
   // Formatted date and venue
   const formattedDate = event?.event_date
-    ? new Date(event.event_date).toLocaleDateString('en-GB', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit'
-      })
+    ? formatDateTime(event.event_date)
     : '';
 
   const matchUrl = `${USER_APP_URL}/event/${event?.share_slug || event?.id}`;

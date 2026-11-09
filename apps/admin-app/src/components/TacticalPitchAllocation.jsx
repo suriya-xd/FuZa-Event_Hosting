@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { avatarUrl } from '../lib/avatar';
 import {
   Plus,
   Users,
@@ -370,11 +371,11 @@ export default function TacticalPitchAllocation({
       {/* Notice Banner */}
       {notice && (
         <div style={{
-          background: 'rgba(212, 249, 50, 0.16)',
-          border: '1px solid rgba(212, 249, 50, 0.4)',
+          background: 'rgba(236, 199, 46, 0.16)',
+          border: '1px solid rgba(236, 199, 46, 0.4)',
           borderRadius: '10px',
           padding: '10px 16px',
-          color: '#d4f932',
+          color: 'var(--accent-gold)',
           fontSize: '0.85rem',
           fontWeight: 700,
           display: 'flex',
@@ -600,7 +601,7 @@ export default function TacticalPitchAllocation({
                         }}
                       >
                         <img
-                          src={player.display_picture_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${player.name}`}
+                          src={avatarUrl(player)}
                           alt={player.name}
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                           onError={(e) => {
@@ -865,7 +866,7 @@ export default function TacticalPitchAllocation({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Users size={16} style={{ color: '#d4f932' }} />
+            <Users size={16} style={{ color: 'var(--accent-gold)' }} />
             <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-main)' }}>
               Unassigned Squad Bench ({unassignedPlayers.length})
             </span>
@@ -919,7 +920,7 @@ export default function TacticalPitchAllocation({
                   flexShrink: 0
                 }}>
                   <img
-                    src={p.display_picture_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${p.name}`}
+                    src={avatarUrl(p)}
                     alt={p.name}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
@@ -1124,7 +1125,7 @@ function AssignPlayerModal({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                       <div style={{ width: '32px', height: '32px', borderRadius: '50%', overflow: 'hidden', background: '#0d2615' }}>
                         <img
-                          src={p.display_picture_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${p.name}`}
+                          src={avatarUrl(p)}
                           alt={p.name}
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
@@ -1317,7 +1318,7 @@ function EditAllocatedPlayerModal({
               border: `2px solid ${team.color}`
             }}>
               <img
-                src={player.display_picture_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${player.name}`}
+                src={avatarUrl(player)}
                 alt={player.name}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />

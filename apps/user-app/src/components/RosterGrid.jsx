@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { User, Shield, Users, Trophy } from 'lucide-react';
 import UserTeamsPitchView, { getTeamConfig } from './UserTeamsPitchView';
 
+import { avatarUrl } from '../lib/avatar';
 export default function RosterGrid({ 
   participants = [], 
   maxParticipants = 14, 
@@ -244,7 +245,7 @@ export default function RosterGrid({
                   {/* Player Avatar */}
                   <div style={{ position: 'relative' }}>
                     <img 
-                      src={player.display_picture_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${player.name}`} 
+                      src={avatarUrl(player)} 
                       alt={player.name}
                       style={{
                         width: '44px',

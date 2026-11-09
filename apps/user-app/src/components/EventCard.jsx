@@ -1,23 +1,16 @@
 import React from 'react';
 import { Calendar, MapPin, Users, ArrowRight, CheckCircle2 } from 'lucide-react';
 
+import { formatDate, formatTime, formatPrice } from '../lib/format';
 export default function EventCard({ event, onSelect, isRegistered }) {
   const eventDate = new Date(event.event_date);
-  const formattedDate = eventDate.toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric'
-  });
-  const formattedTime = eventDate.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const formattedDate = formatDate(eventDate);
+  const formattedTime = formatTime(eventDate);
 
   const spotsLeft = Math.max(0, event.max_participants - (event.participant_count || 0));
   const isFull = spotsLeft === 0;
 
-  const costFormatted = event.cost_cents === 0 ? 'FREE' : `₹${(event.cost_cents / 100).toFixed(2)}`;
+  const costFormatted = formatPrice(event.cost_cents);
 
   return (
     <div 

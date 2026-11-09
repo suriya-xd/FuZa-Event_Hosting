@@ -22,7 +22,7 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
   });
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
+    <div style={{ maxWidth: 'var(--container-wide)', margin: '0 auto', padding: '32px var(--page-gutter) 60px var(--page-gutter)' }}>
       {/* Hero Banner */}
       <div
         className="glass-panel"

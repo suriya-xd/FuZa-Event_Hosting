@@ -26,6 +26,11 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --bottom-nav-height: 64px;
+  /* Layout: shared page widths and the side gutter (mobile and desktop) */
+  --container-wide: 1200px;
+  --container-narrow: 1000px;
+  --container-form: 720px;
+  --page-gutter: 20px;
 }
 
 * {
@@ -106,14 +111,14 @@ button {
 
 /* Page Containers */
 .admin-page-container {
-  max-width: 1200px;
+  max-width: var(--container-wide);
   margin: 0 auto;
-  padding: 32px 20px 60px 20px;
+  padding: 32px var(--page-gutter) 60px var(--page-gutter);
 }
 
 @media (max-width: 767px) {
   .admin-page-container {
-    padding: 16px 14px calc(var(--bottom-nav-height) + var(--safe-bottom) + 24px) 14px !important;
+    padding: 16px var(--page-gutter) calc(var(--bottom-nav-height) + var(--safe-bottom) + 24px) var(--page-gutter) !important;
   }
 }
 
@@ -457,4 +462,20 @@ select.admin-input {
   .admin-modal-body {
     padding: 18px 16px !important;
   }
+}
+
+/* Custom Scrollbar (matches the user app, so modals and lists never show the light native bar) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--pitch-green);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-gold);
 }

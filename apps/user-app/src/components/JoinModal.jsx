@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { api } from '../lib/api';
 import { generateInviteUrl, getInviteShareMessage } from '../lib/referral';
 
+import { formatRupees } from '../lib/format';
 function WhatsAppIcon({ size = 20, color = 'currentColor', style = {} }) {
   return (
     <svg 
@@ -32,10 +33,9 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
   const hasVipPass = Boolean(vipPassToken);
   const isFree = event.cost_cents === 0 || hasVipPass;
 
-  const symbol = '₹';
   const costFormatted = isFree
     ? (hasVipPass ? 'FREE (VIP Invite)' : 'FREE')
-    : `${symbol}${(event.cost_cents / 100).toFixed(2)}`;
+    : formatRupees(event.cost_cents);
 
   const handlePayAndJoin = async () => {
     setIsProcessing(true);

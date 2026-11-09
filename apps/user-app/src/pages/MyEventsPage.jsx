@@ -3,6 +3,7 @@ import { Calendar, Trophy, Receipt, Image, Clock, MapPin, CheckCircle2, ChevronR
 import CalendarButton from '../components/CalendarButton';
 import { getTeamConfig } from '../components/UserTeamsPitchView';
 
+import { formatDate, formatTime } from '../lib/format';
 export default function MyEventsPage({ 
   registeredEvents = [], 
   mediaList = [], 
@@ -20,7 +21,7 @@ export default function MyEventsPage({
   const displayedMatches = tab === 'upcoming' ? upcomingMatches : pastMatches;
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
+    <div style={{ maxWidth: 'var(--container-narrow)', margin: '0 auto', padding: '32px var(--page-gutter) 60px var(--page-gutter)' }}>
       <div style={{ marginBottom: '28px' }}>
         <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
           My Match Participation
@@ -88,16 +89,8 @@ export default function MyEventsPage({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {displayedMatches.map(match => {
             const matchDate = new Date(match.event_date);
-            const dateStr = matchDate.toLocaleDateString('en-GB', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric'
-            });
-            const timeStr = matchDate.toLocaleTimeString('en-GB', {
-              hour: '2-digit',
-              minute: '2-digit'
-            });
+            const dateStr = formatDate(matchDate);
+            const timeStr = formatTime(matchDate);
 
             // Check if user is allocated to a team for this match
             let assignedTeam = null;

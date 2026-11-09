@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Shield, Users, Check, Share2, Copy, Sparkles, User, Award } from 'lucide-react';
 
+import { avatarUrl } from '../lib/avatar';
 const TEAM_PALETTES = [
   { color: '#d4f932', glow: 'rgba(212, 249, 50, 0.65)', bgActive: '#d4f932', textActive: '#0d2615', badge: '🟡', bibName: 'Volt Yellow' },
   { color: '#34d399', glow: 'rgba(52, 211, 153, 0.65)', bgActive: '#34d399', textActive: '#0d2615', badge: '🟢', bibName: 'Emerald Green' },
@@ -640,7 +641,7 @@ export default function UserTeamsPitchView({
                         }}
                       >
                         <img
-                          src={player.display_picture_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${player.name}`}
+                          src={avatarUrl(player)}
                           alt={player.name}
                           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                           onError={(e) => {
@@ -825,7 +826,7 @@ export default function UserTeamsPitchView({
                 {/* Avatar */}
                 <div style={{ position: 'relative' }}>
                   <img
-                    src={player.display_picture_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${player.name}`}
+                    src={avatarUrl(player)}
                     alt={player.name}
                     style={{
                       width: '40px',

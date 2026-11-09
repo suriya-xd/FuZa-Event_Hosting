@@ -4,6 +4,7 @@ import { api, supabase } from '../lib/api';
 import ImageCropperModal from './ImageCropperModal';
 import { validateImageFile, checkImageCanLoad } from '../lib/imageUtils';
 
+import { fallbackAvatar } from '../lib/avatar';
 export default function AuthModal({ initialMode = 'login', onSuccess, onClose }) {
   const [mode, setMode] = useState(initialMode); // 'login' | 'signup' | 'forgot' | 'reset'
   const [step, setStep] = useState(1); // Sign-up wizard step 1, 2
@@ -189,7 +190,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
         username: username.trim().replace(/^@/, ''),
         phone: phone.trim(),
         name: name.trim(),
-        display_picture_url: displayPicture || `https://api.dicebear.com/7.x/bottts/svg?seed=${username.trim()}`,
+        display_picture_url: displayPicture || fallbackAvatar(username.trim()),
         position,
         emergency_contact_name: emergencyContactName.trim(),
         emergency_contact_phone: emergencyContactPhone ? emergencyContactPhone.trim() : phone.trim()

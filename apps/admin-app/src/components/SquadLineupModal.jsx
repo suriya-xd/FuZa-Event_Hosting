@@ -25,6 +25,8 @@ import TacticalPitchAllocation from './TacticalPitchAllocation';
 import InvitePlayerModal from './InvitePlayerModal';
 import RemoveParticipantModal from './RemoveParticipantModal';
 
+import { avatarUrl } from '../lib/avatar';
+import { formatDateTime } from '../lib/format';
 const POSITION_COLORS = {
   GK: { bg: 'rgba(236, 199, 46, 0.18)', border: 'rgba(236, 199, 46, 0.45)', text: '#ECC72E', label: 'Goalkeeper' },
   DEF: { bg: 'rgba(56, 189, 248, 0.18)', border: 'rgba(56, 189, 248, 0.45)', text: '#38bdf8', label: 'Defender' },
@@ -308,16 +310,6 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
     setTimeout(() => setActionNotice(null), 3000);
   };
 
-  const getInitials = (name, username) => {
-    if (name && name.trim()) {
-      const parts = name.trim().split(/\s+/);
-      if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-      return parts[0].slice(0, 2).toUpperCase();
-    }
-    if (username) return username.slice(0, 2).toUpperCase();
-    return 'FZ';
-  };
-
   const emptySpotsCount = Math.max(0, maxParticipants - participantCount);
 
   return (
@@ -442,17 +434,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <Calendar size={13} style={{ color: 'var(--accent-gold)' }} />
                   <span>
-                    {new Date(currentEvent.event_date).toLocaleDateString('en-GB', {
-                      weekday: 'short',
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric'
-                    })}{' '}
-                    •{' '}
-                    {new Date(currentEvent.event_date).toLocaleTimeString('en-GB', {
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })}
+                    {formatDateTime(currentEvent.event_date)}
                   </span>
                 </div>
               )}
@@ -655,10 +637,10 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: viewMode === 'pitch' ? '#d4f932' : 'rgba(255, 255, 255, 0.05)',
+                  background: viewMode === 'pitch' ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.05)',
                   color: viewMode === 'pitch' ? '#0d2615' : 'var(--text-muted)',
-                  border: viewMode === 'pitch' ? '1.5px solid #d4f932' : '1px solid rgba(255, 255, 255, 0.1)',
-                  boxShadow: viewMode === 'pitch' ? '0 0 14px rgba(212, 249, 50, 0.35)' : 'none',
+                  border: viewMode === 'pitch' ? '1.5px solid var(--accent-gold)' : '1px solid rgba(255, 255, 255, 0.1)',
+                  boxShadow: viewMode === 'pitch' ? '0 0 14px rgba(236, 199, 46, 0.35)' : 'none',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease'
                 }}
@@ -862,11 +844,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                                   fontWeight: 800,
                                   color: 'var(--accent-gold)'
                                 }}>
-                                  {p.display_picture_url ? (
-                                    <img src={p.display_picture_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                  ) : (
-                                    getInitials(p.name, p.username)
-                                  )}
+                                  <img src={avatarUrl(p)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                 </div>
                                 <div>
                                   <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -1108,21 +1086,11 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                           flexShrink: 0
                         }}
                       >
-                        {player.display_picture_url ? (
-                          <img
-                            src={player.display_picture_url}
-                            alt={player.name || player.username}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            onError={(e) => {
-                              e.target.style.display = 'none';
-                              e.target.parentElement.innerText = getInitials(player.name, player.username);
-                            }}
-                          />
-                        ) : (
-                          <span style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--accent-gold)' }}>
-                            {getInitials(player.name, player.username)}
-                          </span>
-                        )}
+                        <img
+                          src={avatarUrl(player)}
+                          alt={player.name || player.username}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
                       </div>
 
                       {/* Name & Username */}
@@ -1155,12 +1123,7 @@ export default function SquadLineupModal({ event, onClose, onUpdateEvent }) {
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginTop: '3px' }}>
                           Registered:{' '}
                           {player.registered_at
-                            ? new Date(player.registered_at).toLocaleString('en-GB', {
-                                day: 'numeric',
-                                month: 'short',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })
+                            ? formatDateTime(player.registered_at)
                             : 'Confirmed'}
                         </div>
                       </div>

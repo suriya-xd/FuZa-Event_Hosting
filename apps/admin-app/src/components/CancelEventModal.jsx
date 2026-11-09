@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, XCircle, AlertTriangle, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 
+import { formatDate, formatRupees } from '../lib/format';
 export default function CancelEventModal({ event, onConfirm, onClose, isCancelling, cancelResult }) {
   const participantCount = event.participant_count || event.participants?.length || 0;
   const hasPaidRegistrations = participantCount > 0 && (event.cost_cents || 0) > 0;
@@ -118,14 +119,14 @@ export default function CancelEventModal({ event, onConfirm, onClose, isCancelli
               }}>
                 <div style={{ fontWeight: 700, color: '#fff', marginBottom: '4px', fontSize: '0.92rem' }}>{event.title}</div>
                 <div style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.5)', marginBottom: '8px' }}>
-                  {event.venue_name} • {new Date(event.event_date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
+                  {event.venue_name} • {formatDate(event.event_date)}
                 </div>
                 <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.7)' }}>
                     👥 <strong style={{ color: '#fff' }}>{participantCount}</strong> players
                   </span>
                   <span style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.7)' }}>
-                    ₹ <strong style={{ color: '#ECC72E' }}>{(event.cost_cents / 100).toFixed(0)}</strong> per player
+                    <strong style={{ color: '#ECC72E' }}>{formatRupees(event.cost_cents)}</strong> per player
                   </span>
                 </div>
               </div>

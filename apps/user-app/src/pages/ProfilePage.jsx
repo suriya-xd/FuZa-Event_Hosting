@@ -3,6 +3,7 @@ import { User, Phone, Shield, Save, CheckCircle2, AlertCircle, Upload, Trash2, L
 import ImageCropperModal from '../components/ImageCropperModal';
 import { validateImageFile, checkImageCanLoad } from '../lib/imageUtils';
 
+import { fallbackAvatar } from '../lib/avatar';
 export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPolicy }) {
   const [name, setName] = useState(user?.name || '');
   const [username, setUsername] = useState(user?.username || '');
@@ -64,7 +65,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
   };
 
   return (
-    <div style={{ maxWidth: '720px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
+    <div style={{ maxWidth: 'var(--container-form)', margin: '0 auto', padding: '32px var(--page-gutter) 60px var(--page-gutter)' }}>
       <div style={{ marginBottom: '28px' }}>
         <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
           Player Profile
@@ -98,7 +99,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout, onOpenPol
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '20px', borderBottom: '1px solid var(--border-glass)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
               <img
-                src={displayPic || `https://api.dicebear.com/7.x/bottts/svg?seed=${name || 'player'}`}
+                src={displayPic || fallbackAvatar(name)}
                 alt="Avatar Preview"
                 style={{
                   width: '76px',

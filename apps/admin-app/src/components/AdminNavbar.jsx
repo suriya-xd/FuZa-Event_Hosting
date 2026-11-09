@@ -6,10 +6,10 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
   // Each tab shows only for Roles the backend will actually serve.
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: LayoutDashboard, minRole: 'organizer' },
-    { id: 'create-event', label: 'Create Fixture', shortLabel: 'New Fixture', icon: PlusCircle, minRole: 'organizer' },
-    { id: 'media-manager', label: 'Media Uploads', shortLabel: 'Media', icon: Image, minRole: 'media_manager' },
-    { id: 'analytics', label: 'Analytics & Turnout', shortLabel: 'Analytics', icon: BarChart3, minRole: 'organizer' },
-    { id: 'users', label: 'Team & Admins', shortLabel: 'Admins', icon: Users, minRole: 'super_admin' },
+    { id: 'create-event', label: 'New Fixture', shortLabel: 'New Fixture', icon: PlusCircle, minRole: 'organizer' },
+    { id: 'media-manager', label: 'Media', shortLabel: 'Media', icon: Image, minRole: 'media_manager' },
+    { id: 'analytics', label: 'Analytics', shortLabel: 'Analytics', icon: BarChart3, minRole: 'organizer' },
+    { id: 'users', label: 'Admins', shortLabel: 'Admins', icon: Users, minRole: 'super_admin' },
   ].filter(item => hasRole(adminUser?.role, item.minRole));
 
   return (
@@ -27,9 +27,9 @@ export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogo
         paddingTop: 'var(--safe-top)'
       }}>
         <div style={{
-          maxWidth: '1300px',
+          maxWidth: 'var(--container-wide)',
           margin: '0 auto',
-          padding: '10px 16px',
+          padding: '10px var(--page-gutter)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',

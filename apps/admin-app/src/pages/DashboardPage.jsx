@@ -7,6 +7,7 @@ import CancelEventModal from '../components/CancelEventModal';
 import SquadLineupModal from '../components/SquadLineupModal';
 import InvitePlayerModal from '../components/InvitePlayerModal';
 
+import { formatDateTime, formatPrice } from '../lib/format';
 export default function DashboardPage({ events = [], onNavigate, onEditEvent, onDeleteEvent, onCancelEvent, onUpdateEvent }) {
   const [copiedId, setCopiedId] = useState(null);
 
@@ -75,7 +76,7 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
     const count = ev.participant_count || (ev.participants?.length || 0);
     const max = ev.max_participants || 14;
     if (ev.is_cancelled) return { label: 'CANCELLED', bg: 'rgba(168,85,247,0.15)', color: '#c084fc' };
-    if (count >= max) return { label: 'FULL', bg: 'rgba(239,68,68,0.15)', color: '#f87171' };
+    if (count >= max) return { label: 'Fixture Full', bg: 'rgba(239,68,68,0.15)', color: '#f87171' };
     return { label: `${count}/${max}`, bg: 'rgba(236,199,46,0.15)', color: 'var(--accent-gold)' };
   };
 
@@ -317,10 +318,10 @@ export default function DashboardPage({ events = [], onNavigate, onEditEvent, on
                   borderRadius: '8px'
                 }}>
                   <span style={{ fontWeight: 500 }}>
-                    {new Date(ev.event_date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} • {new Date(ev.event_date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                    {formatDateTime(ev.event_date)}
                   </span>
                   <strong style={{ color: 'var(--accent-gold)', fontSize: '0.92rem' }}>
-                    {ev.cost_cents === 0 ? 'FREE' : `₹${(ev.cost_cents / 100).toFixed(0)}`}
+                    {formatPrice(ev.cost_cents)}
                   </strong>
                 </div>
 

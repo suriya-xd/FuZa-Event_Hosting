@@ -5,6 +5,7 @@ import CalendarButton from '../components/CalendarButton';
 import { generateInviteUrl, getStoredAttribution } from '../lib/referral';
 import { api } from '../lib/api';
 
+import { formatDate, formatTime, formatRupees } from '../lib/format';
 const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/ItflrvRuD37D2Gi5hj7mnd';
 
 function WhatsAppIcon({ size = 20, color = 'currentColor', style = {} }) {
@@ -112,16 +113,8 @@ export default function EventDetailPage({
   if (!activeEvent) return null;
 
   const eventDate = new Date(activeEvent.event_date);
-  const formattedDate = eventDate.toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
-  const formattedTime = eventDate.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const formattedDate = formatDate(eventDate);
+  const formattedTime = formatTime(eventDate);
 
   const confirmedCount = Math.max(liveParticipants.length, activeEvent.participant_count || 0);
   const spotsLeft = Math.max(0, activeEvent.max_participants - confirmedCount);
@@ -133,7 +126,7 @@ export default function EventDetailPage({
   const hasValidVipPass = Boolean(vipPassToken && (!vipPassStatus || vipPassStatus.valid));
   const isVipPassInvalid = Boolean(vipPassToken && vipPassStatus && !vipPassStatus.valid);
 
-  const costFormatted = (activeEvent.cost_cents === 0 || hasValidVipPass) ? 'FREE' : `₹${(activeEvent.cost_cents / 100).toFixed(2)}`;
+  const costFormatted = (activeEvent.cost_cents === 0 || hasValidVipPass) ? 'FREE' : formatRupees(activeEvent.cost_cents);
 
   const handleCopyShareLink = () => {
     const url = generateInviteUrl(activeEvent, user, 'share_button');
@@ -149,7 +142,7 @@ export default function EventDetailPage({
   };
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '24px 20px 60px 20px' }}>
+    <div style={{ maxWidth: 'var(--container-narrow)', margin: '0 auto', padding: '24px var(--page-gutter) 60px var(--page-gutter)' }}>
       {/* Back button and share button */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
         <button

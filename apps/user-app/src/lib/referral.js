@@ -1,3 +1,4 @@
+import { formatDate } from './format';
 /**
  * Referral & UTM Tracking Utilities for FuZa Football
  */
@@ -45,7 +46,7 @@ export function getInviteShareMessage(event, user, source = 'whatsapp') {
   if (event.event_date) {
     try {
       const d = new Date(event.event_date);
-      dateStr = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+      dateStr = formatDate(d);
     } catch (e) {}
   }
 

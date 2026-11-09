@@ -233,9 +233,9 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <label style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Shield size={14} style={{ color: '#d4f932' }} /> Game Match Format *
+                  <Shield size={14} style={{ color: 'var(--accent-gold)' }} /> Game Match Format *
                 </label>
-                <span style={{ fontSize: '0.74rem', color: '#d4f932', fontWeight: 700 }}>
+                <span style={{ fontSize: '0.74rem', color: 'var(--accent-gold)', fontWeight: 700 }}>
                   Active: {gameFormat} ({gameFormat === '5v5' ? '5 on pitch' : gameFormat === '7v7' ? '7 on pitch' : gameFormat === '9v9' ? '9 on pitch' : '11 on pitch'})
                 </span>
               </div>
@@ -259,10 +259,10 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
                       style={{
                         padding: '12px 10px',
                         borderRadius: '10px',
-                        background: isSelected ? 'rgba(212, 249, 50, 0.16)' : 'rgba(255, 255, 255, 0.04)',
-                        border: isSelected ? '2px solid #d4f932' : '1px solid rgba(255, 255, 255, 0.12)',
-                        color: isSelected ? '#d4f932' : 'var(--text-muted)',
-                        boxShadow: isSelected ? '0 0 12px rgba(212, 249, 50, 0.3)' : 'none',
+                        background: isSelected ? 'rgba(236, 199, 46, 0.16)' : 'rgba(255, 255, 255, 0.04)',
+                        border: isSelected ? '2px solid var(--accent-gold)' : '1px solid rgba(255, 255, 255, 0.12)',
+                        color: isSelected ? 'var(--accent-gold)' : 'var(--text-muted)',
+                        boxShadow: isSelected ? '0 0 12px rgba(236, 199, 46, 0.3)' : 'none',
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',

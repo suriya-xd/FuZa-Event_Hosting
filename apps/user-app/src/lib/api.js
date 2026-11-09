@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
+import { fallbackAvatar } from './avatar';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://demo.supabase.co';
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'demo-anon-key';
 
@@ -588,7 +589,7 @@ export const api = {
 
     // A cropped photo is uploaded once the account exists. It must never go into auth metadata:
     // Supabase copies that into every session token.
-    const defaultAvatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${cleanUsername}`;
+    const defaultAvatar = fallbackAvatar(cleanUsername);
     const pendingAvatar = isDataUrl(display_picture_url) ? display_picture_url : null;
 
     const metadata = {

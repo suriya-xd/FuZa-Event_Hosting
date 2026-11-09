@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Image, Upload, Tag, CheckCircle2, Trash2, X, Eye, Filter, FolderPlus, ArrowRight } from 'lucide-react';
 
+import { formatDate } from '../lib/format';
 export default function MediaManagerPage({ mediaList = [], events = [], onAddMedia, onDeleteMedia }) {
   const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'view'
   const [stagedImages, setStagedImages] = useState([]);
@@ -321,7 +322,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                   <option value="">-- General Match Highlight (No specific fixture) --</option>
                   {sortedEvents.map(ev => (
                     <option key={ev.id} value={ev.id}>
-                      {ev.title} ({new Date(ev.event_date).toLocaleDateString('en-GB')})
+                      {ev.title} ({formatDate(ev.event_date)})
                     </option>
                   ))}
                 </select>
@@ -415,7 +416,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                               <option value="">-- General Match Highlight --</option>
                               {sortedEvents.map(ev => (
                                 <option key={ev.id} value={ev.id}>
-                                  {ev.title} ({new Date(ev.event_date).toLocaleDateString('en-GB')})
+                                  {ev.title} ({formatDate(ev.event_date)})
                                 </option>
                               ))}
                             </select>
@@ -500,7 +501,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                           <option value="">-- General Match Highlight --</option>
                           {sortedEvents.map(ev => (
                             <option key={ev.id} value={ev.id}>
-                              {ev.title} ({new Date(ev.event_date).toLocaleDateString('en-GB')})
+                              {ev.title} ({formatDate(ev.event_date)})
                             </option>
                           ))}
                         </select>
@@ -566,7 +567,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                 <option value="">All Events & Highlights</option>
                 {sortedEvents.map(ev => (
                   <option key={ev.id} value={ev.id}>
-                    {ev.title} ({new Date(ev.event_date).toLocaleDateString('en-GB')})
+                    {ev.title} ({formatDate(ev.event_date)})
                   </option>
                 ))}
               </select>
@@ -637,7 +638,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                   {/* Card bottom bar */}
                   <div style={{ padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', background: 'rgba(0, 0, 0, 0.2)' }}>
                     <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
-                      {new Date(media.uploaded_at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                      {formatDate(media.uploaded_at || Date.now())}
                     </span>
                     <button
                       onClick={() => onDeleteMedia(media.id)}

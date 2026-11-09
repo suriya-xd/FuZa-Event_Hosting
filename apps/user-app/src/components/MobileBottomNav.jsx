@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Image, Trophy, User } from 'lucide-react';
 
+import { avatarUrl } from '../lib/avatar';
 export default function MobileBottomNav({ activePage, setActivePage, registeredCount = 0, user, onLogin }) {
   const triggerHaptic = () => {
     if (typeof window !== 'undefined' && window.navigator && window.navigator.vibrate) {
@@ -189,9 +190,9 @@ export default function MobileBottomNav({ activePage, setActivePage, registeredC
               boxShadow: '0 0 8px var(--accent-gold-glow)'
             }} />
           )}
-          {user?.display_picture_url ? (
+          {user ? (
             <img 
-              src={user.display_picture_url} 
+              src={avatarUrl(user)} 
               alt="Profile" 
               style={{
                 width: '22px',

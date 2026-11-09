@@ -45,6 +45,11 @@
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --bottom-nav-height: 64px;
+  /* Layout: shared page widths and the side gutter (mobile and desktop) */
+  --container-wide: 1200px;
+  --container-narrow: 1000px;
+  --container-form: 720px;
+  --page-gutter: 20px;
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --touch-target-min: 44px;
 }

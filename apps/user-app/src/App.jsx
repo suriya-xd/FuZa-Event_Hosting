@@ -530,8 +530,9 @@ export default function App() {
         background: 'rgba(10, 14, 23, 0.95)'
       }}>
         <div style={{
-          maxWidth: '1200px',
+          maxWidth: 'var(--container-wide)',
           margin: '0 auto',
+          padding: '0 var(--page-gutter)',
           display: 'flex',
           justify: 'space-between',
           alignItems: 'center',

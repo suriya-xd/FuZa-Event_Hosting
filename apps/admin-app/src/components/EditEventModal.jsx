@@ -175,8 +175,8 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
             {/* Game Format: 5v5, 7v7, 9v9, 11v11 */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <label style={labelStyle}><Shield size={13} style={{ display: 'inline', marginRight: '5px', color: '#d4f932' }} />Game Match Format *</label>
-                <span style={{ fontSize: '0.72rem', color: '#d4f932', fontWeight: 700 }}>{gameFormat}</span>
+                <label style={labelStyle}><Shield size={13} style={{ display: 'inline', marginRight: '5px', color: 'var(--accent-gold)' }} />Game Match Format *</label>
+                <span style={{ fontSize: '0.72rem', color: 'var(--accent-gold)', fontWeight: 700 }}>{gameFormat}</span>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
                 {[
@@ -196,9 +196,9 @@ export default function EditEventModal({ event, onSave, onClose, isSaving }) {
                         borderRadius: '8px',
                         fontSize: '0.82rem',
                         fontWeight: 800,
-                        background: isSelected ? 'rgba(212, 249, 50, 0.16)' : 'rgba(255, 255, 255, 0.05)',
-                        border: isSelected ? '1.5px solid #d4f932' : '1px solid rgba(255, 255, 255, 0.12)',
-                        color: isSelected ? '#d4f932' : 'rgba(255, 255, 255, 0.7)',
+                        background: isSelected ? 'rgba(236, 199, 46, 0.16)' : 'rgba(255, 255, 255, 0.05)',
+                        border: isSelected ? '1.5px solid var(--accent-gold)' : '1px solid rgba(255, 255, 255, 0.12)',
+                        color: isSelected ? 'var(--accent-gold)' : 'rgba(255, 255, 255, 0.7)',
                         cursor: 'pointer',
                         textAlign: 'center'
                       }}

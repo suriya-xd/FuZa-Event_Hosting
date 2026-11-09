@@ -47,7 +47,7 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
   };
 
   return (
-    <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '32px 20px 60px 20px' }}>
+    <div style={{ maxWidth: 'var(--container-wide)', margin: '0 auto', padding: '32px var(--page-gutter) 60px var(--page-gutter)' }}>
       <div style={{ marginBottom: '32px' }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 12px', borderRadius: '20px', background: 'rgba(236, 199, 46, 0.15)', border: '1px solid rgba(236, 199, 46, 0.35)', color: 'var(--accent-gold)', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '12px' }}>
           <Image size={14} /> Match Photography & Action Shots

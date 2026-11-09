@@ -1,6 +1,7 @@
 import React from 'react';
 import { Calendar, Image, Trophy, User, ShieldAlert } from 'lucide-react';
 
+import { avatarUrl } from '../lib/avatar';
 export default function Navbar({ activePage, setActivePage, user, onLogin, onLogout }) {
   return (
     <header style={{
@@ -14,9 +15,9 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
       boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)'
     }}>
       <div style={{
-        maxWidth: '1200px',
+        maxWidth: 'var(--container-wide)',
         margin: '0 auto',
-        padding: '14px 20px',
+        padding: '14px var(--page-gutter)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -154,7 +155,7 @@ export default function Navbar({ activePage, setActivePage, user, onLogin, onLog
               }}
             >
               <img 
-                src={user.display_picture_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'} 
+                src={avatarUrl(user)} 
                 alt={user.name}
                 style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--accent-gold)' }}
               />

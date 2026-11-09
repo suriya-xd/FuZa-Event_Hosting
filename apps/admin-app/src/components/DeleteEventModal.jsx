@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Trash2, AlertTriangle } from 'lucide-react';
 
+import { formatDate } from '../lib/format';
 export default function DeleteEventModal({ event, onConfirm, onClose, isDeleting }) {
   return (
     <div
@@ -60,7 +61,7 @@ export default function DeleteEventModal({ event, onConfirm, onClose, isDeleting
           }}>
             <div style={{ fontWeight: 700, color: '#fff', marginBottom: '3px', fontSize: '0.92rem' }}>{event.title}</div>
             <div style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.5)' }}>
-              {event.venue_name} • {new Date(event.event_date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}
+              {event.venue_name} • {formatDate(event.event_date)}
             </div>
             <div style={{ fontSize: '0.74rem', color: '#f87171', marginTop: '6px', fontWeight: 600 }}>
               ⚠ Does NOT process refunds. Use "Cancel Event" if players paid.
