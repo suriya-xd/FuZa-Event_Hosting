@@ -108,6 +108,7 @@ export default function AdminUsersPage({
       }
     } catch (err) {
       console.error(err);
+      showToast(err.message || 'Could not create the invitation');
     } finally {
       setIsSubmittingInvite(false);
     }

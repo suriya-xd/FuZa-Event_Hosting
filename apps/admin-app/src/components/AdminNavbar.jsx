@@ -1,14 +1,16 @@
 import React from 'react';
 import { LayoutDashboard, PlusCircle, Image, BarChart3, Users, LogOut, Shield, User } from 'lucide-react';
+import { hasRole } from '../lib/supabase';
 
 export default function AdminNavbar({ activeTab, setActiveTab, adminUser, onLogout }) {
+  // Each tab shows only for Roles the backend will actually serve.
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: LayoutDashboard },
-    { id: 'create-event', label: 'Create Fixture', shortLabel: 'New Fixture', icon: PlusCircle },
-    { id: 'media-manager', label: 'Media Uploads', shortLabel: 'Media', icon: Image },
-    { id: 'analytics', label: 'Analytics & Turnout', shortLabel: 'Analytics', icon: BarChart3 },
-    { id: 'users', label: 'Team & Admins', shortLabel: 'Admins', icon: Users },
-  ];
+    { id: 'dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: LayoutDashboard, minRole: 'organizer' },
+    { id: 'create-event', label: 'Create Fixture', shortLabel: 'New Fixture', icon: PlusCircle, minRole: 'organizer' },
+    { id: 'media-manager', label: 'Media Uploads', shortLabel: 'Media', icon: Image, minRole: 'media_manager' },
+    { id: 'analytics', label: 'Analytics & Turnout', shortLabel: 'Analytics', icon: BarChart3, minRole: 'organizer' },
+    { id: 'users', label: 'Team & Admins', shortLabel: 'Admins', icon: Users, minRole: 'super_admin' },
+  ].filter(item => hasRole(adminUser?.role, item.minRole));
 
   return (
     <>

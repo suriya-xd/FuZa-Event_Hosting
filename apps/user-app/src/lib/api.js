@@ -7,6 +7,18 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || 'https://fuza-axnd.onrender.com/api/v1';
 
+// Every backend call goes through here: the backend identifies the Caller from the
+// Supabase session token, never from a user id the browser sends.
+async function request(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (token) headers.Authorization = `Bearer ${token}`;
+  } catch (e) {}
+  return fetch(url, { ...options, headers });
+}
+
 // Initial session & stores (Empty for clean production state)
 export const INITIAL_USER = null;
 export const INITIAL_EVENTS = [];
@@ -64,7 +76,7 @@ export const api = {
   // Events API
   async getEvents(includePast = true) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events?include_past=${includePast}`);
+      const res = await request(`${BACKEND_API_URL}/events?include_past=${includePast}`);
       if (!res.ok) throw new Error('Failed to fetch events from backend');
       const data = await res.json();
       return Array.isArray(data) ? data.map(normalizeEvent) : [];
@@ -82,7 +94,7 @@ export const api = {
 
   async getEvent(idOrSlug) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${idOrSlug}`);
+      const res = await request(`${BACKEND_API_URL}/events/${idOrSlug}`);
       if (!res.ok) throw new Error('Failed to fetch event');
       const data = await res.json();
       return normalizeEvent(data);
@@ -106,7 +118,7 @@ export const api = {
 
   async createEvent(eventData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events`, {
+      const res = await request(`${BACKEND_API_URL}/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventData)
@@ -122,7 +134,7 @@ export const api = {
   // VIP Event Pass API
   async validateEventPass(eventId, passToken) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/validate-pass?pass_token=${encodeURIComponent(passToken)}`);
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}/validate-pass?pass_token=${encodeURIComponent(passToken)}`);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         return { valid: false, message: err.detail || 'Invalid or expired VIP pass' };
@@ -136,12 +148,9 @@ export const api = {
 
   async claimEventPass(eventId, passToken, userId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/claim-pass?pass_token=${encodeURIComponent(passToken)}&user_id=${encodeURIComponent(userId)}`, {
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}/claim-pass?pass_token=${encodeURIComponent(passToken)}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': userId
-        }
+        headers: { 'Content-Type': 'application/json' }
       });
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
@@ -175,12 +184,9 @@ export const api = {
         if (attr.ref) bodyPayload.ref = attr.ref;
       }
 
-      const res = await fetch(`${BACKEND_API_URL}/registrations`, {
+      const res = await request(`${BACKEND_API_URL}/registrations`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': userId
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(bodyPayload)
       });
       if (!res.ok) {
@@ -196,9 +202,7 @@ export const api = {
 
   async getMyRegistrations(userId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/registrations/my`, {
-        headers: { 'x-user-id': userId }
-      });
+      const res = await request(`${BACKEND_API_URL}/registrations/my`);
       if (!res.ok) throw new Error('Failed to fetch registrations');
       return await res.json();
     } catch (e) {
@@ -214,12 +218,10 @@ export const api = {
         ? eventIdOrPayload
         : { event_id: eventIdOrPayload };
 
-      const res = await fetch(`${BACKEND_API_URL}/payments/create-order`, {
+      const res = await request(`${BACKEND_API_URL}/payments/create-order`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          ...(userId ? { 'x-user-id': userId } : {}),
-          ...(userEmail ? { 'x-user-email': userEmail } : {})
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify(payload)
       });
@@ -236,11 +238,10 @@ export const api = {
 
   async verifyPayment(paymentPayload, userId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/payments/verify`, {
+      const res = await request(`${BACKEND_API_URL}/payments/verify`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          ...(userId ? { 'x-user-id': userId } : {})
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify(paymentPayload)
       });
@@ -257,7 +258,7 @@ export const api = {
 
   async getReceipt(registrationId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/payments/receipt/${registrationId}`);
+      const res = await request(`${BACKEND_API_URL}/payments/receipt/${registrationId}`);
       if (!res.ok) throw new Error('Failed to fetch receipt');
       return await res.json();
     } catch (e) {
@@ -270,7 +271,7 @@ export const api = {
   async getMedia(eventId = null) {
     try {
       const url = eventId ? `${BACKEND_API_URL}/media?event_id=${eventId}` : `${BACKEND_API_URL}/media`;
-      const res = await fetch(url);
+      const res = await request(url);
       if (!res.ok) throw new Error('Failed to fetch media');
       return await res.json();
     } catch (e) {
@@ -281,7 +282,7 @@ export const api = {
 
   async saveMedia(mediaData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/media`, {
+      const res = await request(`${BACKEND_API_URL}/media`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(mediaData)
@@ -297,9 +298,7 @@ export const api = {
   // Profile API
   async getProfile(userId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/profiles/me`, {
-        headers: { 'x-user-id': userId }
-      });
+      const res = await request(`${BACKEND_API_URL}/profiles/me`);
       if (!res.ok) throw new Error('Failed to fetch profile');
       return await res.json();
     } catch (e) {
@@ -310,12 +309,9 @@ export const api = {
 
   async updateProfile(userId, profileData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/profiles/me`, {
+      const res = await request(`${BACKEND_API_URL}/profiles/me`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-id': userId
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profileData)
       });
       if (!res.ok) throw new Error('Failed to update profile');
@@ -329,7 +325,7 @@ export const api = {
   // Analytics API (for Admin)
   async getDashboardAnalytics() {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/analytics/dashboard`);
+      const res = await request(`${BACKEND_API_URL}/analytics/dashboard`);
       if (!res.ok) throw new Error('Failed to fetch analytics');
       return await res.json();
     } catch (e) {
@@ -344,7 +340,7 @@ export const api = {
     const cleanUsername = username.trim().toLowerCase();
 
     try {
-      const res = await fetch(`${BACKEND_API_URL}/profiles/check-username/${encodeURIComponent(cleanUsername)}`);
+      const res = await request(`${BACKEND_API_URL}/profiles/check-username/${encodeURIComponent(cleanUsername)}`);
       if (res.ok) {
         const data = await res.json();
         return data.available;
@@ -371,7 +367,7 @@ export const api = {
     const cleanEmail = email.trim().toLowerCase();
 
     try {
-      const res = await fetch(`${BACKEND_API_URL}/profiles/check-email/${encodeURIComponent(cleanEmail)}`);
+      const res = await request(`${BACKEND_API_URL}/profiles/check-email/${encodeURIComponent(cleanEmail)}`);
       if (res.ok) {
         const data = await res.json();
         return Boolean(data.exists);
@@ -489,7 +485,7 @@ export const api = {
 
     // Check backend API lookup first
     try {
-      const res = await fetch(`${BACKEND_API_URL}/profiles/lookup-username/${encodeURIComponent(cleanUsername)}`);
+      const res = await request(`${BACKEND_API_URL}/profiles/lookup-username/${encodeURIComponent(cleanUsername)}`);
       if (res.ok) {
         const data = await res.json();
         if (data.email) return data.email;

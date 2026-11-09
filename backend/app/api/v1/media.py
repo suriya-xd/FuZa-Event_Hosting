@@ -1,7 +1,10 @@
 from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Depends, Query, status
 from app.schemas.media import MediaCreate, MediaResponse
 from app.core.supabase import get_supabase_admin
+from app.core.auth import require_role
+
+MEDIA_MANAGER = [Depends(require_role("media_manager"))]
 
 router = APIRouter(prefix="/media", tags=["Media"])
 
@@ -34,7 +37,7 @@ def list_media(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch media: {str(e)}")
 
-@router.post("", response_model=MediaResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=MediaResponse, status_code=status.HTTP_201_CREATED, dependencies=MEDIA_MANAGER)
 def tag_and_save_media(payload: MediaCreate):
     """Admin endpoint to record uploaded media tagged with an event."""
     supabase = get_supabase_admin()
@@ -50,7 +53,7 @@ def tag_and_save_media(payload: MediaCreate):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save media: {str(e)}")
 
-@router.delete("/{media_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{media_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=MEDIA_MANAGER)
 def delete_media(media_id: str):
     """Deletes media record from Supabase table and cleans up file from Supabase Storage bucket."""
     supabase = get_supabase_admin()

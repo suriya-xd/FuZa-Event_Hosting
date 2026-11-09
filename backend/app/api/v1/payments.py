@@ -2,7 +2,7 @@ import logging
 import uuid
 from datetime import datetime
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Request, Header, status
+from fastapi import APIRouter, HTTPException, Request, Header, Depends, status
 from app.schemas.payment import (
     CreateOrderRequest,
     CreateOrderResponse,
@@ -19,6 +19,7 @@ from app.services.razorpay_service import (
 )
 from app.core.supabase import get_supabase_admin
 from app.core.config import settings
+from app.core.auth import Caller, current_user
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/payments", tags=["Payments"])
@@ -34,15 +35,14 @@ def ensure_valid_uuid(val: Optional[str]) -> str:
 @router.post("/create-order", response_model=CreateOrderResponse)
 def create_order(
     payload: CreateOrderRequest,
-    x_user_id: Optional[str] = Header(None, description="User ID"),
-    x_user_email: Optional[str] = Header(None, description="User Email")
+    caller: Caller = Depends(current_user)
 ):
     """
     Creates a Razorpay Order.
     Accepts either direct amount in paise (minimum 100 paise) or event_id for fixture registration.
     """
-    clean_user_id = ensure_valid_uuid(x_user_id) if x_user_id else None
-    user_email = x_user_email or "player@fuza.com"
+    clean_user_id = caller.id
+    user_email = caller.email or "player@fuza.com"
 
     try:
         # Case 1: Direct amount provided
@@ -173,7 +173,7 @@ def create_order(
 @router.post("/verify-payment", response_model=VerifyPaymentResponse)
 def verify_payment(
     payload: VerifyPaymentRequest,
-    x_user_id: Optional[str] = Header(None, description="User ID")
+    caller: Caller = Depends(current_user)
 ):
     """
     Verifies Razorpay client-side payment signature from Checkout Modal.
@@ -260,14 +260,16 @@ async def razorpay_webhook(
     Handles Razorpay webhooks (e.g. order.paid, payment.captured).
     Idempotently confirms payment and registration in Supabase.
     """
-    supabase = get_supabase_admin()
     payload = await request.body()
 
-    if x_razorpay_signature:
-        is_valid = razorpay_service.verify_webhook_signature(payload, x_razorpay_signature)
-        if not is_valid:
-            logger.error("Razorpay webhook signature verification failed")
-            raise HTTPException(status_code=400, detail="Invalid webhook signature")
+    if not x_razorpay_signature:
+        logger.error("Razorpay webhook rejected: missing signature header")
+        raise HTTPException(status_code=400, detail="Missing webhook signature")
+    if not razorpay_service.verify_webhook_signature(payload, x_razorpay_signature):
+        logger.error("Razorpay webhook signature verification failed")
+        raise HTTPException(status_code=400, detail="Invalid webhook signature")
+
+    supabase = get_supabase_admin()
 
     import json
     try:
@@ -310,12 +312,12 @@ async def razorpay_webhook(
         return {"status": "error", "message": str(e)}
 
 @router.get("/receipt/{registration_id}", response_model=PaymentReceiptResponse)
-def get_payment_receipt(registration_id: str):
-    """Fetches payment receipt details for an event registration."""
+def get_payment_receipt(registration_id: str, caller: Caller = Depends(current_user)):
+    """Fetches payment receipt details for one of the caller's own registrations."""
     supabase = get_supabase_admin()
     try:
         res = supabase.table("payments")\
-            .select("*, registrations(event_id, events(title, cost_cents, currency))")\
+            .select("*, registrations(event_id, user_id, events(title, cost_cents, currency))")\
             .eq("registration_id", registration_id)\
             .execute()
 
@@ -324,6 +326,9 @@ def get_payment_receipt(registration_id: str):
 
         pay = res.data[0]
         reg = pay.get("registrations") or {}
+        if str(reg.get("user_id")) != caller.id:
+            # Same response as a missing receipt, so registration ids can't be probed.
+            raise HTTPException(status_code=404, detail="Receipt not found")
         event = reg.get("events") or {}
 
         amount = pay.get("amount_cents", 0)

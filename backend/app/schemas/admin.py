@@ -1,5 +1,5 @@
-from pydantic import BaseModel
-from typing import Optional, List
+from pydantic import BaseModel, Field
+from typing import Optional, List, Literal
 from datetime import datetime
 
 class AdminUserResponse(BaseModel):
@@ -14,12 +14,14 @@ class AdminUserResponse(BaseModel):
     created_at: Optional[datetime] = None
     last_active: Optional[datetime] = None
 
+AdminRole = Literal["media_manager", "organizer", "super_admin"]
+
 class AdminInviteCreate(BaseModel):
     name: str
     email: str
-    role: str = "organizer"  # 'super_admin' | 'organizer' | 'media_manager'
+    role: AdminRole = "organizer"
     custom_message: Optional[str] = None
-    expiry_days: int = 7
+    expiry_days: int = Field(7, ge=1, le=30)
 
 class AdminInviteResponse(BaseModel):
     id: str
@@ -29,13 +31,16 @@ class AdminInviteResponse(BaseModel):
     token: str
     invite_url: str
     status: str  # 'pending' | 'accepted' | 'revoked' | 'expired'
-    invited_by_name: Optional[str] = "Head Organizer"
+    invited_by_name: Optional[str] = None
     custom_message: Optional[str] = None
     expires_at: datetime
     created_at: datetime
 
 class AdminRoleUpdate(BaseModel):
-    role: str  # 'super_admin' | 'organizer' | 'media_manager'
+    role: Literal["user", "media_manager", "organizer", "super_admin"]
+
+class AdminInviteAcceptResponse(BaseModel):
+    role: str
 
 class AdminListResponse(BaseModel):
     admins: List[AdminUserResponse]

@@ -1,15 +1,16 @@
-from fastapi import APIRouter, HTTPException, Header, status
+from fastapi import APIRouter, HTTPException, Depends, status
 from app.schemas.profile import ProfileResponse, ProfileUpdate, ProfilePublic
 from app.core.supabase import get_supabase_admin
+from app.core.auth import Caller, current_user
 
 router = APIRouter(prefix="/profiles", tags=["Profiles"])
 
 @router.get("/me", response_model=ProfileResponse)
-def get_my_profile(x_user_id: str = Header(..., description="User ID")):
+def get_my_profile(caller: Caller = Depends(current_user)):
     """Returns the profile of the current authenticated user."""
     supabase = get_supabase_admin()
     try:
-        res = supabase.table("profiles").select("*").eq("id", x_user_id).execute()
+        res = supabase.table("profiles").select("*").eq("id", caller.id).execute()
         if not res.data or len(res.data) == 0:
             raise HTTPException(status_code=404, detail="Profile not found")
         return ProfileResponse(**res.data[0])
@@ -19,7 +20,7 @@ def get_my_profile(x_user_id: str = Header(..., description="User ID")):
         raise HTTPException(status_code=500, detail=f"Failed to fetch profile: {str(e)}")
 
 @router.put("/me", response_model=ProfileResponse)
-def update_my_profile(payload: ProfileUpdate, x_user_id: str = Header(..., description="User ID")):
+def update_my_profile(payload: ProfileUpdate, caller: Caller = Depends(current_user)):
     """Updates editable profile fields (name, username, display_picture, position, emergency contact)."""
     supabase = get_supabase_admin()
     try:
@@ -28,7 +29,7 @@ def update_my_profile(payload: ProfileUpdate, x_user_id: str = Header(..., descr
             raise HTTPException(status_code=400, detail="No fields provided for update")
 
         # Check existing profile to prevent altering permanent username
-        res_current = supabase.table("profiles").select("username").eq("id", x_user_id).execute()
+        res_current = supabase.table("profiles").select("username").eq("id", caller.id).execute()
         if res_current.data and len(res_current.data) > 0:
             existing_username = res_current.data[0].get("username")
             if existing_username:
@@ -41,9 +42,9 @@ def update_my_profile(payload: ProfileUpdate, x_user_id: str = Header(..., descr
                 update_data.pop("username", None)
 
         if not update_data:
-            return ProfileResponse(**supabase.table("profiles").select("*").eq("id", x_user_id).execute().data[0])
+            return ProfileResponse(**supabase.table("profiles").select("*").eq("id", caller.id).execute().data[0])
 
-        res = supabase.table("profiles").update(update_data).eq("id", x_user_id).execute()
+        res = supabase.table("profiles").update(update_data).eq("id", caller.id).execute()
         if not res.data or len(res.data) == 0:
             raise HTTPException(status_code=404, detail="Profile not found")
         return ProfileResponse(**res.data[0])

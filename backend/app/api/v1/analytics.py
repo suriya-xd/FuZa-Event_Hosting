@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from app.schemas.analytics import (
     AnalyticsDashboardResponse,
     EventTurnoutStat,
@@ -8,10 +8,11 @@ from app.schemas.analytics import (
     RevenueSummary
 )
 from app.core.supabase import get_supabase_admin
+from app.core.auth import require_role
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
-@router.get("/dashboard", response_model=AnalyticsDashboardResponse)
+@router.get("/dashboard", response_model=AnalyticsDashboardResponse, dependencies=[Depends(require_role("organizer"))])
 def get_admin_dashboard_metrics():
     """Calculates turnout stats, regular participant frequencies, and revenue summaries."""
     supabase = get_supabase_admin()

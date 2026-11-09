@@ -18,9 +18,11 @@ from app.schemas.event import (
     EventPassResponse
 )
 from app.core.supabase import get_supabase_admin, get_supabase_anon
+from app.core.auth import Caller, current_user, require_role
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/events", tags=["Events"])
+ORGANIZER = [Depends(require_role("organizer"))]
 
 CACHE_DIR = Path(__file__).resolve().parent.parent.parent / "data"
 CACHE_FILE = CACHE_DIR / "event_teams_cache.json"
@@ -283,7 +285,7 @@ def list_events(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch events: {str(e)}")
 
-@router.get("/users/search")
+@router.get("/users/search", dependencies=ORGANIZER)
 def search_users_to_invite(q: str = Query("", min_length=1)):
     """Search registered users to personally invite them to a game."""
     supabase = get_supabase_admin()
@@ -358,7 +360,7 @@ def get_event(event_id_or_slug: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch event: {str(e)}")
 
-@router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED, dependencies=ORGANIZER)
 def create_event(payload: EventCreate):
     """Admin endpoint to create a new fixture."""
     supabase = get_supabase_admin()
@@ -411,7 +413,7 @@ def create_event(payload: EventCreate):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to create event: {str(e)}")
 
-@router.put("/{event_id}", response_model=EventResponse)
+@router.put("/{event_id}", response_model=EventResponse, dependencies=ORGANIZER)
 def update_event(event_id: str, payload: EventUpdate):
     """Admin endpoint to update fixture details."""
     supabase = get_supabase_admin()
@@ -480,7 +482,7 @@ def update_event(event_id: str, payload: EventUpdate):
         raise HTTPException(status_code=500, detail=f"Failed to update event: {str(e)}")
 
 
-@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=ORGANIZER)
 def delete_event(event_id: str):
     """Admin endpoint to permanently delete a fixture."""
     supabase = get_supabase_admin()
@@ -499,7 +501,7 @@ def delete_event(event_id: str):
         raise HTTPException(status_code=500, detail=f"Failed to delete event: {str(e)}")
 
 
-@router.post("/{event_id}/cancel", status_code=status.HTTP_200_OK)
+@router.post("/{event_id}/cancel", status_code=status.HTTP_200_OK, dependencies=ORGANIZER)
 def cancel_event(event_id: str):
     """
     Admin endpoint to cancel a fixture.
@@ -608,7 +610,7 @@ def cancel_event(event_id: str):
         logger.error(f"Failed to cancel event {event_id}: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to cancel event: {str(e)}")
 
-@router.post("/{event_id}/invite", response_model=ParticipantInfo, status_code=status.HTTP_201_CREATED)
+@router.post("/{event_id}/invite", response_model=ParticipantInfo, status_code=status.HTTP_201_CREATED, dependencies=ORGANIZER)
 def invite_to_event(event_id: str, payload: EventInviteRequest):
     """Admin endpoint to personally invite a player to a game without payment."""
     supabase = get_supabase_admin()
@@ -717,7 +719,7 @@ def invite_to_event(event_id: str, payload: EventInviteRequest):
     logger.info(f"Admin invited participant {new_participant_data['name']} to event {event_id} (free of charge)")
     return ParticipantInfo(**new_participant_data)
 
-@router.delete("/{event_id}/participants/{participant_id}", status_code=status.HTTP_200_OK)
+@router.delete("/{event_id}/participants/{participant_id}", status_code=status.HTTP_200_OK, dependencies=ORGANIZER)
 def remove_participant_from_event(event_id: str, participant_id: str):
     """Admin endpoint to remove a participant from a game."""
     supabase = get_supabase_admin()
@@ -786,7 +788,7 @@ def remove_participant_from_event(event_id: str, participant_id: str):
         "removed_id": participant_id
     }
 
-@router.post("/{event_id}/passes", response_model=EventPassResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/{event_id}/passes", response_model=EventPassResponse, status_code=status.HTTP_201_CREATED, dependencies=ORGANIZER)
 def create_event_pass(event_id: str, payload: EventPassCreate):
     """Admin creates a personal free VIP pass link for a game."""
     supabase = get_supabase_admin()
@@ -839,7 +841,7 @@ def create_event_pass(event_id: str, payload: EventPassCreate):
 
     return EventPassResponse(**pass_obj)
 
-@router.get("/{event_id}/passes", response_model=List[EventPassResponse])
+@router.get("/{event_id}/passes", response_model=List[EventPassResponse], dependencies=ORGANIZER)
 def list_event_passes(event_id: str):
     """Lists all free passes created for an event fixture."""
     passes_cache = load_passes_cache()
@@ -874,7 +876,7 @@ def list_event_passes(event_id: str):
 
     return normalized_passes
 
-@router.delete("/{event_id}/passes/{pass_id}", status_code=status.HTTP_200_OK)
+@router.delete("/{event_id}/passes/{pass_id}", status_code=status.HTTP_200_OK, dependencies=ORGANIZER)
 def revoke_event_pass(event_id: str, pass_id: str):
     """Admin revokes a free VIP match pass."""
     passes_cache = load_passes_cache()
@@ -980,7 +982,7 @@ def validate_event_pass(event_id: str, pass_token: str = Query(...)):
     }
 
 @router.post("/{event_id}/claim-pass")
-def claim_event_pass(event_id: str, pass_token: str = Query(...), user_id: str = Query(...)):
+def claim_event_pass(event_id: str, pass_token: str = Query(...), caller: Caller = Depends(current_user)):
     """User claims a free VIP match pass to join without paying."""
     passes_cache = load_passes_cache()
     supabase = get_supabase_admin()
@@ -1080,7 +1082,7 @@ def claim_event_pass(event_id: str, pass_token: str = Query(...), user_id: str =
         event_id=real_event_id,
         payload=EventInviteRequest(
             name=matched_pass.get("recipient_name") or "VIP Guest",
-            user_id=user_id,
+            user_id=caller.id,
             notes=f"Claimed VIP Pass: {pass_token}"
         )
     )

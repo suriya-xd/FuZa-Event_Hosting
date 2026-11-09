@@ -4,8 +4,10 @@ from enum import Enum
 from datetime import datetime
 
 class UserRole(str, Enum):
-    ADMIN = "admin"
     USER = "user"
+    MEDIA_MANAGER = "media_manager"
+    ORGANIZER = "organizer"
+    SUPER_ADMIN = "super_admin"
 
 class FootballPosition(str, Enum):
     GOALKEEPER = "Goalkeeper"

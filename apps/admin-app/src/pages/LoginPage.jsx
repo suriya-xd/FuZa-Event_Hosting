@@ -1,46 +1,51 @@
 import React, { useState } from 'react';
-import { Shield, Key, Lock, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
-export default function LoginPage({ onLoginSuccess }) {
-  const [step, setStep] = useState('credentials'); // 'credentials' | 'mfa'
-  const [email, setEmail] = useState('admin@fuza.com');
-  const [password, setPassword] = useState('••••••••••••');
-  const [totpCode, setTotpCode] = useState('');
+/**
+ * Supabase email + password sign-in. App.jsx listens for the session and decides
+ * whether the signed-in person has an admin Role, so this page only signs in.
+ */
+export default function LoginPage({ notice = '', subtitle = 'Sign in with your organizer account', allowSignUp = false }) {
+  const [mode, setMode] = useState('sign-in'); // 'sign-in' | 'sign-up'
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [isVerifying, setIsVerifying] = useState(false);
+  const [infoMsg, setInfoMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleCredentialsSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email) {
-      setErrorMsg('Please enter your admin email');
-      return;
-    }
-    // Proceed to Step 2: 2FA Challenge
     setErrorMsg('');
-    setStep('mfa');
+    setInfoMsg('');
+    setIsSubmitting(true);
+    try {
+      if (mode === 'sign-in') {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { name: name.trim() },
+            emailRedirectTo: window.location.href,
+          },
+        });
+        if (error) throw error;
+        if (!data.session) {
+          setInfoMsg('Check your email to confirm your account, then open this invitation link again.');
+        }
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'Sign-in failed');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleTotpSubmit = (e) => {
-    e.preventDefault();
-    if (totpCode.length < 6) {
-      setErrorMsg('Please enter the full 6-digit TOTP code');
-      return;
-    }
-
-    setIsVerifying(true);
-    setErrorMsg('');
-
-    setTimeout(() => {
-      setIsVerifying(false);
-      // Validated
-      onLoginSuccess({
-        id: 'admin_001',
-        name: 'Head Organizer',
-        email,
-        role: 'admin'
-      });
-    }, 900);
-  };
+  const shownError = errorMsg || notice;
 
   return (
     <div style={{
@@ -51,7 +56,7 @@ export default function LoginPage({ onLoginSuccess }) {
       padding: '16px',
       background: 'radial-gradient(circle at 50% 30%, rgba(47, 120, 66, 0.35), transparent 60%)'
     }}>
-      <div 
+      <div
         className="admin-card"
         style={{
           width: '100%',
@@ -61,11 +66,10 @@ export default function LoginPage({ onLoginSuccess }) {
           boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)'
         }}
       >
-        {/* Logo & Header */}
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-          <img 
-            src="/logo.svg" 
-            alt="FuZa Admin" 
+          <img
+            src="/logo.svg"
+            alt="FuZa Admin"
             style={{
               width: '56px',
               height: '56px',
@@ -81,11 +85,11 @@ export default function LoginPage({ onLoginSuccess }) {
             FuZa Admin Portal
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', marginTop: '4px' }}>
-            {step === 'credentials' ? 'Sign in with your organizer account' : 'Two-Factor Authentication (2FA) Required'}
+            {mode === 'sign-up' ? 'Create your FuZa account' : subtitle}
           </p>
         </div>
 
-        {errorMsg && (
+        {shownError && (
           <div style={{
             padding: '10px 14px',
             borderRadius: '8px',
@@ -98,108 +102,94 @@ export default function LoginPage({ onLoginSuccess }) {
             alignItems: 'center',
             gap: '8px'
           }}>
-            <AlertCircle size={16} style={{ flexShrink: 0 }} /> {errorMsg}
+            <AlertCircle size={16} style={{ flexShrink: 0 }} /> {shownError}
           </div>
         )}
 
-        {/* STEP 1: CREDENTIALS */}
-        {step === 'credentials' && (
-          <form onSubmit={handleCredentialsSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '5px' }}>
-                Admin Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="admin-input"
-                autoComplete="email"
-              />
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '5px' }}>
-                Password
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="admin-input"
-                autoComplete="current-password"
-              />
-            </div>
-
-            <button type="submit" className="admin-btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: '6px' }}>
-              Proceed to 2FA <ArrowRight size={16} />
-            </button>
-          </form>
+        {infoMsg && (
+          <div style={{
+            padding: '10px 14px',
+            borderRadius: '8px',
+            background: 'rgba(34, 197, 94, 0.12)',
+            border: '1px solid rgba(34, 197, 94, 0.3)',
+            color: '#4ade80',
+            fontSize: '0.82rem',
+            marginBottom: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}>
+            <CheckCircle2 size={16} style={{ flexShrink: 0 }} /> {infoMsg}
+          </div>
         )}
 
-        {/* STEP 2: 2FA MFA TOTP VERIFICATION */}
-        {step === 'mfa' && (
-          <form onSubmit={handleTotpSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{
-              background: 'rgba(236, 199, 46, 0.12)',
-              border: '1px solid rgba(236, 199, 46, 0.3)',
-              borderRadius: '10px',
-              padding: '10px 12px',
-              fontSize: '0.78rem',
-              color: 'var(--accent-gold)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              lineHeight: 1.35
-            }}>
-              <Shield size={16} style={{ flexShrink: 0 }} />
-              <span>Enter the 6-digit code from Google Authenticator or your TOTP app.</span>
-            </div>
-
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {mode === 'sign-up' && (
             <div>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
-                6-Digit Security Code
+              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '5px' }}>
+                Full name
               </label>
               <input
                 type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                placeholder="123456"
-                maxLength={6}
-                value={totpCode}
-                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
-                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
                 className="admin-input"
-                style={{
-                  fontSize: '1.4rem',
-                  letterSpacing: '0.25em',
-                  textAlign: 'center',
-                  fontFamily: 'monospace'
-                }}
+                autoComplete="name"
               />
             </div>
+          )}
 
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button
-                type="button"
-                onClick={() => setStep('credentials')}
-                className="admin-btn-secondary"
-                style={{ flex: 1, justifyContent: 'center' }}
-              >
-                Back
-              </button>
-              <button
-                type="submit"
-                disabled={isVerifying || totpCode.length < 6}
-                className="admin-btn-primary"
-                style={{ flex: 2, justifyContent: 'center' }}
-              >
-                {isVerifying ? 'Verifying...' : 'Verify & Enter'}
-              </button>
-            </div>
-          </form>
+          <div>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '5px' }}>
+              Email
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="admin-input"
+              autoComplete="email"
+            />
+          </div>
+
+          <div>
+            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '5px' }}>
+              Password
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={mode === 'sign-up' ? 8 : undefined}
+              className="admin-input"
+              autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="admin-btn-primary"
+            style={{ width: '100%', justifyContent: 'center', marginTop: '6px' }}
+          >
+            {isSubmitting ? 'Please wait…' : mode === 'sign-up' ? 'Create account' : 'Sign in'} <ArrowRight size={16} />
+          </button>
+        </form>
+
+        {allowSignUp && (
+          <p style={{ textAlign: 'center', fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '16px' }}>
+            {mode === 'sign-in' ? 'New to FuZa? ' : 'Already have an account? '}
+            <button
+              type="button"
+              onClick={() => { setMode(mode === 'sign-in' ? 'sign-up' : 'sign-in'); setErrorMsg(''); setInfoMsg(''); }}
+              style={{ background: 'none', border: 'none', color: 'var(--accent-gold)', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+            >
+              {mode === 'sign-in' ? 'Create an account' : 'Sign in'}
+            </button>
+          </p>
         )}
       </div>
     </div>

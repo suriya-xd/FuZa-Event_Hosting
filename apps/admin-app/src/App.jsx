@@ -6,7 +6,9 @@ import MediaManagerPage from './pages/MediaManagerPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import LoginPage from './pages/LoginPage';
+import AcceptInvitePage from './pages/AcceptInvitePage';
 import { adminApi } from './lib/api';
+import { supabase, hasRole } from './lib/supabase';
 
 // Initial empty state for Admin App
 const INITIAL_ADMIN_EVENTS = [];
@@ -27,6 +29,11 @@ function safeSetItem(key, value) {
   }
 }
 
+// The old fake login stored its session here; supabase-js owns the session now.
+try { localStorage.removeItem('fuza_admin_session'); } catch (_) {}
+
+const INVITE_PATHS = ['/accept-invite', '/admin/join'];
+
 // Proactively clear oversized fuza_media in localStorage to free browser quota
 try {
   const existingMedia = localStorage.getItem('fuza_media');
@@ -36,14 +43,63 @@ try {
 } catch (_) {}
 
 export default function App() {
-  const [adminUser, setAdminUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('fuza_admin_session');
-      return saved ? JSON.parse(saved) : null;
-    } catch (_) {
-      return null;
+  const [session, setSession] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [adminUser, setAdminUser] = useState(null);
+  const [loginNotice, setLoginNotice] = useState('');
+  const [invitePath, setInvitePath] = useState(() =>
+    typeof window !== 'undefined' && INVITE_PATHS.includes(window.location.pathname)
+  );
+  const inviteToken = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('token') : null;
+
+  // Session: supabase-js restores and refreshes it; we only listen.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthChecked(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => setSession(newSession));
+    const onUnauthorized = () => supabase.auth.signOut();
+    window.addEventListener('fuza:unauthorized', onUnauthorized);
+    return () => {
+      sub.subscription.unsubscribe();
+      window.removeEventListener('fuza:unauthorized', onUnauthorized);
+    };
+  }, []);
+
+  // Role gate: only media_manager and above may use the admin portal.
+  useEffect(() => {
+    if (!session) {
+      setAdminUser(null);
+      return;
     }
-  });
+    if (invitePath) return; // the invite page accepts first, then re-checks
+    let cancelled = false;
+    adminApi.getMyProfile()
+      .then((profile) => {
+        if (cancelled) return;
+        if (!hasRole(profile.role, 'media_manager')) {
+          setLoginNotice("This account doesn't have admin access.");
+          supabase.auth.signOut();
+          return;
+        }
+        setLoginNotice('');
+        setAdminUser({
+          id: profile.id,
+          name: profile.name,
+          email: session.user?.email,
+          role: profile.role,
+          display_picture_url: profile.display_picture_url,
+        });
+        if (profile.role === 'media_manager') setActiveTab('media-manager');
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoginNotice(err.message);
+        supabase.auth.signOut();
+      });
+    return () => { cancelled = true; };
+  }, [session?.user?.id, invitePath]);
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [events, setEvents] = useState(() => {
@@ -90,8 +146,9 @@ export default function App() {
     return INITIAL_INVITATIONS;
   });
 
-  // Load from backend API
+  // Load from backend API once a signed-in admin is known
   useEffect(() => {
+    if (!adminUser) return;
     async function loadData() {
       const backendEvents = await adminApi.getEvents(true);
       if (Array.isArray(backendEvents)) {
@@ -105,7 +162,7 @@ export default function App() {
         const lightweight = backendMedia.filter(m => !m.media_url?.startsWith('data:'));
         safeSetItem('fuza_media', JSON.stringify(lightweight));
       }
-      const adminData = await adminApi.getAdmins();
+      const adminData = hasRole(adminUser.role, 'super_admin') ? await adminApi.getAdmins() : null;
       if (adminData) {
         if (Array.isArray(adminData.admins) && adminData.admins.length > 0) {
           setAdmins(adminData.admins);
@@ -118,7 +175,7 @@ export default function App() {
       }
     }
     loadData();
-  }, []);
+  }, [adminUser?.id]);
 
   useEffect(() => {
     safeSetItem('fuza_events', JSON.stringify(events));
@@ -140,14 +197,14 @@ export default function App() {
     safeSetItem('fuza_admin_invitations', JSON.stringify(invitations));
   }, [invitations]);
 
-  const handleLoginSuccess = (user) => {
-    setAdminUser(user);
-    safeSetItem('fuza_admin_session', JSON.stringify(user));
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setAdminUser(null);
   };
 
-  const handleLogout = () => {
-    setAdminUser(null);
-    localStorage.removeItem('fuza_admin_session');
+  const leaveInvitePage = () => {
+    window.history.replaceState({}, '', '/');
+    setInvitePath(false);
   };
 
   const handleCreateEvent = async (newEvent) => {
@@ -221,20 +278,8 @@ export default function App() {
 
   // Admin User & Invite Handlers
   const handleInviteAdmin = async (inviteData) => {
-    const res = await adminApi.inviteAdmin(inviteData);
-    const newInv = res || {
-      id: `inv-${Date.now()}`,
-      email: inviteData.email,
-      name: inviteData.name,
-      role: inviteData.role,
-      token: `fuza_inv_${Math.random().toString(36).substring(2, 12)}`,
-      invite_url: `${typeof window !== 'undefined' ? window.location.origin : 'https://fuza.vercel.app'}/admin/join?token=fuza_inv_${Math.random().toString(36).substring(2, 12)}`,
-      status: 'pending',
-      invited_by_name: adminUser?.name || 'Head Organizer',
-      custom_message: inviteData.custom_message,
-      expires_at: new Date(Date.now() + (inviteData.expiry_days || 7) * 86400000).toISOString(),
-      created_at: new Date().toISOString()
-    };
+    const newInv = await adminApi.inviteAdmin(inviteData);
+    if (!newInv) throw new Error('Could not create the invitation. Please try again.');
     setInvitations(prev => [newInv, ...prev]);
     return newInv;
   };
@@ -258,17 +303,40 @@ export default function App() {
   };
 
   const handleUpdateRole = async (adminId, newRole) => {
-    await adminApi.updateAdminRole(adminId, newRole);
+    const ok = await adminApi.updateAdminRole(adminId, newRole);
+    if (!ok) {
+      window.alert("Couldn't update that role. You can't change your own role.");
+      return;
+    }
     setAdmins(prev => prev.map(a => (a.id === adminId ? { ...a, role: newRole } : a)));
   };
 
   const handleRemoveAdmin = async (adminId) => {
-    await adminApi.removeAdmin(adminId);
+    const ok = await adminApi.removeAdmin(adminId);
+    if (!ok) {
+      window.alert("Couldn't remove that admin. You can't remove yourself.");
+      return;
+    }
     setAdmins(prev => prev.filter(a => a.id !== adminId));
   };
 
+  if (invitePath) {
+    return (
+      <AcceptInvitePage
+        session={session}
+        token={inviteToken}
+        onAccepted={leaveInvitePage}
+        onSignOut={() => supabase.auth.signOut()}
+      />
+    );
+  }
+
+  if (!authChecked || (session && !adminUser && !loginNotice)) {
+    return <div style={{ minHeight: '100vh', background: 'var(--admin-bg)' }} />;
+  }
+
   if (!adminUser) {
-    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+    return <LoginPage notice={loginNotice} />;
   }
 
   return (

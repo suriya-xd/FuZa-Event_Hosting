@@ -1,5 +1,21 @@
+import { supabase } from './supabase';
+
 export const BACKEND_API_URL = import.meta.env.VITE_BACKEND_API_URL || 'https://fuza-axnd.onrender.com/api/v1';
 export const USER_APP_URL = (import.meta.env.VITE_USER_APP_URL || 'https://fuza.vercel.app').replace(/\/+$/, '');
+
+// Every backend call carries the Supabase session token; the backend decides the Caller
+// and their Role from it. A 401 means the session is gone, so the app signs out.
+async function request(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  const { data } = await supabase.auth.getSession();
+  const token = data?.session?.access_token;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401 && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('fuza:unauthorized'));
+  }
+  return res;
+}
 
 export function normalizeEvent(ev) {
   if (!ev) return ev;
@@ -49,7 +65,7 @@ export const adminApi = {
   // Events API
   async getEvents(includePast = true) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events?include_past=${includePast}`);
+      const res = await request(`${BACKEND_API_URL}/events?include_past=${includePast}`);
       if (!res.ok) throw new Error('Failed to fetch events from backend');
       const data = await res.json();
       return Array.isArray(data) ? data.map(normalizeEvent) : [];
@@ -61,7 +77,7 @@ export const adminApi = {
 
   async getEvent(idOrSlug) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${idOrSlug}`);
+      const res = await request(`${BACKEND_API_URL}/events/${idOrSlug}`);
       if (!res.ok) throw new Error('Failed to fetch event from backend');
       const data = await res.json();
       return normalizeEvent(data);
@@ -73,7 +89,7 @@ export const adminApi = {
 
   async createEvent(eventData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events`, {
+      const res = await request(`${BACKEND_API_URL}/events`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(eventData)
@@ -89,7 +105,7 @@ export const adminApi = {
 
   async updateEvent(eventId, updateData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}`, {
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updateData)
@@ -105,7 +121,7 @@ export const adminApi = {
 
   async deleteEvent(eventId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}`, {
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}`, {
         method: 'DELETE'
       });
       if (!res.ok) throw new Error('Failed to delete event');
@@ -118,7 +134,7 @@ export const adminApi = {
 
   async cancelEvent(eventId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/cancel`, {
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}/cancel`, {
         method: 'POST'
       });
       if (!res.ok) {
@@ -136,7 +152,7 @@ export const adminApi = {
   async getMedia(eventId = null) {
     try {
       const url = eventId ? `${BACKEND_API_URL}/media?event_id=${eventId}` : `${BACKEND_API_URL}/media`;
-      const res = await fetch(url);
+      const res = await request(url);
       if (!res.ok) throw new Error('Failed to fetch media');
       return await res.json();
     } catch (e) {
@@ -147,7 +163,7 @@ export const adminApi = {
 
   async saveMedia(mediaData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/media`, {
+      const res = await request(`${BACKEND_API_URL}/media`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(mediaData)
@@ -162,7 +178,7 @@ export const adminApi = {
 
   async deleteMedia(mediaId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/media/${mediaId}`, {
+      const res = await request(`${BACKEND_API_URL}/media/${mediaId}`, {
         method: 'DELETE'
       });
       if (!res.ok) throw new Error('Failed to delete media');
@@ -176,7 +192,7 @@ export const adminApi = {
   // Analytics Dashboard
   async getDashboardAnalytics() {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/analytics/dashboard`);
+      const res = await request(`${BACKEND_API_URL}/analytics/dashboard`);
       if (!res.ok) throw new Error('Failed to fetch analytics');
       return await res.json();
     } catch (e) {
@@ -186,9 +202,25 @@ export const adminApi = {
   },
 
   // Admin User & Invite Management
+  async getMyProfile() {
+    const res = await request(`${BACKEND_API_URL}/profiles/me`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Could not load your profile');
+    }
+    return await res.json();
+  },
+
+  async acceptAdminInvite(token) {
+    const res = await request(`${BACKEND_API_URL}/admins/invite/${encodeURIComponent(token)}/accept`, { method: 'POST' });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail || 'Could not accept the invitation');
+    return body;
+  },
+
   async getAdmins() {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/admins`);
+      const res = await request(`${BACKEND_API_URL}/admins`);
       if (!res.ok) throw new Error('Failed to fetch admins');
       return await res.json();
     } catch (e) {
@@ -199,7 +231,7 @@ export const adminApi = {
 
   async inviteAdmin(inviteData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/admins/invite`, {
+      const res = await request(`${BACKEND_API_URL}/admins/invite`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inviteData)
@@ -214,7 +246,7 @@ export const adminApi = {
 
   async resendInvite(inviteId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/admins/invite/${inviteId}/resend`, {
+      const res = await request(`${BACKEND_API_URL}/admins/invite/${inviteId}/resend`, {
         method: 'POST'
       });
       if (!res.ok) throw new Error('Failed to resend invite');
@@ -227,7 +259,7 @@ export const adminApi = {
 
   async revokeInvite(inviteId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/admins/invite/${inviteId}`, {
+      const res = await request(`${BACKEND_API_URL}/admins/invite/${inviteId}`, {
         method: 'DELETE'
       });
       if (!res.ok) throw new Error('Failed to revoke invite');
@@ -240,7 +272,7 @@ export const adminApi = {
 
   async updateAdminRole(adminId, role) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/admins/${adminId}/role`, {
+      const res = await request(`${BACKEND_API_URL}/admins/${adminId}/role`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ role })
@@ -255,7 +287,7 @@ export const adminApi = {
 
   async removeAdmin(adminId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/admins/${adminId}`, {
+      const res = await request(`${BACKEND_API_URL}/admins/${adminId}`, {
         method: 'DELETE'
       });
       if (!res.ok) throw new Error('Failed to remove admin');
@@ -270,7 +302,7 @@ export const adminApi = {
   async searchUsers(query) {
     if (!query || query.trim().length === 0) return [];
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/users/search?q=${encodeURIComponent(query.trim())}`);
+      const res = await request(`${BACKEND_API_URL}/events/users/search?q=${encodeURIComponent(query.trim())}`);
       if (!res.ok) throw new Error('Failed to search users');
       return await res.json();
     } catch (e) {
@@ -281,7 +313,7 @@ export const adminApi = {
 
   async invitePlayerToEvent(eventId, inviteData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/invite`, {
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}/invite`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inviteData)
@@ -318,7 +350,7 @@ export const adminApi = {
 
   async removeParticipantFromEvent(eventId, participantId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/participants/${participantId}`, {
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}/participants/${participantId}`, {
         method: 'DELETE'
       });
       if (!res.ok) {
@@ -334,7 +366,7 @@ export const adminApi = {
 
   async createEventPass(eventId, passData) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/passes`, {
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}/passes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(passData)
@@ -362,7 +394,7 @@ export const adminApi = {
 
   async getEventPasses(eventId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/passes`);
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}/passes`);
       if (!res.ok) throw new Error('Failed to fetch event passes');
       return await res.json();
     } catch (e) {
@@ -373,7 +405,7 @@ export const adminApi = {
 
   async revokeEventPass(eventId, passId) {
     try {
-      const res = await fetch(`${BACKEND_API_URL}/events/${eventId}/passes/${passId}`, {
+      const res = await request(`${BACKEND_API_URL}/events/${eventId}/passes/${passId}`, {
         method: 'DELETE'
       });
       if (!res.ok) throw new Error('Failed to revoke pass');

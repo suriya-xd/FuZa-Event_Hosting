@@ -1,8 +1,9 @@
 from typing import List, Optional
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, Depends, Header, status
+from fastapi import APIRouter, HTTPException, Depends, status
 from app.schemas.registration import RegistrationCreate, RegistrationResponse, RegistrationStatus
 from app.core.supabase import get_supabase_admin
+from app.core.auth import Caller, current_user
 
 import logging
 
@@ -12,14 +13,14 @@ router = APIRouter(prefix="/registrations", tags=["Registrations"])
 @router.post("", response_model=RegistrationResponse, status_code=status.HTTP_201_CREATED)
 def register_for_event(
     payload: RegistrationCreate,
-    x_user_id: str = Header(..., description="User ID from authenticated session")
+    caller: Caller = Depends(current_user)
 ):
     """
     Atomically initiates or completes registration using a PostgreSQL stored procedure with row-level locking.
     """
     if payload.utm_source or payload.ref:
         logger.info(
-            f"Registration for event {payload.event_id} from user {x_user_id} with UTM attribution: "
+            f"Registration for event {payload.event_id} from user {caller.id} with UTM attribution: "
             f"source={payload.utm_source}, medium={payload.utm_medium}, "
             f"campaign={payload.utm_campaign}, term={payload.utm_term}, ref={payload.ref}"
         )
@@ -30,7 +31,7 @@ def register_for_event(
             "register_for_event_atomic",
             {
                 "p_event_id": str(payload.event_id),
-                "p_user_id": x_user_id
+                "p_user_id": caller.id
             }
         ).execute()
 
@@ -54,15 +55,13 @@ def register_for_event(
             raise HTTPException(status_code=500, detail=f"Registration error: {err_str}")
 
 @router.get("/my", response_model=List[dict])
-def get_my_registrations(
-    x_user_id: str = Header(..., description="User ID from authenticated session")
-):
+def get_my_registrations(caller: Caller = Depends(current_user)):
     """Returns the current user's registered events split into upcoming and past."""
     supabase = get_supabase_admin()
     try:
         res = supabase.table("registrations")\
             .select("*, events(*), payments(*)")\
-            .eq("user_id", x_user_id)\
+            .eq("user_id", caller.id)\
             .eq("status", "confirmed")\
             .order("registered_at", desc=True)\
             .execute()

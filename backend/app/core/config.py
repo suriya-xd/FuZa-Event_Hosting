@@ -5,7 +5,9 @@ import os
 
 class Settings(BaseSettings):
     APP_NAME: str = "FuZa Football Events API"
-    APP_ENV: str = "development"
+    # Fail closed: mock payment signatures and unsigned webhooks are only accepted when
+    # APP_ENV is explicitly "development" (set it in your local .env).
+    APP_ENV: str = "production"
     DEBUG: bool = True
     PORT: int = 8000
     HOST: str = "0.0.0.0"

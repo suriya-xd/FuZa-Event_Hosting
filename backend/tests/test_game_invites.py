@@ -6,7 +6,7 @@ from app.schemas.event import EventInviteRequest, EventPassCreate
 
 client = TestClient(app)
 
-def test_game_invite_and_remove_flow(monkeypatch):
+def test_game_invite_and_remove_flow(monkeypatch, act_as):
     """Test inviting a player to an event without paying, and later removing them."""
     event_id = "test-fixture-123"
 
@@ -66,6 +66,8 @@ def test_game_invite_and_remove_flow(monkeypatch):
     monkeypatch.setattr(supabase, "get_supabase_admin", lambda: mock_supabase)
     monkeypatch.setattr("app.api.v1.events.get_supabase_admin", lambda: mock_supabase)
 
+    act_as(role="organizer")
+
     # 1. Admin personally invites Marcus for free
     invite_payload = {
         "name": "Marcus Rashford",
@@ -102,7 +104,7 @@ def test_game_invite_and_remove_flow(monkeypatch):
     assert res_get_after.status_code == 200
     assert not any(p["user_id"] == participant_user_id for p in res_get_after.json()["participants"])
 
-def test_event_vip_pass_flow(monkeypatch):
+def test_event_vip_pass_flow(monkeypatch, act_as):
     """Test generating a personal VIP free pass for a game and claiming it."""
     event_id = "test-fixture-456"
 
@@ -132,6 +134,8 @@ def test_event_vip_pass_flow(monkeypatch):
     monkeypatch.setattr(supabase, "get_supabase_admin", lambda: mock_supabase)
     monkeypatch.setattr("app.api.v1.events.get_supabase_admin", lambda: mock_supabase)
 
+    act_as(role="organizer")
+
     # 1. Create a VIP Pass
     pass_res = client.post(f"/api/v1/events/{event_id}/passes", json={
         "recipient_name": "Kylian Mbappé",
@@ -151,8 +155,11 @@ def test_event_vip_pass_flow(monkeypatch):
     assert any(p["token"] == pass_data["token"] for p in list_res.json())
 
     # 3. Claim the pass
-    claim_res = client.post(f"/api/v1/events/{event_id}/claim-pass?pass_token={pass_data['token']}&user_id=user-kylian")
+    # The claimer is the signed-in Caller; a user_id in the query string is ignored.
+    act_as(role="user", user_id="user-kylian")
+    claim_res = client.post(f"/api/v1/events/{event_id}/claim-pass?pass_token={pass_data['token']}&user_id=someone-else")
     assert claim_res.status_code in (200, 201)
     claimed = claim_res.json()
     assert claimed["name"] == "Kylian Mbappé"
     assert claimed["is_invited"] is True
+    assert claimed["user_id"] == "user-kylian"

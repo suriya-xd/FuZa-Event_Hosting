@@ -61,8 +61,9 @@ def test_razorpay_hmac_signature_verification_failure():
     )
     assert is_valid is False
 
-def test_api_create_order_endpoint_direct_amount():
+def test_api_create_order_endpoint_direct_amount(act_as):
     """Test standard POST /api/create-order endpoint with direct amount."""
+    act_as()
     response = client.post(
         "/api/create-order",
         json={"amount": 75000, "currency": "INR", "receipt": "rcpt_test_001"}
@@ -74,16 +75,20 @@ def test_api_create_order_endpoint_direct_amount():
     assert data["currency"] == "INR"
     assert data["key_id"] == settings.RAZORPAY_KEY_ID
 
-def test_api_create_order_endpoint_invalid_amount():
+def test_api_create_order_endpoint_invalid_amount(act_as):
     """Test POST /api/create-order returns 400 for amount < 100 paise."""
+    act_as()
     response = client.post(
         "/api/create-order",
         json={"amount": 50, "currency": "INR"}
     )
     assert response.status_code == 400
 
-def test_api_verify_payment_endpoint_success():
+def test_api_verify_payment_endpoint_success(act_as, monkeypatch):
     """Test standard POST /api/verify-payment endpoint with valid HMAC signature."""
+    act_as()
+    from unittest.mock import MagicMock
+    monkeypatch.setattr("app.api.v1.payments.get_supabase_admin", lambda: MagicMock())
     order_id = "order_api_test_123"
     payment_id = "pay_api_test_456"
     secret = settings.RAZORPAY_KEY_SECRET
@@ -108,8 +113,9 @@ def test_api_verify_payment_endpoint_success():
     assert data["order_id"] == order_id
     assert data["payment_id"] == payment_id
 
-def test_api_verify_payment_endpoint_invalid_signature():
+def test_api_verify_payment_endpoint_invalid_signature(act_as):
     """Test POST /api/verify-payment returns 400 on signature mismatch."""
+    act_as()
     response = client.post(
         "/api/verify-payment",
         json={
@@ -121,10 +127,38 @@ def test_api_verify_payment_endpoint_invalid_signature():
     assert response.status_code == 400
     assert "Invalid payment signature" in response.json()["detail"]
 
-def test_api_verify_payment_endpoint_missing_fields():
+def test_api_verify_payment_endpoint_missing_fields(act_as):
     """Test POST /api/verify-payment returns 422/400 on missing required fields."""
+    act_as()
     response = client.post(
         "/api/verify-payment",
         json={"razorpay_order_id": "order_xyz"}
     )
     assert response.status_code in [400, 422]
+
+
+def test_create_order_requires_sign_in():
+    assert client.post("/api/create-order", json={"amount": 75000}).status_code == 401
+
+
+def test_webhook_without_signature_is_rejected():
+    response = client.post("/api/v1/payments/webhook", json={"event": "payment.captured"})
+    assert response.status_code == 400
+
+
+def test_webhook_rejected_when_secret_missing_outside_development(monkeypatch):
+    from app.services.razorpay_service import razorpay_service
+    monkeypatch.setattr(settings, "RAZORPAY_WEBHOOK_SECRET", "")
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    assert razorpay_service.verify_webhook_signature(b"{}", "anything") is False
+
+
+def test_mock_signature_rejected_outside_development(monkeypatch):
+    from app.services.razorpay_service import razorpay_service
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    assert razorpay_service.verify_payment_signature("order_mock_1", "pay_1", "mock_signature") is False
+
+
+def test_app_env_defaults_to_production():
+    from app.core.config import Settings
+    assert Settings.model_fields["APP_ENV"].default == "production"

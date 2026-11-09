@@ -181,8 +181,11 @@ class RazorpayService:
         """Validates incoming Razorpay webhook signature."""
         secret = settings.RAZORPAY_WEBHOOK_SECRET
         if not secret or secret == "rzp_webhook_secret_placeholder":
-            logger.info("Skipping strict webhook signature verification (dev mode)")
-            return True
+            if settings.APP_ENV == "development":
+                logger.info("Skipping strict webhook signature verification (dev mode)")
+                return True
+            logger.error("RAZORPAY_WEBHOOK_SECRET is not configured; rejecting webhook")
+            return False
 
         if self.client:
             try:
