@@ -122,3 +122,17 @@ def test_metadata_extraction_and_embedding():
     assert '"teams_per_session":3' in re_embedded or '"teams_per_session": 3' in re_embedded
 
 
+
+
+def test_list_media_filters_base64_in_the_database(monkeypatch):
+    from unittest.mock import MagicMock
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    sb = MagicMock()
+    query = sb.table.return_value.select.return_value
+    query.not_.like.return_value.order.return_value.limit.return_value.execute.return_value.data = []
+    monkeypatch.setattr("app.api.v1.media.get_supabase_admin", lambda: sb)
+
+    assert TestClient(app).get("/api/v1/media").status_code == 200
+    query.not_.like.assert_called_once_with("media_url", "data:%")

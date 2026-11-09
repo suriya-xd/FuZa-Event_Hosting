@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import AdminNavbar from './components/AdminNavbar';
 import DashboardPage from './pages/DashboardPage';
 import CreateEventPage from './pages/CreateEventPage';
-import MediaManagerPage from './pages/MediaManagerPage';
+import ComingSoon from './components/ComingSoon';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import LoginPage from './pages/LoginPage';
@@ -33,6 +33,8 @@ function safeSetItem(key, value) {
 try { localStorage.removeItem('fuza_admin_session'); } catch (_) {}
 
 const INVITE_PATHS = ['/accept-invite', '/admin/join'];
+// Tabs that display the event list.
+const EVENT_TABS = ['dashboard', 'analytics'];
 
 // Proactively clear oversized fuza_media in localStorage to free browser quota
 try {
@@ -146,24 +148,29 @@ export default function App() {
     return INITIAL_INVITATIONS;
   });
 
-  // Load from backend API once a signed-in admin is known
+  // Load each dataset from the backend the first time a tab that shows it is opened,
+  // rather than all at once on login. Media is paused until uploads go to Supabase Storage.
+  const loadedFor = useRef({ adminId: null, events: false, admins: false });
   useEffect(() => {
     if (!adminUser) return;
-    async function loadData() {
-      const backendEvents = await adminApi.getEvents(true);
-      if (Array.isArray(backendEvents)) {
-        setEvents(backendEvents);
-        safeSetItem('fuza_events', JSON.stringify(backendEvents));
-      }
-      const backendMedia = await adminApi.getMedia();
-      if (Array.isArray(backendMedia)) {
-        setMediaList(backendMedia);
-        // Only cache lightweight remote URLs, not base64 blobs
-        const lightweight = backendMedia.filter(m => !m.media_url?.startsWith('data:'));
-        safeSetItem('fuza_media', JSON.stringify(lightweight));
-      }
-      const adminData = hasRole(adminUser.role, 'super_admin') ? await adminApi.getAdmins() : null;
-      if (adminData) {
+    if (loadedFor.current.adminId !== adminUser.id) {
+      loadedFor.current = { adminId: adminUser.id, events: false, admins: false };
+    }
+
+    if (EVENT_TABS.includes(activeTab) && !loadedFor.current.events) {
+      loadedFor.current.events = true;
+      adminApi.getEvents(true).then((backendEvents) => {
+        if (Array.isArray(backendEvents)) {
+          setEvents(backendEvents);
+          safeSetItem('fuza_events', JSON.stringify(backendEvents));
+        }
+      });
+    }
+
+    if (activeTab === 'users' && hasRole(adminUser.role, 'super_admin') && !loadedFor.current.admins) {
+      loadedFor.current.admins = true;
+      adminApi.getAdmins().then((adminData) => {
+        if (!adminData) return;
         if (Array.isArray(adminData.admins) && adminData.admins.length > 0) {
           setAdmins(adminData.admins);
           safeSetItem('fuza_admin_users', JSON.stringify(adminData.admins));
@@ -172,10 +179,9 @@ export default function App() {
           setInvitations(adminData.invitations);
           safeSetItem('fuza_admin_invitations', JSON.stringify(adminData.invitations));
         }
-      }
+      });
     }
-    loadData();
-  }, [adminUser?.id]);
+  }, [adminUser?.id, activeTab]);
 
   useEffect(() => {
     safeSetItem('fuza_events', JSON.stringify(events));
@@ -368,11 +374,9 @@ export default function App() {
         )}
 
         {activeTab === 'media-manager' && (
-          <MediaManagerPage
-            mediaList={mediaList}
-            events={events}
-            onAddMedia={handleAddMedia}
-            onDeleteMedia={handleDeleteMedia}
+          <ComingSoon
+            title="Media Uploads"
+            message="Photo uploads are paused while we move them to faster image storage."
           />
         )}
 

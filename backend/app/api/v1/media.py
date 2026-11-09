@@ -16,7 +16,12 @@ def list_media(
     """Retrieves uploaded match photography and media."""
     supabase = get_supabase_admin()
     try:
-        query = supabase.table("media").select("*, events(title)").order("uploaded_at", desc=True).limit(limit)
+        # Never return photos stored inline as base64: they are megabytes each and every
+        # request re-downloads them (this exhausted the Supabase egress quota). Filtered in
+        # the database so the rows never leave Supabase.
+        query = supabase.table("media").select("*, events(title)")\
+            .not_.like("media_url", "data:%")\
+            .order("uploaded_at", desc=True).limit(limit)
         if event_id:
             query = query.eq("event_id", event_id)
 

@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import MobileBottomNav from './components/MobileBottomNav';
 import EventBrowsePage from './pages/EventBrowsePage';
 import EventDetailPage from './pages/EventDetailPage';
 import MyEventsPage from './pages/MyEventsPage';
-import MediaPage from './pages/MediaPage';
+import ComingSoon from './components/ComingSoon';
 import ProfilePage from './pages/ProfilePage';
 import JoinModal from './components/JoinModal';
 import ReceiptModal from './components/ReceiptModal';
@@ -24,18 +24,22 @@ export default function App() {
     }
     return INITIAL_EVENTS;
   });
-  const [mediaList, setMediaList] = useState(() => {
-    const saved = localStorage.getItem('fuza_media');
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return parsed.filter(m => m.id && !m.id.startsWith('m-'));
-    }
+  // Media gallery is paused until photos move to Supabase Storage: photos stored as base64
+  // in the database were re-downloaded on every visit and exhausted the egress quota.
+  const [mediaList] = useState(() => {
+    try { localStorage.removeItem('fuza_media'); } catch (_) {}
     return INITIAL_MEDIA;
   });
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('fuza_user');
     return saved ? JSON.parse(saved) : null;
   });
+
+  // Lets the auth listener (registered once on mount) see the current user without re-subscribing.
+  const userIdRef = useRef(user?.id ?? null);
+  useEffect(() => {
+    userIdRef.current = user?.id ?? null;
+  }, [user?.id]);
 
   const [registeredEventIds, setRegisteredEventIds] = useState(() => {
     const saved = localStorage.getItem('fuza_registered_ids');
@@ -131,6 +135,9 @@ export default function App() {
 
     // Listen to real-time auth changes (signed out, token revoked, deleted)
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      // verifySession() already handles the initial session on page load, and a token
+      // refresh doesn't change who is signed in, so neither needs another profile fetch.
+      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
       if (event === 'PASSWORD_RECOVERY') {
         setAuthMode('reset');
         setShowAuthModal(true);
@@ -139,6 +146,8 @@ export default function App() {
         setUser(null);
         localStorage.removeItem('fuza_user');
       } else if (session?.user) {
+        // SIGNED_IN also fires when the tab regains focus; skip if this user's profile is already loaded.
+        if (userIdRef.current === session.user.id) return;
         const profile = await api.getProfile(session.user.id);
         if (profile) {
           setUser(profile);
@@ -191,57 +200,58 @@ export default function App() {
           if (matched) {
             setSelectedEvent(matched);
             setActivePage('event-detail');
+          } else {
+            // Not in the list (e.g. beyond the list limit): fetch just this fixture.
+            await resolveRoute({ allowFetch: true });
           }
         }
       }
 
-      const backendMedia = await api.getMedia();
-      if (Array.isArray(backendMedia)) {
-        setMediaList(backendMedia);
-        localStorage.setItem('fuza_media', JSON.stringify(backendMedia));
-      }
     }
     loadData();
   }, []);
 
-  // Initial deep link resolution check from cache/direct API call
-  useEffect(() => {
-    async function checkInitialRoute() {
-      const targetSlug = getEventSlugFromUrl();
-      if (!targetSlug) return;
+  // Resolve /event/:slug from the local cache. EventDetailPage fetches the fresh roster
+  // itself once mounted, so a network fetch here is only needed when the cache misses.
+  async function resolveRoute({ allowFetch }) {
+    const targetSlug = getEventSlugFromUrl();
+    if (!targetSlug) return;
 
-      const cachedEvents = localStorage.getItem('fuza_events');
-      if (cachedEvents) {
-        try {
-          const parsed = JSON.parse(cachedEvents);
-          const found = parsed.find(e => e.share_slug === targetSlug || e.id === targetSlug);
-          if (found) {
-            setSelectedEvent(found);
-            setActivePage('event-detail');
-            return;
-          }
-        } catch (e) {}
-      }
-
-      // Fetch fixture directly if not yet in cache
+    const cachedEvents = localStorage.getItem('fuza_events');
+    if (cachedEvents) {
       try {
-        const fetched = await api.getEvent(targetSlug);
-        if (fetched && fetched.id) {
-          setSelectedEvent(fetched);
+        const parsed = JSON.parse(cachedEvents);
+        const found = parsed.find(e => e.share_slug === targetSlug || e.id === targetSlug);
+        if (found) {
+          setSelectedEvent(found);
           setActivePage('event-detail');
+          return;
         }
-      } catch (err) {
-        console.warn('Unable to resolve share URL fixture:', err);
-      }
+      } catch (e) {}
     }
 
-    checkInitialRoute();
+    if (!allowFetch) return;
+    try {
+      const fetched = await api.getEvent(targetSlug);
+      if (fetched && fetched.id) {
+        setSelectedEvent(fetched);
+        setActivePage('event-detail');
+      }
+    } catch (err) {
+      console.warn('Unable to resolve share URL fixture:', err);
+    }
+  }
+
+  useEffect(() => {
+    // Show a cached deep-linked fixture straight away; on a cache miss, loadData() resolves it
+    // once the event list arrives, so we don't fetch it here in parallel.
+    resolveRoute({ allowFetch: false });
 
     // Listen to browser forward/back button navigation
     const handlePopState = () => {
       const targetSlug = getEventSlugFromUrl();
       if (targetSlug) {
-        checkInitialRoute();
+        resolveRoute({ allowFetch: true });
       } else {
         setActivePage('browse');
         setSelectedEvent(null);
@@ -277,14 +287,7 @@ export default function App() {
       window.history.pushState({ page: 'event-detail', eventId: event.id }, '', `/event/${slug}`);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
-
-    // Fetch latest fresh roster in background to ensure up-to-date lineup
-    api.getEvent(slug).then(fresh => {
-      if (fresh && fresh.id) {
-        setSelectedEvent(fresh);
-        setEvents(prev => prev.map(e => e.id === fresh.id ? { ...e, ...fresh } : e));
-      }
-    }).catch(() => {});
+    // EventDetailPage fetches the fresh roster when it mounts, so no fetch is needed here.
   };
 
   const handleNavigatePage = (page) => {
@@ -471,9 +474,9 @@ export default function App() {
         )}
 
         {activePage === 'media' && user && (
-          <MediaPage
-            mediaList={mediaList}
-            onSelectEvent={handleSelectEvent}
+          <ComingSoon
+            title="Match Gallery"
+            message="Photos from our fixtures are on their way. Check back soon."
           />
         )}
 
