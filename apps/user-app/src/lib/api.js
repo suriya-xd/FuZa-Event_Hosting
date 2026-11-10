@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 import { fallbackAvatar } from './avatar';
+import { resolveFormatKey, resolveTeamsCount } from './fixtureFormat';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://demo.supabase.co';
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'demo-anon-key';
 
@@ -58,6 +59,11 @@ export function normalizeEvent(ev) {
       item.teams_per_session = 3;
     }
   }
+
+  // The organizer's pitch allocations are the ground truth for format and team count;
+  // stored metadata can be stale, and trusting it would hide allocated players.
+  item.teams_per_session = resolveTeamsCount(item.teams_per_session, item.team_allocations);
+  item.game_format = resolveFormatKey(item.game_format, item.team_allocations, item.max_participants, item.teams_per_session);
 
   return item;
 }

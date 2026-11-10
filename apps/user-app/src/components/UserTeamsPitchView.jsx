@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Shield, Users, Check, Share2, Copy, Sparkles, User, Award } from 'lucide-react';
 
 import { avatarUrl } from '../lib/avatar';
+import { GAME_FORMAT_LAYOUTS, resolveFormatKey, resolveTeamsCount } from '../lib/fixtureFormat';
+
 const TEAM_PALETTES = [
   { color: '#d4f932', glow: 'rgba(212, 249, 50, 0.65)', bgActive: '#d4f932', textActive: '#0d2615', badge: '🟡', bibName: 'Volt Yellow' },
   { color: '#34d399', glow: 'rgba(52, 211, 153, 0.65)', bgActive: '#34d399', textActive: '#0d2615', badge: '🟢', bibName: 'Emerald Green' },
@@ -24,98 +26,6 @@ export const getTeamConfig = (index) => {
   };
 };
 
-export const GAME_FORMAT_LAYOUTS = {
-  '5v5': {
-    format: '5v5 Match',
-    pitchLabel: '5 on Pitch',
-    playerCount: 5,
-    nodeSize: 48,
-    slots: [
-      { id: 'gk', label: 'Goalkeeper', shortPos: 'GK', x: 50, y: 90, defaultNumber: 1 },
-      { id: 'def_l', label: 'Defender (L)', shortPos: 'DEF', x: 24, y: 74, defaultNumber: 3 },
-      { id: 'def_r', label: 'Defender (R)', shortPos: 'DEF', x: 76, y: 74, defaultNumber: 4 },
-      { id: 'mid', label: 'Midfielder', shortPos: 'MID', x: 50, y: 59, defaultNumber: 8, isCaptainDefault: true },
-      { id: 'fwd', label: 'Striker', shortPos: 'FWD', x: 50, y: 44, defaultNumber: 9 }
-    ],
-    opponentGhostSlots: [
-      { id: 'opp_mid', label: '#8', x: 50, y: 26 },
-      { id: 'opp_fwd_l', label: '#9', x: 28, y: 15 },
-      { id: 'opp_fwd_r', label: '#10', x: 72, y: 15 }
-    ]
-  },
-  '7v7': {
-    format: '7v7 Match',
-    pitchLabel: '7 on Pitch',
-    playerCount: 7,
-    nodeSize: 44,
-    slots: [
-      { id: 'gk', label: 'Goalkeeper', shortPos: 'GK', x: 50, y: 91, defaultNumber: 1 },
-      { id: 'def_l', label: 'Defender (L)', shortPos: 'DEF', x: 20, y: 73, defaultNumber: 3 },
-      { id: 'def_c', label: 'Center Back', shortPos: 'DEF', x: 50, y: 73, defaultNumber: 4 },
-      { id: 'def_r', label: 'Defender (R)', shortPos: 'DEF', x: 80, y: 73, defaultNumber: 2 },
-      { id: 'mid_l', label: 'Midfielder (L)', shortPos: 'MID', x: 30, y: 57, defaultNumber: 7 },
-      { id: 'mid_r', label: 'Midfielder (R)', shortPos: 'MID', x: 70, y: 57, defaultNumber: 8, isCaptainDefault: true },
-      { id: 'fwd', label: 'Striker', shortPos: 'FWD', x: 50, y: 43, defaultNumber: 9 }
-    ],
-    opponentGhostSlots: [
-      { id: 'opp_mid', label: '#8', x: 50, y: 24 },
-      { id: 'opp_fwd_l', label: '#9', x: 28, y: 14 },
-      { id: 'opp_fwd_r', label: '#10', x: 72, y: 14 },
-      { id: 'opp_def_c', label: '#4', x: 50, y: 33 }
-    ]
-  },
-  '9v9': {
-    format: '9v9 Match',
-    pitchLabel: '9 on Pitch',
-    playerCount: 9,
-    nodeSize: 40,
-    slots: [
-      { id: 'gk', label: 'Goalkeeper', shortPos: 'GK', x: 50, y: 91, defaultNumber: 1 },
-      { id: 'def_l', label: 'Defender (L)', shortPos: 'DEF', x: 18, y: 74, defaultNumber: 3 },
-      { id: 'def_c', label: 'Center Back', shortPos: 'DEF', x: 50, y: 74, defaultNumber: 4 },
-      { id: 'def_r', label: 'Defender (R)', shortPos: 'DEF', x: 82, y: 74, defaultNumber: 5 },
-      { id: 'mid_l', label: 'Midfielder (L)', shortPos: 'MID', x: 20, y: 58, defaultNumber: 6 },
-      { id: 'mid_c', label: 'Central Mid', shortPos: 'MID', x: 50, y: 58, defaultNumber: 8, isCaptainDefault: true },
-      { id: 'mid_r', label: 'Midfielder (R)', shortPos: 'MID', x: 80, y: 58, defaultNumber: 7 },
-      { id: 'fwd_l', label: 'Forward (L)', shortPos: 'FWD', x: 34, y: 44, defaultNumber: 10 },
-      { id: 'fwd_r', label: 'Forward (R)', shortPos: 'FWD', x: 66, y: 44, defaultNumber: 9 }
-    ],
-    opponentGhostSlots: [
-      { id: 'opp_fwd_l', label: '#10', x: 34, y: 14 },
-      { id: 'opp_fwd_r', label: '#9', x: 66, y: 14 },
-      { id: 'opp_mid_c', label: '#8', x: 50, y: 24 },
-      { id: 'opp_def_l', label: '#3', x: 22, y: 34 },
-      { id: 'opp_def_r', label: '#5', x: 78, y: 34 }
-    ]
-  },
-  '11v11': {
-    format: '11v11 Match',
-    pitchLabel: '11 on Pitch',
-    playerCount: 11,
-    nodeSize: 36,
-    slots: [
-      { id: 'gk', label: 'Goalkeeper', shortPos: 'GK', x: 50, y: 91, defaultNumber: 1 },
-      { id: 'def_lb', label: 'Left Back', shortPos: 'DEF', x: 14, y: 76, defaultNumber: 3 },
-      { id: 'def_cbl', label: 'Center Back (L)', shortPos: 'DEF', x: 38, y: 76, defaultNumber: 4 },
-      { id: 'def_cbr', label: 'Center Back (R)', shortPos: 'DEF', x: 62, y: 76, defaultNumber: 5 },
-      { id: 'def_rb', label: 'Right Back', shortPos: 'DEF', x: 86, y: 76, defaultNumber: 2 },
-      { id: 'mid_l', label: 'Midfielder (L)', shortPos: 'MID', x: 24, y: 61, defaultNumber: 6 },
-      { id: 'mid_c', label: 'Central Mid', shortPos: 'MID', x: 50, y: 61, defaultNumber: 8, isCaptainDefault: true },
-      { id: 'mid_r', label: 'Midfielder (R)', shortPos: 'MID', x: 76, y: 61, defaultNumber: 7 },
-      { id: 'fwd_lw', label: 'Left Wing', shortPos: 'FWD', x: 18, y: 45, defaultNumber: 11 },
-      { id: 'fwd_st', label: 'Striker', shortPos: 'FWD', x: 50, y: 44, defaultNumber: 9 },
-      { id: 'fwd_rw', label: 'Right Wing', shortPos: 'FWD', x: 82, y: 45, defaultNumber: 10 }
-    ],
-    opponentGhostSlots: [
-      { id: 'opp_st', label: '#9', x: 50, y: 13 },
-      { id: 'opp_lw', label: '#11', x: 20, y: 15 },
-      { id: 'opp_rw', label: '#10', x: 80, y: 15 },
-      { id: 'opp_mid', label: '#8', x: 50, y: 25 },
-      { id: 'opp_cb', label: '#4', x: 50, y: 35 }
-    ]
-  }
-};
-
 export default function UserTeamsPitchView({
   event,
   participants = [],
@@ -124,23 +34,16 @@ export default function UserTeamsPitchView({
   teamsPerSession = 2,
   currentUser = null
 }) {
-  const teamsCount = Math.max(2, teamsPerSession || event?.teams_per_session || 2);
+  const teamsCount = resolveTeamsCount(teamsPerSession || event?.teams_per_session, teamAllocations);
   const availableTeams = useMemo(() => {
     return Array.from({ length: teamsCount }, (_, i) => getTeamConfig(i));
   }, [teamsCount]);
 
   // Determine active format key
-  const activeFormatKey = useMemo(() => {
-    const fmt = gameFormat || event?.game_format;
-    if (fmt && GAME_FORMAT_LAYOUTS[fmt]) {
-      return fmt;
-    }
-    const ratio = Math.floor((event?.max_participants || 14) / teamsCount);
-    if (ratio <= 5) return '5v5';
-    if (ratio <= 7) return '7v7';
-    if (ratio <= 9) return '9v9';
-    return '11v11';
-  }, [gameFormat, event?.game_format, event?.max_participants, teamsCount]);
+  const activeFormatKey = useMemo(
+    () => resolveFormatKey(gameFormat || event?.game_format, teamAllocations, event?.max_participants, teamsCount),
+    [gameFormat, event?.game_format, teamAllocations, event?.max_participants, teamsCount]
+  );
 
   const currentLayout = GAME_FORMAT_LAYOUTS[activeFormatKey] || GAME_FORMAT_LAYOUTS['5v5'];
 

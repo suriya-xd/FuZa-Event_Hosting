@@ -3,7 +3,8 @@ import { ArrowLeft, Calendar, MapPin, Users, Share2, Check, ExternalLink, Receip
 import RosterGrid from '../components/RosterGrid';
 import CalendarButton from '../components/CalendarButton';
 import { generateInviteUrl, getStoredAttribution } from '../lib/referral';
-import { api } from '../lib/api';
+import { api, normalizeEvent } from '../lib/api';
+import { describeFixtureFormat } from '../lib/fixtureFormat';
 
 import { formatDate, formatTime, formatRupees } from '../lib/format';
 const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/ItflrvRuD37D2Gi5hj7mnd';
@@ -41,31 +42,8 @@ export default function EventDetailPage({
   const vipPassToken = urlParams ? (urlParams.get('vip_pass') || urlParams.get('free_invite')) : null;
   const [vipPassStatus, setVipPassStatus] = useState(null);
 
-  // Normalize activeEvent from currentEvent or event prop, decoding any embedded fuza_meta
-  const activeEvent = useMemo(() => {
-    const raw = currentEvent || event;
-    if (!raw) return null;
-    const res = { ...raw };
-    if (res.description && typeof res.description === 'string' && res.description.includes('<!--fuza_meta:')) {
-      const match = res.description.match(/<!--fuza_meta:([\s\S]*?)-->/);
-      if (match) {
-        try {
-          const meta = JSON.parse(match[1]);
-          if (meta.teams_per_session) res.teams_per_session = Number(meta.teams_per_session);
-          if (meta.game_format) res.game_format = meta.game_format;
-          if (meta.team_allocations) res.team_allocations = meta.team_allocations;
-        } catch (e) {}
-        res.description = res.description.replace(/<!--fuza_meta:[\s\S]*?-->/g, '').trim();
-      }
-    }
-    // Smart format inference for standard setups (e.g. 21 max participants with 7v7 / 3 teams)
-    if (res.max_participants === 21 && (!res.teams_per_session || res.teams_per_session === 2)) {
-      if (res.game_format === '7v7') {
-        res.teams_per_session = 3;
-      }
-    }
-    return res;
-  }, [currentEvent, event]);
+  // Same normalization as every other event the app loads (embedded meta, format, team count)
+  const activeEvent = useMemo(() => normalizeEvent(currentEvent || event), [currentEvent, event]);
 
   // Sync with prop changes
   useEffect(() => {
@@ -331,22 +309,7 @@ export default function EventDetailPage({
                 {confirmedCount} / {activeEvent.max_participants} Players
               </div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                {(() => {
-                  const teams = Math.max(2, activeEvent.teams_per_session || 2);
-                  const squad = activeEvent.max_participants || 14;
-                  const perTeam = Math.floor(squad / teams);
-                  const remainder = squad % teams;
-                  const format = activeEvent.game_format || `${perTeam}v${perTeam}`;
-
-                  if (teams === 2) {
-                    return remainder > 0
-                      ? `2 Teams Session (~${perTeam}v${perTeam} + ${remainder} rolling sub${remainder > 1 ? 's' : ''})`
-                      : `2 Teams Session (${perTeam}v${perTeam})`;
-                  }
-                  return remainder > 0
-                    ? `${teams} Teams Session • ~${perTeam} players each (${format} rotation with ${remainder} rolling sub${remainder > 1 ? 's' : ''})`
-                    : `${teams} Teams Session • ${perTeam} players each (${format} rotation)`;
-                })()}
+                {describeFixtureFormat(activeEvent)}
               </div>
             </div>
           </div>

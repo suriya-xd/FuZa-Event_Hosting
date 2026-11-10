@@ -1,5 +1,6 @@
 """Who can see an event's roster: anonymous visitors see the event and the count,
 signed-in players see who's playing, and only organizers see contact details."""
+import json
 import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -139,3 +140,24 @@ def test_guest_invite_contacts_hidden_from_players(client, supabase, act_as, mon
     participants = _event(client.get(f"/api/v1/events/{EVENT_ID}"))["participants"]
     guest = next(p for p in participants if p["name"] == "Guest")
     assert guest["phone"] is None and guest["email"] is None and guest["notes"] is None
+
+
+def test_saving_allocations_keeps_the_stored_game_format(supabase, act_as, monkeypatch):
+    """Saving only the team allocations must not wipe the format and team count
+    embedded in the description, even when the on-disk cache is empty (e.g. after a redeploy)."""
+    monkeypatch.setattr("app.api.v1.events.save_teams_cache", lambda data: None)
+    stored = dict(EVENT_ROW, description='Bring boots<!--fuza_meta:{"teams_per_session":3,"game_format":"7v7"}-->')
+    events_table = MagicMock()
+    events_table.select.return_value.eq.return_value.execute.return_value.data = [stored]
+    events_table.update.return_value.eq.return_value.execute.return_value.data = [stored]
+    original = supabase.table.side_effect
+    supabase.table.side_effect = lambda name: events_table if name == "events" else original(name)
+    act_as("organizer")
+
+    allocations = {"team_2_mid_l": {"user_id": PLAYER_ID, "number": 7}}
+    TestClient(app).put(f"/api/v1/events/{EVENT_ID}", json={"team_allocations": allocations})
+
+    written = events_table.update.call_args.args[0]["description"]
+    assert written.startswith("Bring boots<!--fuza_meta:")
+    meta = json.loads(written.split("<!--fuza_meta:")[1].removesuffix("-->"))
+    assert meta == {"teams_per_session": 3, "game_format": "7v7", "team_allocations": allocations}

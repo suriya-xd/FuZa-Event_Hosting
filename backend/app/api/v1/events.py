@@ -470,28 +470,22 @@ def update_event(event_id: str, payload: EventUpdate):
         teams_cache[ev_id_str] = cached_ev
         save_teams_cache(teams_cache)
 
-        # Embed metadata in description for persistent fallback in Supabase
-        meta_to_embed = {}
-        if payload.teams_per_session is not None:
-            meta_to_embed["teams_per_session"] = payload.teams_per_session
-        elif "teams_per_session" in cached_ev:
-            meta_to_embed["teams_per_session"] = cached_ev["teams_per_session"]
-        if payload.game_format is not None:
-            meta_to_embed["game_format"] = payload.game_format
-        elif "game_format" in cached_ev:
-            meta_to_embed["game_format"] = cached_ev["game_format"]
-        if payload.team_allocations is not None:
-            meta_to_embed["team_allocations"] = payload.team_allocations
-        elif "team_allocations" in cached_ev:
-            meta_to_embed["team_allocations"] = cached_ev["team_allocations"]
+        # Embed metadata in description for persistent fallback in Supabase.
+        # Start from the metadata already stored on the row: the on-disk cache is wiped on
+        # every redeploy, so rebuilding from it alone would silently drop the game format and
+        # team count whenever only the allocations are saved.
+        curr_res = supabase.table("events").select("description").eq("id", event_id).execute()
+        stored_desc = (curr_res.data[0].get("description") or "") if curr_res.data else ""
+        meta_to_embed = extract_meta_from_description({"description": stored_desc})
+        for key in ("teams_per_session", "game_format", "team_allocations"):
+            if getattr(payload, key) is not None:
+                meta_to_embed[key] = getattr(payload, key)
+            elif key in cached_ev and key not in meta_to_embed:
+                meta_to_embed[key] = cached_ev[key]
 
         if meta_to_embed:
-            existing_desc = payload.description
-            if existing_desc is None:
-                curr_res = supabase.table("events").select("description").eq("id", event_id).execute()
-                if curr_res.data:
-                    existing_desc = curr_res.data[0].get("description") or ""
-            update_data["description"] = embed_meta_in_description(existing_desc, meta_to_embed)
+            base_desc = payload.description if payload.description is not None else stored_desc
+            update_data["description"] = embed_meta_in_description(base_desc, meta_to_embed)
 
         try:
             res = supabase.table("events").update(update_data).eq("id", event_id).execute()
