@@ -7,6 +7,8 @@ import AnalyticsPage from './pages/AnalyticsPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import LoginPage from './pages/LoginPage';
 import AcceptInvitePage from './pages/AcceptInvitePage';
+import FixturePage from './pages/FixturePage';
+import { matchFixturePath, navigate, usePathname } from './lib/router';
 import { adminApi } from './lib/api';
 import { supabase, hasRole } from './lib/supabase';
 
@@ -59,6 +61,8 @@ export default function App() {
     typeof window !== 'undefined' && INVITE_PATHS.includes(window.location.pathname)
   );
   const inviteToken = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('token') : null;
+  const pathname = usePathname();
+  const fixtureId = matchFixturePath(pathname);
 
   // Session: supabase-js restores and refreshes it; we only listen.
   useEffect(() => {
@@ -110,6 +114,11 @@ export default function App() {
   }, [session?.user?.id, invitePath]);
 
   const [activeTab, setActiveTab] = useState('dashboard');
+
+  // Fixture pages are for organizers and above; anyone else is sent back to their home tab.
+  useEffect(() => {
+    if (fixtureId && adminUser && !hasRole(adminUser.role, 'organizer')) navigate('/', { replace: true });
+  }, [fixtureId, adminUser?.role]);
   const [events, setEvents] = useState(INITIAL_ADMIN_EVENTS);
 
   const [mediaList, setMediaList] = useState(() => {
@@ -186,26 +195,19 @@ export default function App() {
     }
   };
 
+  // Edit and delete only change local state once the backend has confirmed, and throw
+  // otherwise so the fixture page can say so instead of showing a change that didn't happen.
   const handleEditEvent = async (eventId, updateData) => {
-    // Optimistic update
-    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...updateData } : e));
-    try {
-      const updated = await adminApi.updateEvent(eventId, updateData);
-      if (updated) {
-        setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...updated } : e));
-      }
-    } catch (e) {
-      console.warn('Backend error on editEvent:', e);
-    }
+    const updated = await adminApi.updateEvent(eventId, updateData);
+    if (!updated) throw new Error('Could not save changes. Please try again.');
+    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...updated } : e));
+    return updated;
   };
 
   const handleDeleteEvent = async (eventId) => {
+    const ok = await adminApi.deleteEvent(eventId);
+    if (!ok) throw new Error('Could not delete this fixture. Please try again.');
     setEvents(prev => prev.filter(e => e.id !== eventId));
-    try {
-      await adminApi.deleteEvent(eventId);
-    } catch (e) {
-      console.warn('Backend error on deleteEvent:', e);
-    }
   };
 
   const handleCancelEvent = async (eventId) => {
@@ -309,48 +311,63 @@ export default function App() {
     return <LoginPage notice={loginNotice} />;
   }
 
+  // Navbar tabs live on "/"; leaving a fixture page goes back there.
+  const goToTab = (tab) => {
+    if (fixtureId) navigate('/');
+    setActiveTab(tab);
+  };
+  const canManageFixtures = hasRole(adminUser.role, 'organizer');
+
   return (
     <div style={{ minHeight: '100vh', background: 'var(--admin-bg)', color: 'var(--text-main)' }}>
       <AdminNavbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        activeTab={fixtureId ? 'dashboard' : activeTab}
+        setActiveTab={goToTab}
         adminUser={adminUser}
         onLogout={handleLogout}
       />
 
       <main>
-        {activeTab === 'dashboard' && (
-          <DashboardPage
-            events={events}
-            onNavigate={setActiveTab}
+        {fixtureId && canManageFixtures && (
+          <FixturePage
+            key={fixtureId}
+            eventId={fixtureId}
+            initialEvent={events.find(e => e.id === fixtureId)}
+            onEventChange={handleSyncEvent}
             onEditEvent={handleEditEvent}
-            onDeleteEvent={handleDeleteEvent}
             onCancelEvent={handleCancelEvent}
-            onUpdateEvent={handleSyncEvent}
+            onDeleteEvent={handleDeleteEvent}
           />
         )}
 
-        {activeTab === 'create-event' && (
+        {!fixtureId && activeTab === 'dashboard' && (
+          <DashboardPage
+            events={events}
+            onNavigate={setActiveTab}
+          />
+        )}
+
+        {!fixtureId && activeTab === 'create-event' && (
           <CreateEventPage
             onCreateEvent={handleCreateEvent}
             onNavigate={setActiveTab}
           />
         )}
 
-        {activeTab === 'media-manager' && (
+        {!fixtureId && activeTab === 'media-manager' && (
           <ComingSoon
             title="Media Uploads"
             message="Photo uploads are paused while we move them to faster image storage."
           />
         )}
 
-        {activeTab === 'analytics' && (
+        {!fixtureId && activeTab === 'analytics' && (
           <AnalyticsPage
             events={events}
           />
         )}
 
-        {activeTab === 'users' && (
+        {!fixtureId && activeTab === 'users' && (
           <AdminUsersPage
             admins={admins}
             invitations={invitations}

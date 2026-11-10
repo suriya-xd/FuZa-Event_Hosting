@@ -190,6 +190,13 @@ export const adminApi = {
   },
 
   // Analytics Dashboard
+  // Money received in the last `days` days (succeeded payments, refunds excluded). Throws on failure.
+  async getCollected(days = 7) {
+    const res = await request(`${BACKEND_API_URL}/analytics/collected?days=${days}`);
+    if (!res.ok) throw new Error('Failed to load collections');
+    return await res.json();
+  },
+
   async getDashboardAnalytics() {
     try {
       const res = await request(`${BACKEND_API_URL}/analytics/dashboard`);
@@ -348,20 +355,16 @@ export const adminApi = {
     }
   },
 
+  // Throws on failure so the UI never shows a player as removed when they are still registered.
   async removeParticipantFromEvent(eventId, participantId) {
-    try {
-      const res = await request(`${BACKEND_API_URL}/events/${eventId}/participants/${participantId}`, {
-        method: 'DELETE'
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || 'Failed to remove participant from game');
-      }
-      return await res.json();
-    } catch (e) {
-      console.warn('Backend removeParticipantFromEvent error/fallback:', e);
-      return { success: true, message: 'Participant removed locally', event_id: eventId, removed_id: participantId };
+    const res = await request(`${BACKEND_API_URL}/events/${eventId}/participants/${encodeURIComponent(participantId)}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || 'Failed to remove player. Please try again.');
     }
+    return await res.json();
   },
 
   // No local fallback: a pass only works if the backend stored it, so a failure must surface

@@ -29,10 +29,13 @@ const POSITIONS = [
   { value: 'Forward', label: 'FWD', name: 'Forward', color: '#f87171', bg: 'rgba(248, 113, 113, 0.18)', border: 'rgba(248, 113, 113, 0.45)' }
 ];
 
+// `inline` renders the same tools as a section of the fixture page instead of a modal:
+// no overlay or close button, and Cancel/Done reset the form rather than closing.
 export default function InvitePlayerModal({
   event,
   onPlayerAdded,
-  onClose
+  onClose,
+  inline = false
 }) {
   const [activeTab, setActiveTab] = useState('direct'); // 'direct' | 'pass'
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -216,6 +219,22 @@ export default function InvitePlayerModal({
     }
   };
 
+  const resetDirectForm = () => {
+    setAddedPlayerResult(null);
+    setSelectedUser(null);
+    setFormData({
+      name: '',
+      position: 'Midfielder',
+      phone: '',
+      email: '',
+      emergency_contact_name: '',
+      emergency_contact_phone: '',
+      user_id: null,
+      notes: 'Personally invited by Admin'
+    });
+  };
+  const handleClose = inline ? resetDirectForm : onClose;
+
   // Formatted date and venue
   const formattedDate = event?.event_date
     ? formatDateTime(event.event_date)
@@ -231,25 +250,37 @@ export default function InvitePlayerModal({
     return `⚽ Hey ${pass.recipient_name || 'there'}!\n\nHere is your personal *VIP Complimentary Match Pass* for *${event.title}* on *${formattedDate}*.\n\n🎟️ Click to claim your free spot (No payment required):\n${pass.pass_url}\n\nSee you on the pitch! 🏆`;
   };
 
-  return (
-    <div className="modal-overlay" style={{ zIndex: 1100 }}>
+  const panelStyle = inline
+    ? {
+        width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        background: 'var(--admin-card)',
+        border: '1px solid var(--admin-card-border)',
+        borderRadius: '14px',
+        overflow: 'hidden'
+      }
+    : {
+        width: '100%',
+        maxWidth: '560px',
+        maxHeight: '90vh',
+        display: 'flex',
+        flexDirection: 'column',
+        background: 'rgba(16, 40, 24, 0.98)',
+        border: '1px solid rgba(236, 199, 46, 0.45)',
+        borderRadius: '18px',
+        overflow: 'hidden',
+        boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(236, 199, 46, 0.15)',
+        animation: 'modalSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
+      };
+
+  const panel = (
       <div
-        className="glass-panel modal-content-responsive"
-        style={{
-          width: '100%',
-          maxWidth: '560px',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          background: 'rgba(16, 40, 24, 0.98)',
-          border: '1px solid rgba(236, 199, 46, 0.45)',
-          borderRadius: '18px',
-          overflow: 'hidden',
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65), 0 0 35px rgba(236, 199, 46, 0.15)',
-          animation: 'modalSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1)'
-        }}
+        className={inline ? undefined : 'glass-panel modal-content-responsive'}
+        style={panelStyle}
       >
         {/* Header */}
+        {!inline && (
         <div
           style={{
             padding: '20px 24px 16px',
@@ -329,6 +360,7 @@ export default function InvitePlayerModal({
             <X size={18} />
           </button>
         </div>
+        )}
 
         {/* Notice Toast */}
         {notice && (
@@ -353,9 +385,10 @@ export default function InvitePlayerModal({
 
         {/* Tab Navigation Switcher */}
         <div
+          className="admin-scroll-tabs"
           style={{
             display: 'flex',
-            padding: '12px 24px 0',
+            padding: inline ? '10px clamp(12px, 4vw, 22px) 0' : '12px 24px 0',
             borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
             background: 'rgba(0, 0, 0, 0.2)',
             gap: '8px'
@@ -411,7 +444,7 @@ export default function InvitePlayerModal({
         </div>
 
         {/* Modal Scrollable Body */}
-        <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ padding: inline ? 'clamp(14px, 4vw, 22px)' : '20px 24px', overflowY: inline ? 'visible' : 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* TAB 1: DIRECT ADD */}
           {activeTab === 'direct' && !addedPlayerResult && (
             <form onSubmit={handleDirectSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -616,7 +649,7 @@ export default function InvitePlayerModal({
               </div>
 
               {/* Contact Details (Phone & Email) */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '12px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Phone Number (WhatsApp)
@@ -708,7 +741,7 @@ export default function InvitePlayerModal({
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleClose}
                   disabled={isSubmitting}
                   className="admin-btn-secondary"
                   style={{ padding: '9px 16px', fontSize: '0.84rem' }}
@@ -856,7 +889,7 @@ export default function InvitePlayerModal({
 
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleClose}
                   className="admin-btn-primary"
                   style={{ padding: '9px 20px', fontSize: '0.84rem', fontWeight: 800 }}
                 >
@@ -889,7 +922,7 @@ export default function InvitePlayerModal({
                   </span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '12px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                       Recipient Name
@@ -1124,6 +1157,11 @@ export default function InvitePlayerModal({
           )}
         </div>
       </div>
+  );
+
+  return inline ? panel : (
+    <div className="modal-overlay" style={{ zIndex: 1100 }}>
+      {panel}
     </div>
   );
 }

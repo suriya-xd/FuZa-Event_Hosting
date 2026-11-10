@@ -13,7 +13,9 @@ import {
   X,
   Shuffle,
   ChevronDown,
-  UserPlus
+  UserPlus,
+  AlertCircle,
+  Loader2
 } from 'lucide-react';
 
 const TEAM_PALETTES = [
@@ -142,6 +144,11 @@ const cleanAllocations = (allocObj) => {
   return cleaned;
 };
 
+// Order-independent fingerprint of an allocations map, to detect unsaved changes.
+const stableKey = (alloc) => JSON.stringify(
+  Object.keys(alloc || {}).sort().map((k) => [k, alloc[k]?.user_id, alloc[k]?.number, !!alloc[k]?.is_captain, alloc[k]?.role_tag || null])
+);
+
 export default function TacticalPitchAllocation({
   event,
   onSaveAllocations,
@@ -196,6 +203,15 @@ export default function TacticalPitchAllocation({
       setAllocations(cleanAllocations(event.team_allocations));
     }
   }, [event?.team_allocations]);
+
+  // Save status: compare what's on screen with what the server last confirmed.
+  const [saveState, setSaveState] = useState('idle'); // idle | saving | saved | error
+  const [saveError, setSaveError] = useState('');
+  const savedSignature = useMemo(() => stableKey(cleanAllocations(event?.team_allocations)), [event?.team_allocations]);
+  const isDirty = stableKey(allocations) !== savedSignature;
+  useEffect(() => {
+    if (isDirty && saveState === 'saved') setSaveState('idle');
+  }, [isDirty]);
 
   const [activeModalSlot, setActiveModalSlot] = useState(null); // for assigning player to vacant slot
   const [activeEditPlayer, setActiveEditPlayer] = useState(null); // for editing assigned player
@@ -318,18 +334,23 @@ export default function TacticalPitchAllocation({
     showNotice('All team allocations cleared.');
   };
 
-  // Save allocations to event and notify parent
-  const handleSave = () => {
-    if (onSaveAllocations) {
-      onSaveAllocations(allocations);
+  // Save allocations. Success is only reported once the parent's save (the API call) resolves;
+  // a rejected save keeps the changes on screen and says so next to the button.
+  const handleSave = async () => {
+    if (saveState === 'saving') return;
+    setSaveState('saving');
+    setSaveError('');
+    try {
+      if (onSaveAllocations) {
+        await onSaveAllocations(allocations);
+      } else if (onUpdateEvent) {
+        onUpdateEvent({ ...event, team_allocations: allocations });
+      }
+      setSaveState('saved');
+    } catch (err) {
+      setSaveState('error');
+      setSaveError(err?.message || 'Could not save the lineup. Please try again.');
     }
-    if (onUpdateEvent) {
-      onUpdateEvent({
-        ...event,
-        team_allocations: allocations
-      });
-    }
-    showNotice('Team allocations saved successfully!');
   };
 
   // Copy lineup for WhatsApp
@@ -836,23 +857,60 @@ export default function TacticalPitchAllocation({
             <button
               type="button"
               onClick={handleSave}
+              disabled={saveState === 'saving' || (!isDirty && saveState !== 'error')}
+              aria-live="polite"
               style={{
                 padding: '8px 18px',
                 borderRadius: '8px',
-                background: 'linear-gradient(135deg, #ECC72E 0%, #D4A918 100%)',
-                border: 'none',
-                color: '#0d2615',
+                background: isDirty || saveState === 'error'
+                  ? 'linear-gradient(135deg, #ECC72E 0%, #D4A918 100%)'
+                  : 'rgba(52, 211, 153, 0.15)',
+                border: isDirty || saveState === 'error' ? 'none' : '1px solid rgba(52, 211, 153, 0.45)',
+                color: isDirty || saveState === 'error' ? '#0d2615' : '#34d399',
                 fontSize: '0.84rem',
                 fontWeight: 900,
-                cursor: 'pointer',
+                cursor: saveState === 'saving' || (!isDirty && saveState !== 'error') ? 'default' : 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                boxShadow: '0 4px 12px rgba(236, 199, 46, 0.3)'
+                boxShadow: isDirty ? '0 4px 12px rgba(236, 199, 46, 0.3)' : 'none',
+                opacity: saveState === 'saving' ? 0.8 : 1
               }}
             >
-              <Check size={16} /> Save Squad Allocations
+              {saveState === 'saving' ? (
+                <><Loader2 size={16} className="spin" /> Saving…</>
+              ) : isDirty || saveState === 'error' ? (
+                <><Check size={16} /> Save Squad Allocations</>
+              ) : (
+                <><Check size={16} /> Lineup saved</>
+              )}
             </button>
+          </div>
+
+          {/* Save status, right next to the button so it's visible wherever the page is scrolled */}
+          <div
+            role="status"
+            style={{
+              flexBasis: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              color: saveState === 'error' ? '#fca5a5' : isDirty ? 'var(--accent-gold)' : 'rgba(52, 211, 153, 0.95)'
+            }}
+          >
+            {saveState === 'error' ? (
+              <><AlertCircle size={14} /> {saveError}</>
+            ) : saveState === 'saving' ? (
+              <>Saving lineup…</>
+            ) : isDirty ? (
+              <><AlertCircle size={14} /> Unsaved changes. Players won't see them until you save.</>
+            ) : saveState === 'saved' ? (
+              <><Check size={14} /> Saved. Signed-in players now see this lineup on the fixture page.</>
+            ) : (
+              <><Check size={14} /> Lineup is up to date with what players see.</>
+            )}
           </div>
         </div>
       </div>
@@ -893,7 +951,7 @@ export default function TacticalPitchAllocation({
         ) : (
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(180px, 100%), 1fr))',
             gap: '8px',
             maxHeight: '160px',
             overflowY: 'auto'

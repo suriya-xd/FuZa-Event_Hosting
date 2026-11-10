@@ -195,6 +195,7 @@ button {
 /* Form Inputs - 16px minimum font size prevents iOS zoom on focus */
 .admin-input {
   width: 100%;
+  min-width: 0; /* let inputs shrink inside flex rows on narrow screens */
   background: #0f2b17;
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
@@ -393,26 +394,6 @@ select.admin-input {
   }
 }
 
-/* Fixture Action Buttons on Mobile (2x2 Grid) */
-.fixture-actions-grid {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 640px) {
-  .fixture-actions-grid {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .fixture-actions-grid button {
-    width: 100%;
-    min-height: 38px;
-    font-size: 0.8rem;
-  }
-}
-
 /* Mobile-Friendly Cards for Tables (Admin Users & Invitations) */
 .mobile-record-card {
   display: flex;
@@ -514,84 +495,6 @@ select.admin-input {
   background: var(--accent-gold);
 }
 
-/* Squad Lineup modal: stack the header, keep stats on one line, scroll the tabs on mobile */
-.squad-header { flex-wrap: wrap; }
-.squad-header-main { flex: 1 1 260px !important; }
-
-@media (max-width: 767px) {
-  .squad-header { padding: 14px 16px !important; gap: 12px !important; }
-  .squad-header-actions { width: 100%; }
-  .squad-header-actions .admin-btn-primary { flex: 1; justify-content: center; }
-  .squad-body { padding: 16px !important; }
-  .squad-stat-total { grid-column: 1 / -1; }
-  .squad-tabs {
-    flex-wrap: nowrap !important;
-    overflow-x: auto;
-    max-width: 100%;
-    scrollbar-width: none;
-  }
-  .squad-tabs::-webkit-scrollbar { display: none; }
-  .squad-tabs > button { flex-shrink: 0; white-space: nowrap; }
-}
-
-/* Tables that become labelled cards on mobile (add data-label to each td) */
-@media (max-width: 767px) {
-  .admin-table--stack,
-  .admin-table--stack tbody,
-  .admin-table--stack tr,
-  .admin-table--stack td { display: block; width: 100%; }
-  .admin-table--stack thead { display: none; }
-  .admin-table--stack tr {
-    border: 1px solid var(--admin-card-border);
-    border-radius: 12px;
-    background: rgba(0, 0, 0, 0.18);
-    padding: 10px 14px;
-    margin-bottom: 10px;
-  }
-  .admin-table--stack td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 6px 0 !important;
-    border: none !important;
-    text-align: right;
-    position: static !important;
-    min-width: 0 !important;
-    background: none !important;
-  }
-  .admin-table--stack td::before {
-    content: attr(data-label);
-    color: var(--text-dim);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    text-align: left;
-    flex-shrink: 0;
-  }
-  /* The first cell is the card title */
-  .admin-table--stack td:first-child {
-    justify-content: flex-start;
-    text-align: left;
-    font-size: 1rem;
-    padding-bottom: 8px !important;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--admin-card-border) !important;
-  }
-  .admin-table--stack td:first-child::before { display: none; }
-  /* Empty-state row */
-  .admin-table--stack td[colspan] { justify-content: center; text-align: center; }
-  .admin-table--stack td[colspan]::before { display: none; }
-  .admin-table--stack tr:hover td { background: none !important; }
-}
-
-/* Page-level primary actions fill the width on mobile */
-@media (max-width: 767px) {
-  .btn-full-mobile { max-width: none !important; width: 100% !important; justify-content: center; }
-}
-
-/* Tab icons keep their size when the tabs share the row equally */
 .admin-scroll-tabs button svg { flex-shrink: 0; }
 
 /* Card grids: columns fill the row so a few cards never leave a hole; a lone card stays a sensible width */
@@ -606,4 +509,233 @@ select.admin-input {
 /* Three stat cards on mobile: the first spans the row so no card is left alone */
 @media (max-width: 767px) {
   .stat-grid > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+}
+
+/* ============================================================================
+   Fixture management: dashboard cards and the per-fixture page (/fixtures/<id>)
+   ========================================================================== */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+
+a.admin-btn-primary,
+a.admin-btn-secondary { text-decoration: none; }
+a.admin-btn-secondary { color: #ffffff; }
+
+.fixture-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fixture-muted { color: var(--text-dim); font-size: 0.82rem; }
+
+/* Chips */
+.fixture-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fixture-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
+  color: var(--text-muted); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.fixture-chip--gold { color: var(--accent-gold); background: rgba(236, 199, 46, 0.14); border-color: rgba(236, 199, 46, 0.35); }
+.fixture-chip--blue { color: #38bdf8; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.35); }
+.fixture-chip--red { color: #f87171; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); }
+.fixture-chip--purple { color: #c084fc; background: rgba(168, 85, 247, 0.14); border-color: rgba(168, 85, 247, 0.35); }
+.fixture-chip--muted { color: var(--text-dim); }
+.fixture-chip--xs { padding: 1px 7px; font-size: 0.68rem; }
+
+/* Capacity bar */
+.fixture-fill { height: 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); overflow: hidden; }
+.fixture-fill > div { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--pitch-green), var(--accent-gold)); transition: width 0.3s ease; }
+
+/* Small icon buttons */
+.fixture-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 36px; min-height: 36px; padding: 6px 10px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-muted); font-size: 0.8rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.fixture-icon-btn:hover { background: rgba(255, 255, 255, 0.12); color: var(--text-main); }
+.fixture-icon-btn--danger { color: #f87171; border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.08); }
+.fixture-icon-btn--danger:hover { background: #ef4444; color: #ffffff; }
+
+/* Empty / loading states */
+.fixture-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  padding: 40px 16px; text-align: center; color: var(--text-muted); font-size: 0.88rem;
+}
+.fixture-empty strong { color: var(--text-main); font-size: 1rem; }
+.fixture-empty svg { opacity: 0.6; }
+
+/* Segmented filter (dashboard + players) */
+.fixture-filter { gap: 6px; padding-bottom: 0; }
+.fixture-filter__btn {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  min-height: 36px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  font-size: 0.8rem; font-weight: 700; white-space: nowrap;
+  color: var(--text-muted); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.fixture-filter__btn span { font-size: 0.72rem; opacity: 0.7; }
+.fixture-filter__btn.is-active { color: #0d2615; background: var(--accent-gold); border-color: var(--accent-gold); }
+
+/* ---- Dashboard fixture cards ---- */
+.fixture-list-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.fixture-list-head .fixture-filter { max-width: 100%; }
+
+.fixture-card {
+  position: relative;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px; border-radius: 12px;
+  background: rgba(18, 51, 28, 0.65); border: 1px solid var(--admin-card-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.fixture-card:hover { border-color: rgba(236, 199, 46, 0.45); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3); }
+.fixture-card:focus-within { border-color: var(--accent-gold); }
+.fixture-card.is-cancelled { background: rgba(168, 85, 247, 0.06); border-color: rgba(168, 85, 247, 0.3); opacity: 0.85; }
+/* Stretched link: the title's link covers the whole card; buttons sit above it. */
+.fixture-card__link { color: inherit; text-decoration: none; }
+.fixture-card__link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.fixture-card__link:focus-visible { outline: none; }
+.fixture-card button { position: relative; z-index: 1; }
+
+.fixture-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.fixture-card__title { display: block; font-weight: 700; font-size: 1rem; line-height: 1.3; color: var(--text-main); overflow-wrap: anywhere; }
+.fixture-card__venue { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 0.8rem; color: var(--text-muted); min-width: 0; }
+.fixture-card__venue span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fixture-card__venue svg { flex-shrink: 0; color: var(--accent-gold); }
+.fixture-card__when {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.2);
+  font-size: 0.82rem; color: var(--text-muted);
+}
+.fixture-card__when strong { color: var(--accent-gold); font-size: 0.92rem; }
+.fixture-card__squad { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 0.76rem; color: var(--text-dim); }
+.fixture-card__squad span:first-child { color: var(--text-main); font-weight: 600; }
+.fixture-card__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); }
+.fixture-card__open { display: inline-flex; align-items: center; gap: 2px; font-size: 0.82rem; font-weight: 700; color: var(--accent-gold); }
+
+/* ---- Fixture page ---- */
+.fixture-page { display: flex; flex-direction: column; gap: 16px; max-width: var(--container-narrow); }
+.fixture-back {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-decoration: none;
+}
+.fixture-back:hover { color: var(--accent-gold); }
+
+.fixture-hero { padding: clamp(16px, 4vw, 26px); display: flex; flex-direction: column; gap: 14px; }
+.fixture-title { font-size: clamp(1.35rem, 5vw, 1.9rem); font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+
+.fixture-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 18px; margin: 0; }
+.fixture-meta__item { display: flex; gap: 10px; min-width: 0; }
+.fixture-meta__item > svg { flex-shrink: 0; margin-top: 2px; color: var(--accent-gold); }
+.fixture-meta__item > div { min-width: 0; }
+.fixture-meta dt { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); }
+.fixture-meta dd { margin: 2px 0 0; font-size: 0.92rem; font-weight: 600; color: var(--text-main); overflow-wrap: anywhere; }
+.fixture-meta dd.fixture-meta__sub { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
+
+.fixture-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.fixture-actions > * { font-size: 0.85rem; }
+.fixture-btn--warn { color: #c084fc; border-color: rgba(168, 85, 247, 0.35); }
+.fixture-btn--danger { color: #f87171; border-color: rgba(239, 68, 68, 0.35); }
+.fixture-btn--danger:hover { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.6); }
+
+/* Sticks just under the sticky navbar so feedback stays visible while scrolled */
+.fixture-notice {
+  position: sticky; top: calc(var(--safe-top) + 72px); z-index: 20;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+  animation: fadeIn 0.15s ease; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.fixture-notice svg { flex-shrink: 0; }
+.fixture-notice--ok { color: var(--accent-gold); background: #1f4a2b; border: 1px solid rgba(236, 199, 46, 0.4); }
+.fixture-notice--error { color: #fecaca; background: #4a1f24; border: 1px solid rgba(239, 68, 68, 0.5); }
+
+.fixture-tabs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
+  padding: 4px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--border-subtle);
+}
+.fixture-tab__short { display: none; }
+.fixture-tab {
+  min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 42px; padding: 8px 14px; border-radius: 9px; cursor: pointer;
+  font-size: 0.86rem; font-weight: 700; white-space: nowrap;
+  color: var(--text-muted); background: transparent; border: none;
+}
+.fixture-tab:hover { color: var(--text-main); background: rgba(255, 255, 255, 0.05); }
+.fixture-tab.is-active { color: #0d2615; background: var(--accent-gold); }
+.fixture-tab__count { padding: 0 7px; border-radius: 999px; font-size: 0.72rem; background: rgba(0, 0, 0, 0.2); }
+
+.fixture-section { min-width: 0; }
+.fixture-stack { display: flex; flex-direction: column; gap: 14px; }
+.fixture-hint { font-size: 0.84rem; color: var(--text-muted); line-height: 1.45; flex: 1 1 260px; }
+
+.fixture-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fixture-toolbar__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.fixture-toolbar__actions > * { font-size: 0.82rem; }
+
+.fixture-search {
+  flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-width: 0;
+  min-height: var(--touch-target-min); padding: 0 12px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: var(--text-dim);
+}
+.fixture-search:focus-within { border-color: var(--accent-gold); }
+.fixture-search input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--text-main); font-size: 16px; }
+.fixture-search button { display: inline-flex; padding: 4px; background: transparent; border: none; color: var(--text-dim); cursor: pointer; }
+
+/* Teams */
+.fixture-team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.fixture-team { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.fixture-team__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border-subtle); }
+.fixture-team__name { font-weight: 800; font-size: 1rem; }
+.fixture-team__meta { font-size: 0.75rem; color: var(--text-dim); }
+.fixture-team__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fixture-team__list li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.2); font-size: 0.88rem; font-weight: 600; }
+.fixture-team__list li .fixture-ellipsis { flex: 1; }
+
+.fixture-avatar { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex-shrink: 0; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.12); }
+.fixture-avatar--sm { width: 28px; height: 28px; border-radius: 8px; }
+
+.fixture-pos {
+  flex-shrink: 0; padding: 2px 7px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.03em; color: var(--text-muted); background: rgba(255, 255, 255, 0.08);
+}
+
+/* Players */
+.fixture-players { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; }
+.fixture-player { padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fixture-player__top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fixture-player__id { flex: 1; min-width: 0; }
+.fixture-player__name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; font-weight: 700; font-size: 0.98rem; }
+.fixture-player__fullname { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.fixture-player__sub { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 0.75rem; color: var(--text-dim); }
+.fixture-player__contacts { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); }
+.fixture-contact { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.84rem; }
+.fixture-contact > svg { flex-shrink: 0; color: var(--accent-gold); }
+.fixture-contact a { flex: 1; color: var(--text-main); text-decoration: none; }
+.fixture-contact a:hover { text-decoration: underline; }
+.fixture-contact .fixture-muted { flex: 1; font-style: italic; }
+.fixture-contact .fixture-icon-btn { min-width: 32px; min-height: 32px; padding: 4px; }
+.fixture-contact--warn > svg { color: #f59e0b; }
+
+.fixture-open-spots {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  padding: 12px 14px; border-radius: 12px; border: 1px dashed rgba(255, 255, 255, 0.18);
+  font-size: 0.86rem; color: var(--text-muted);
+}
+
+@media (max-width: 767px) {
+  .fixture-page { gap: 12px; }
+  .fixture-notice { top: calc(var(--safe-top) + 64px); }
+  /* Actions: one full-width primary, then an even two-column grid */
+  .fixture-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .fixture-actions > * { width: 100%; padding-left: 8px; padding-right: 8px; }
+  .fixture-actions__primary { grid-column: 1 / -1; }
+  .fixture-actions > .admin-btn-secondary { min-height: 40px; font-size: 0.8rem; }
+  /* Tabs: icon above a short label, all four always visible */
+  .fixture-tab { position: relative; flex-direction: column; gap: 3px; min-height: 52px; padding: 6px 4px; font-size: 0.74rem; }
+  .fixture-tab__label { display: none; }
+  .fixture-tab__short { display: inline; }
+  .fixture-tab__count { position: absolute; top: 4px; right: 6px; padding: 0 5px; font-size: 0.64rem; }
+  .fixture-toolbar > .admin-btn-primary { width: 100%; }
+  .fixture-toolbar--players .fixture-search,
+  .fixture-toolbar--players .fixture-filter { flex-basis: 100%; }
+  .fixture-toolbar__actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .fixture-open-spots > .admin-btn-secondary { width: 100%; }
 }
