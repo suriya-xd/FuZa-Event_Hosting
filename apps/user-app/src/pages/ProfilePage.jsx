@@ -75,7 +75,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
         </p>
       </div>
 
-      <div className="glass-panel" style={{ padding: '32px', background: 'var(--bg-card)', border: '1px solid var(--border-gold)' }}>
+      <div className="glass-panel profile-card" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-gold)' }}>
         {savedSuccess && (
           <div style={{
             padding: '12px 16px',
@@ -97,7 +97,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Avatar Preview & Custom File Upload */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingBottom: '20px', borderBottom: '1px solid var(--border-glass)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+            <div className="photo-row">
               <img
                 src={displayPic || fallbackAvatar(name)}
                 alt="Avatar Preview"
@@ -119,34 +119,24 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
                   style={{ display: 'none' }}
                 />
 
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <div className="photo-actions">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current && fileInputRef.current.click()}
                     className="btn-secondary"
-                    style={{ padding: '7px 14px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
-                    <Upload size={14} /> {displayPic ? 'Change Photo' : 'Upload Photo'}
+                    <Upload size={16} aria-hidden="true" /> {displayPic ? 'Change photo' : 'Upload photo'}
                   </button>
 
                   {displayPic && (
                     <button
                       type="button"
                       onClick={() => setDisplayPic('')}
-                      style={{
-                        padding: '7px 12px',
-                        background: 'rgba(239, 68, 68, 0.12)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        color: '#f87171',
-                        borderRadius: '8px',
-                        fontSize: '0.8rem',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                      }}
+                      className="icon-btn icon-btn--danger"
+                      aria-label="Remove photo"
+                      title="Remove photo"
                     >
-                      <Trash2 size={13} /> Remove
+                      <Trash2 size={18} aria-hidden="true" />
                     </button>
                   )}
                 </div>

@@ -208,7 +208,7 @@ export default function UserTeamsPitchView({
       {/* Current User Assignment Banner (Personalized callout) */}
       {userAssignment && (
         <div style={{
-          background: 'linear-gradient(135deg, rgba(236, 199, 46, 0.15) 0%, rgba(26, 69, 38, 0.4) 100%)',
+          background: 'var(--yellow-soft)',
           border: '1px solid rgba(236, 199, 46, 0.45)',
           borderRadius: '14px',
           padding: '12px 18px',
@@ -355,7 +355,7 @@ export default function UserTeamsPitchView({
                       height: '10px',
                       borderRadius: '50%',
                       background: '#ECC72E',
-                      boxShadow: '0 0 6px #ECC72E'
+                      boxShadow: 'none'
                     }} title="Your Team" />
                   )}
                 </button>
@@ -799,8 +799,7 @@ export default function UserTeamsPitchView({
                     <span style={{
                       fontSize: '0.68rem',
                       fontWeight: 800,
-                      color: 'var(--text-secondary)',
-                      textTransform: 'uppercase'
+                      color: 'var(--text-secondary)'
                     }}>
                       {slot.shortPos}
                     </span>

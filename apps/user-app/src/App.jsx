@@ -440,21 +440,26 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div
+      className={!user ? 'has-fab' : undefined}
+      // No tab bar while signed out: zero its height so the join bar, floating button and footer sit on the bottom edge.
+      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', ...(!user && { '--bottom-nav-height': '0px' }) }}
+    >
       <Navbar
         activePage={activePage}
         setActivePage={handleNavigatePage}
         user={user}
         onLogin={handleOpenAuth}
-        onLogout={handleLogout}
       />
 
-      <main style={{ flex: 1, paddingBottom: '24px' }}>
+      <main id="main" style={{ flex: 1 }}>
         {activePage === 'browse' && (
           <EventBrowsePage
             events={events}
             onSelectEvent={handleSelectEvent}
             registeredEventIds={registeredEventIds}
+            user={user}
+            onLogin={handleOpenAuth}
           />
         )}
 
@@ -483,8 +488,8 @@ export default function App() {
 
         {activePage === 'media' && user && (
           <ComingSoon
-            title="Match Gallery"
-            message="Photos from our fixtures are on their way. Check back soon."
+            title="Match photos are on their way"
+            message="We're moving the gallery to new storage. Photos from every match will be back here soon."
           />
         )}
 
@@ -497,69 +502,54 @@ export default function App() {
         )}
 
         {(activePage === 'profile' || activePage === 'media' || activePage === 'my-events') && !user && (
-          <div style={{ maxWidth: '540px', margin: '60px auto', padding: '40px 24px', textAlign: 'center' }} className="glass-panel">
-            <div className="empty-icon"><LogIn size={26} /></div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
-              Sign In Required
-            </h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '24px', lineHeight: '1.5' }}>
-              {activePage === 'media' 
-                ? 'Please sign in or create a player account to access the match photo gallery and action shots.'
-                : activePage === 'my-events'
-                  ? 'Please sign in or create a player account to view your squad bookings and match receipts.'
-                  : 'Please sign in or create a player account to access your player profile and emergency contact details.'}
-            </p>
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button onClick={() => handleOpenAuth('login')} className="btn-primary" style={{ padding: '12px 28px' }}>
-                Sign In to FuZa
-              </button>
-              <button onClick={() => handleOpenAuth('signup')} className="btn-secondary" style={{ padding: '12px 28px' }}>
-                Create Account
-              </button>
+          <div className="wrap">
+            <div className="gate panel">
+              <div className="empty-icon"><LogIn size={26} aria-hidden="true" /></div>
+              <h1>Sign in to see this</h1>
+              <p>
+                {activePage === 'media'
+                  ? 'Match photos are for players. Sign in or make an account to see them.'
+                  : activePage === 'my-events'
+                    ? 'Your bookings, receipts and team numbers live here once you sign in.'
+                    : 'Sign in to edit your player profile, position and emergency contact.'}
+              </p>
+              <div className="btn-row">
+                <button type="button" onClick={() => handleOpenAuth('login')} className="btn-primary">
+                  Sign in
+                </button>
+                <button type="button" onClick={() => handleOpenAuth('signup')} className="btn-secondary">
+                  Create an account
+                </button>
+              </div>
             </div>
           </div>
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="app-footer" style={{
-        padding: '24px 0',
-        borderTop: '1px solid var(--border-glass)',
-        color: 'var(--text-muted)',
-        fontSize: '0.85rem',
-        background: 'rgba(10, 14, 23, 0.95)'
-      }}>
-        <div style={{
-          maxWidth: 'var(--container-wide)',
-          margin: '0 auto',
-          padding: '0 var(--page-gutter)',
-          display: 'flex',
-          justify: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px',
-          fontSize: '0.78rem'
-        }}>
-          <div style={{ color: 'var(--text-muted)' }}>
-            © 2026 FuZa Football • Secured by Razorpay Merchant Gateway
-          </div>
-
-          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('terms')}>
-                Terms & Conditions
-              </span>
-              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('privacy')}>
-                Privacy Policy
-              </span>
-              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('refund')}>
-                Refund & Cancellation
-              </span>
-              <span style={{ cursor: 'pointer', color: 'var(--pitch-neon)', textDecoration: 'underline' }} onClick={() => handleOpenPolicy('contact')}>
-                Contact Us
-              </span>
+      <footer className="footer app-footer">
+        <div className="wrap">
+          <div className="footer__row">
+            <div className="footer__brand">
+              <img src="/img/fuza-wordmark.png" alt="" width="240" height="143" />
+              <span>© {new Date().getFullYear()} FuZa Clan · Payments by Razorpay</span>
+            </div>
+            <nav className="footer__links" aria-label="Legal">
+              <button type="button" onClick={() => handleOpenPolicy('terms')}>Terms</button>
+              <button type="button" onClick={() => handleOpenPolicy('privacy')}>Privacy</button>
+              <button type="button" onClick={() => handleOpenPolicy('refund')}>Refunds and cancellations</button>
+              <button type="button" onClick={() => handleOpenPolicy('contact')}>Contact us</button>
+            </nav>
           </div>
         </div>
       </footer>
+
+      {/* Floating sign-in for signed-out visitors */}
+      {!user && !showAuthModal && (
+        <button type="button" className="btn-primary fab-signin" onClick={() => handleOpenAuth('login')}>
+          <LogIn size={18} aria-hidden="true" />
+          Sign in
+        </button>
+      )}
 
       {/* MODALS */}
       {showAuthModal && (
@@ -603,8 +593,8 @@ export default function App() {
         />
       )}
 
-      {/* MOBILE BOTTOM NAVIGATION BAR (signed-out visitors get it too; Gallery, History and Sign In open the login sheet) */}
-      {!showAuthModal && (
+      {/* MOBILE BOTTOM NAVIGATION BAR: signed-in players only (signed-out visitors get the floating Sign in button) */}
+      {user && !showAuthModal && (
         <MobileBottomNav
           activePage={activePage}
           setActivePage={handleNavigatePage}

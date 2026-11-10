@@ -329,7 +329,7 @@ export default function PolicyPages({ initialTab = 'terms', onClose }) {
 
               {/* Main WhatsApp Card */}
               <div style={{
-                background: 'linear-gradient(135deg, rgba(37, 211, 102, 0.15) 0%, rgba(20, 56, 30, 0.95) 100%)',
+                background: 'var(--g-raised)',
                 border: '1px solid rgba(37, 211, 102, 0.4)',
                 borderRadius: '16px',
                 padding: '24px',
@@ -362,7 +362,7 @@ export default function PolicyPages({ initialTab = 'terms', onClose }) {
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      boxShadow: '0 4px 14px rgba(37, 211, 102, 0.3)'
+                      boxShadow: 'none'
                     }}>
                       <WhatsAppIcon size={28} color="#25D366" />
                     </div>
@@ -388,7 +388,7 @@ export default function PolicyPages({ initialTab = 'terms', onClose }) {
                     fontSize: '0.75rem',
                     fontWeight: 700
                   }}>
-                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#25D366', display: 'inline-block', boxShadow: '0 0 8px #25D366' }} />
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#25D366', display: 'inline-block', boxShadow: 'none' }} />
                     Active Group
                   </div>
                 </div>
@@ -410,17 +410,17 @@ export default function PolicyPages({ initialTab = 'terms', onClose }) {
                       gap: '10px',
                       padding: '14px 22px',
                       borderRadius: '12px',
-                      background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
-                      color: '#ffffff',
+                      background: '#25D366',
+                      color: '#08130b',
                       fontWeight: 800,
                       fontSize: '0.98rem',
                       textDecoration: 'none',
-                      boxShadow: '0 6px 20px rgba(37, 211, 102, 0.38)',
+                      boxShadow: 'none',
                       transition: 'all 0.2s ease',
                       cursor: 'pointer'
                     }}
                   >
-                    <WhatsAppIcon size={22} color="#ffffff" />
+                    <WhatsAppIcon size={22} color="#08130b" />
                     <span>Join WhatsApp Group</span>
                     <ExternalLink size={16} />
                   </a>

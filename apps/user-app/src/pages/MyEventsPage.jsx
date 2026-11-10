@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Calendar, Trophy, Receipt, Image, Clock, MapPin, CheckCircle2, ChevronRight, UserPlus, Shield } from 'lucide-react';
+import { Trophy, Receipt, Clock, MapPin, CheckCircle2, ChevronRight, UserPlus } from 'lucide-react';
 import CalendarButton from '../components/CalendarButton';
 import { getTeamConfig } from '../components/UserTeamsPitchView';
 
 import { formatDate, formatTime } from '../lib/format';
+import { dateParts } from '../lib/matchDate';
 export default function MyEventsPage({ 
   registeredEvents = [], 
   mediaList = [], 
@@ -21,77 +22,46 @@ export default function MyEventsPage({
   const displayedMatches = tab === 'upcoming' ? upcomingMatches : pastMatches;
 
   return (
-    <div style={{ maxWidth: 'var(--container-narrow)', margin: '0 auto', padding: '32px var(--page-gutter) 60px var(--page-gutter)' }}>
-      <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px' }}>
-          My Match Participation
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>
-          Track your registered fixtures, download calendars, view payment receipts, and look back at match photography.
-        </p>
+    <div className="wrap wrap--narrow page">
+      <div className="section-head">
+        <div>
+          <h1>My matches</h1>
+          <p>Your bookings, receipts and team numbers, plus photos once a match is played.</p>
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div style={{
-        display: 'flex',
-        gap: '12px',
-        borderBottom: '1px solid var(--border-glass)',
-        paddingBottom: '14px',
-        marginBottom: '28px'
-      }}>
-        <button
-          onClick={() => setTab('upcoming')}
-          style={{
-            padding: '10px 18px',
-            whiteSpace: 'nowrap',
-            borderRadius: '12px',
-            background: tab === 'upcoming' ? 'var(--accent-gold)' : 'var(--bg-card)',
-            color: tab === 'upcoming' ? '#0d2615' : 'var(--text-secondary)',
-            border: tab === 'upcoming' ? '1px solid var(--accent-gold)' : '1px solid var(--border-glass)',
-            boxShadow: tab === 'upcoming' ? '0 4px 12px var(--accent-gold-glow)' : '0 2px 6px rgba(0, 0, 0, 0.15)',
-            fontWeight: 700,
-            fontSize: '0.92rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          <Clock size={16} />
-          Upcoming ({upcomingMatches.length})
-        </button>
-
-        <button
-          onClick={() => setTab('past')}
-          style={{
-            padding: '10px 18px',
-            whiteSpace: 'nowrap',
-            borderRadius: '12px',
-            background: tab === 'past' ? 'var(--accent-gold)' : 'var(--bg-card)',
-            color: tab === 'past' ? '#0d2615' : 'var(--text-secondary)',
-            border: tab === 'past' ? '1px solid var(--accent-gold)' : '1px solid var(--border-glass)',
-            boxShadow: tab === 'past' ? '0 4px 12px var(--accent-gold-glow)' : '0 2px 6px rgba(0, 0, 0, 0.15)',
-            fontWeight: 700,
-            fontSize: '0.92rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            cursor: 'pointer',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          <Trophy size={16} />
-          Past ({pastMatches.length})
-        </button>
+      <div className="toolbar">
+        <div className="segmented" role="tablist" aria-label="Which matches">
+          <button
+            type="button"
+            role="tab"
+            className="segmented__btn"
+            aria-selected={tab === 'upcoming'}
+            onClick={() => setTab('upcoming')}
+          >
+            <Clock size={16} aria-hidden="true" />
+            Upcoming
+            <span className="segmented__count">{upcomingMatches.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="segmented__btn"
+            aria-selected={tab === 'past'}
+            onClick={() => setTab('past')}
+          >
+            <Trophy size={16} aria-hidden="true" />
+            Played
+            <span className="segmented__count">{pastMatches.length}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Matches List */}
       {displayedMatches.length > 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-4)' }}>
           {displayedMatches.map(match => {
             const matchDate = new Date(match.event_date);
-            const dateStr = formatDate(matchDate);
+            const { dow, day, mon } = dateParts(matchDate);
             const timeStr = formatTime(matchDate);
 
             // Check if user is allocated to a team for this match
@@ -117,132 +87,85 @@ export default function MyEventsPage({
             const eventPhotos = mediaList.filter(m => m.event_id === match.id);
 
             return (
-              <div key={match.id} className="glass-panel" style={{ padding: '24px', background: 'var(--bg-card)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--accent-gold)', fontWeight: 700, textTransform: 'uppercase' }}>
-                        {dateStr} • {timeStr}
+              <article key={match.id} className="panel booking">
+                <div className="match__date" aria-hidden="true">
+                  <span className="match__dow">{dow}</span>
+                  <span className="match__day">{day}</span>
+                  <span className="match__mon">{mon}</span>
+                </div>
+
+                <div style={{ minWidth: 0 }}>
+                  <div className="booking__tags">
+                    <span className="status status--open"><CheckCircle2 size={14} aria-hidden="true" /> Booked</span>
+                    {assignedTeam && (
+                      <span
+                        className="team-tag"
+                        style={{ background: assignedTeam.team.color, color: assignedTeam.team.textActive }}
+                      >
+                        {assignedTeam.team.name} · #{assignedTeam.number}{assignedTeam.is_captain ? ' · Captain' : ''}
                       </span>
-                      <span style={{ padding: '2px 8px', borderRadius: '4px', background: 'rgba(236, 199, 46, 0.15)', color: 'var(--accent-gold)', fontSize: '0.72rem', fontWeight: 700 }}>
-                        Confirmed Squad
-                      </span>
-                      {assignedTeam && (
-                        <span style={{
-                          padding: '2px 8px',
-                          borderRadius: '4px',
-                          background: assignedTeam.team.color,
-                          color: assignedTeam.team.textActive,
-                          fontSize: '0.72rem',
-                          fontWeight: 800,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          boxShadow: `0 0 8px ${assignedTeam.team.glow}`
-                        }}>
-                          <span>{assignedTeam.team.name} • #{assignedTeam.number}</span>
-                          {assignedTeam.is_captain && <span>[C]</span>}
-                        </span>
-                      )}
-                    </div>
-                    <h3 
-                      onClick={() => onSelectEvent(match)}
-                      style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', cursor: 'pointer' }}
-                    >
-                      {match.title}
-                    </h3>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-secondary)', fontSize: '0.86rem', marginTop: '4px' }}>
-                      <MapPin size={14} style={{ color: 'var(--accent-gold)' }} />
-                      {match.venue_name}
-                    </div>
+                    )}
+                  </div>
+                  <h2 className="booking__title">
+                    <button type="button" onClick={() => onSelectEvent(match)}>{match.title}</button>
+                  </h2>
+                  <div className="booking__meta">
+                    <span className="sr-only">{formatDate(matchDate)}</span>
+                    <span><Clock size={15} aria-hidden="true" /><span className="mono">{timeStr}</span> kickoff</span>
+                    <span><MapPin size={15} aria-hidden="true" />{match.venue_name}</span>
                   </div>
 
-                  {/* Actions */}
-                  <div className="btn-stack-mobile" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <div className="booking__actions btn-stack-mobile">
                     {tab === 'upcoming' && (
-                      <button 
-                        onClick={() => onInviteFriends && onInviteFriends(match)}
-                        className="btn-primary"
-                        style={{ padding: '8px 14px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                      >
-                        <UserPlus size={15} />
-                        Invite Friends
+                      <button type="button" onClick={() => onInviteFriends?.(match)} className="btn-primary">
+                        <UserPlus size={17} aria-hidden="true" />
+                        Invite friends
                       </button>
                     )}
                     {tab === 'upcoming' && <CalendarButton event={match} />}
-                    <button 
-                      onClick={() => onViewReceipt(match)}
-                      className="btn-secondary"
-                      style={{ padding: '8px 14px', fontSize: '0.85rem' }}
-                    >
-                      <Receipt size={15} />
+                    <button type="button" onClick={() => onViewReceipt(match)} className="btn-secondary">
+                      <Receipt size={17} aria-hidden="true" />
                       Receipt
                     </button>
-                    <button 
-                      onClick={() => onSelectEvent(match)}
-                      className="btn-secondary"
-                      style={{ padding: '8px 14px', fontSize: '0.85rem' }}
-                    >
-                      View Details <ChevronRight size={14} />
+                    <button type="button" onClick={() => onSelectEvent(match)} className="btn-secondary">
+                      Match details <ChevronRight size={16} className="btn-arrow" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
 
-                {/* If Past Match: Dedicated Event-Specific Media Sub-section */}
                 {tab === 'past' && (
-                  <div style={{
-                    marginTop: '18px',
-                    paddingTop: '16px',
-                    borderTop: '1px solid var(--border-glass)'
-                  }}>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
-                      <Image size={15} style={{ color: 'var(--accent-gold)' }} />
-                      Match Photography Highlights ({eventPhotos.length})
-                    </div>
-
+                  <div className="booking__photos">
+                    <h4>Match photos</h4>
                     {eventPhotos.length > 0 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(180px, 100%), 1fr))', gap: '12px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(180px, 100%), 1fr))', gap: 'var(--s-3)' }}>
                         {eventPhotos.map(photo => (
-                          <div 
+                          <div
                             key={photo.id}
-                            style={{
-                              borderRadius: '10px',
-                              overflow: 'hidden',
-                              border: '1px solid var(--border-glass)',
-                              position: 'relative',
-                              aspectRatio: '16/10',
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.2)'
-                            }}
+                            style={{ borderRadius: 'var(--r-sm)', overflow: 'hidden', aspectRatio: '16/10', border: '1px solid var(--line)' }}
                           >
-                            <img 
-                              src={photo.media_url} 
-                              alt="Match photo" 
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            />
+                            <img src={photo.media_url} alt={`A moment from ${match.title}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                        No match photos uploaded by organizers for this fixture yet.
-                      </div>
+                      <p style={{ color: 'var(--muted)', fontSize: 'var(--t-small)' }}>
+                        No photos from this match yet.
+                      </p>
                     )}
                   </div>
                 )}
-              </div>
+              </article>
             );
           })}
         </div>
       ) : (
-        <div className="glass-panel" style={{ padding: '60px 20px', textAlign: 'center', background: 'var(--bg-card)' }}>
-          <div className="empty-icon"><Trophy size={26} /></div>
-          <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>
-            No {tab} matches found
-          </h3>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            {tab === 'upcoming' 
-              ? 'You have not registered for any upcoming fixtures yet.' 
-              : 'You have no past match participation records.'}
+        <div className="empty">
+          <div className="empty-icon"><Trophy size={26} aria-hidden="true" /></div>
+          <h2>{tab === 'upcoming' ? 'No matches booked yet' : 'No matches played yet'}</h2>
+          <p>
+            {tab === 'upcoming'
+              ? 'Pick a game from the match list and your booking shows up here.'
+              : 'Matches you’ve played show up here with their photos.'}
           </p>
         </div>
       )}

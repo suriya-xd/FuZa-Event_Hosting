@@ -379,15 +379,15 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
                 width: '64px',
                 height: '64px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #ECC72E 0%, #d8b224 100%)',
+                background: 'var(--yellow)',
                 color: '#0d2615',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 margin: '0 auto 12px auto',
-                boxShadow: '0 0 28px var(--accent-gold-glow)'
+                boxShadow: 'none'
               }}
-              className="glow-animation"
+              
               >
                 <CheckCircle2 size={36} />
               </div>
@@ -401,7 +401,7 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
 
             {/* Invite Friends Card */}
             <div style={{
-              background: 'linear-gradient(135deg, rgba(37, 211, 102, 0.12) 0%, rgba(20, 56, 30, 0.95) 100%)',
+              background: 'var(--g-raised)',
               border: '1px solid rgba(37, 211, 102, 0.35)',
               borderRadius: '16px',
               padding: '18px',
@@ -437,18 +437,18 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
                   gap: '8px',
                   padding: '12px 16px',
                   borderRadius: '10px',
-                  background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
-                  color: '#ffffff',
+                  background: '#25D366',
+                  color: '#08130b',
                   fontWeight: 800,
                   fontSize: '0.92rem',
                   border: 'none',
                   cursor: 'pointer',
-                  boxShadow: '0 4px 14px rgba(37, 211, 102, 0.35)',
+                  boxShadow: 'none',
                   marginBottom: '10px',
                   transition: 'all 0.2s ease'
                 }}
               >
-                <WhatsAppIcon size={20} color="#ffffff" />
+                <WhatsAppIcon size={20} color="#08130b" />
                 <span>Invite on WhatsApp</span>
                 <ExternalLink size={15} />
               </button>

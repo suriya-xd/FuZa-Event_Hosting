@@ -1,180 +1,65 @@
 import React from 'react';
-import { Calendar, Image, Trophy, User, ShieldAlert } from 'lucide-react';
+import { Calendar, Image, Trophy } from 'lucide-react';
 
-import { avatarUrl } from '../lib/avatar';
-export default function Navbar({ activePage, setActivePage, user, onLogin, onLogout }) {
+const LEFT_LINKS = [
+  { page: 'browse', label: 'Matches', icon: Calendar, needsUser: false },
+  { page: 'media', label: 'Gallery', icon: Image, needsUser: true },
+];
+
+const RIGHT_LINKS = [
+  { page: 'my-events', label: 'My matches', icon: Trophy, needsUser: true },
+];
+
+export default function Navbar({ activePage, setActivePage, user, onLogin }) {
+  const isCurrent = (page) =>
+    page === activePage || (page === 'browse' && activePage === 'event-detail');
+
+  const go = (link) => {
+    if (link.needsUser && !user) {
+      onLogin?.('login');
+      return;
+    }
+    setActivePage(link.page);
+  };
+
+  const renderLinks = (links) =>
+    links.map(link => {
+        const Icon = link.icon;
+        return (
+          <button
+            key={link.page}
+            type="button"
+            className="topnav__link"
+            aria-current={isCurrent(link.page) ? 'page' : undefined}
+            onClick={() => go(link)}
+          >
+            <Icon size={17} aria-hidden="true" />
+            {link.label}
+          </button>
+        );
+    });
+
   return (
-    <header style={{
-      position: 'sticky',
-      top: 0,
-      zIndex: 50,
-      background: 'rgba(18, 51, 28, 0.92)',
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      borderBottom: '1px solid var(--border-glass)',
-      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)'
-    }}>
-      <div style={{
-        maxWidth: 'var(--container-wide)',
-        margin: '0 auto',
-        padding: '14px var(--page-gutter)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '12px'
-      }}>
-        {/* Brand Logo */}
-        <div 
-          onClick={() => setActivePage('browse')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            cursor: 'pointer'
-          }}
-        >
-          <img 
-            src="/logo.svg" 
-            alt="FuZa Clan" 
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              objectFit: 'contain',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
-              border: '1px solid rgba(236, 199, 46, 0.4)'
-            }}
-          />
-          <div style={{
-            fontFamily: 'var(--font-heading)',
-            fontSize: '1.35rem',
-            fontWeight: 800,
-            letterSpacing: '-0.02em',
-            background: 'linear-gradient(90deg, #FFFFFF 0%, #ECC72E 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            display: 'flex',
-            alignItems: 'center'
-          }}>
-            FuZa Clan
-          </div>
-        </div>
+    <header className="topbar">
+      <div className="wrap topbar__inner">
+        <a className="skip-link" href="#main">Skip to content</a>
 
-        {/* Navigation Links (Desktop Only) */}
-        <nav className="desktop-only" style={{ alignItems: 'center', gap: '8px' }}>
-          <button
-            onClick={() => setActivePage('browse')}
-            style={{
-              padding: '8px 14px',
-              borderRadius: '10px',
-              background: activePage === 'browse' || activePage === 'event-detail' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
-              color: activePage === 'browse' || activePage === 'event-detail' ? 'var(--accent-gold)' : 'var(--text-secondary)',
-              border: activePage === 'browse' || activePage === 'event-detail' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
-              fontWeight: 700,
-              fontSize: '0.9rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <Calendar size={16} />
-            Matches
-          </button>
-
-          <button
-            onClick={() => {
-              if (!user) {
-                if (onLogin) onLogin('login');
-              } else {
-                setActivePage('media');
-              }
-            }}
-            style={{
-              padding: '8px 14px',
-              borderRadius: '10px',
-              background: activePage === 'media' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
-              color: activePage === 'media' ? 'var(--accent-gold)' : 'var(--text-secondary)',
-              border: activePage === 'media' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
-              fontWeight: 700,
-              fontSize: '0.9rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <Image size={16} />
-            Gallery
-          </button>
-
-          <button
-            onClick={() => {
-              if (!user) {
-                if (onLogin) onLogin('login');
-              } else {
-                setActivePage('my-events');
-              }
-            }}
-            style={{
-              padding: '8px 14px',
-              borderRadius: '10px',
-              background: activePage === 'my-events' ? 'rgba(236, 199, 46, 0.15)' : 'transparent',
-              color: activePage === 'my-events' ? 'var(--accent-gold)' : 'var(--text-secondary)',
-              border: activePage === 'my-events' ? '1px solid rgba(236, 199, 46, 0.35)' : '1px solid transparent',
-              fontWeight: 700,
-              fontSize: '0.9rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <Trophy size={16} />
-            History
-          </button>
+        <nav className="topnav topnav--left desktop-only" aria-label="Main">
+          {renderLinks(LEFT_LINKS)}
         </nav>
 
-        {/* User Profile (If Logged In) / Sign In Action */}
-        {user ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div 
-              onClick={() => setActivePage('profile')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                padding: '6px 14px',
-                borderRadius: '30px',
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-glass)',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              <img 
-                src={avatarUrl(user)} 
-                alt={user.name}
-                style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid var(--accent-gold)' }}
-              />
-              <div style={{ textAlign: 'left' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>{user.name.split(' ')[0]}</div>
-                <div style={{ fontSize: '0.7rem', color: 'var(--accent-gold)', fontWeight: 600 }}>@{user.username || 'player'}</div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <button
-            onClick={() => onLogin('login')}
-            className="btn-primary"
-            style={{ padding: '8px 18px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          >
-            <User size={15} />
-            Sign In
-          </button>
-        )}
+        <a
+          href="/"
+          className="brand"
+          aria-label="FuZa Clan, all matches"
+          onClick={(e) => { e.preventDefault(); setActivePage('browse'); }}
+        >
+          <img src="/img/fuza-wordmark.png" alt="FuZa" className="brand__wordmark" width="240" height="143" />
+        </a>
+
+        <nav className="topnav topnav--right desktop-only" aria-label="Your matches">
+          {renderLinks(RIGHT_LINKS)}
+        </nav>
       </div>
     </header>
   );

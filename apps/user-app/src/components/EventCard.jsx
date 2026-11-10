@@ -1,137 +1,83 @@
 import React from 'react';
-import { Calendar, MapPin, Users, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { Clock, MapPin, ArrowRight, Check } from 'lucide-react';
 
-import { formatDate, formatTime, formatPrice } from '../lib/format';
+import { formatTime, formatPrice } from '../lib/format';
+import { dateParts, capacityState } from '../lib/matchDate';
+
 export default function EventCard({ event, onSelect, isRegistered }) {
   const eventDate = new Date(event.event_date);
-  const formattedDate = formatDate(eventDate);
-  const formattedTime = formatTime(eventDate);
+  const { dow, day, mon } = dateParts(eventDate);
+  const time = formatTime(eventDate);
 
-  const spotsLeft = Math.max(0, event.max_participants - (event.participant_count || 0));
-  const isFull = spotsLeft === 0;
+  const taken = event.participant_count || 0;
+  const max = event.max_participants || 0;
+  const spotsLeft = Math.max(0, max - taken);
+  const state = capacityState(spotsLeft);
+  const fill = max > 0 ? Math.min(1, taken / max) : 0;
 
-  const costFormatted = formatPrice(event.cost_cents);
+  const price = formatPrice(event.cost_cents);
+  const format = [event.game_format, event.teams_per_session ? `${event.teams_per_session} teams` : null]
+    .filter(Boolean).join(' · ');
 
   return (
-    <div 
-      className="glass-panel glass-panel-hover"
-      onClick={() => onSelect(event)}
-      style={{
-        padding: '24px',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        cursor: 'pointer',
-        position: 'relative',
-        overflow: 'hidden',
-        background: 'var(--bg-card)'
+    <a
+      href={`/event/${encodeURIComponent(event.share_slug || event.id)}`}
+      className="match"
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        onSelect(event);
       }}
     >
-      {/* Top Accent Line */}
-      <div style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        height: '3px',
-        background: isRegistered 
-          ? 'linear-gradient(90deg, #ECC72E, #4ade80)' 
-          : isFull 
-            ? 'linear-gradient(90deg, #e11d48, #f87171)' 
-            : 'linear-gradient(90deg, #ECC72E, #2F7842)'
-      }} />
-
-      <div>
-        {/* Top Badges */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-          <div className="capacity-pill">
-            <span className={`capacity-indicator ${isFull ? 'capacity-full' : spotsLeft <= 3 ? 'capacity-limited' : 'capacity-available'}`} />
-            <span style={{ 
-              color: isFull ? '#f87171' : spotsLeft <= 3 ? 'var(--accent-gold)' : '#4ade80',
-              fontWeight: 700
-            }}>
-              {isFull ? 'Fixture Full' : `${spotsLeft} spots left`}
-            </span>
-          </div>
-
-          <div style={{
-            fontSize: '0.95rem',
-            fontWeight: 800,
-            color: 'var(--accent-gold)',
-            background: 'rgba(236, 199, 46, 0.15)',
-            padding: '4px 12px',
-            borderRadius: '8px',
-            border: '1px solid rgba(236, 199, 46, 0.35)'
-          }}>
-            {costFormatted}
-          </div>
+      <div className="match__top">
+        <div className="match__date" aria-hidden="true">
+          <span className="match__dow">{dow}</span>
+          <span className="match__day">{day}</span>
+          <span className="match__mon">{mon}</span>
         </div>
 
-        {/* Title */}
-        <h3 style={{
-          fontSize: '1.25rem',
-          fontWeight: 700,
-          color: 'var(--text-primary)',
-          marginBottom: '12px',
-          lineHeight: '1.3'
-        }}>
-          {event.title}
-        </h3>
-
-        {/* Info Rows */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '18px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-            <Calendar size={15} style={{ color: 'var(--accent-gold)', flexShrink: 0 }} />
-            <span>{formattedDate} • <strong style={{ color: '#ffffff' }}>{formattedTime}</strong></span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-            <MapPin size={15} style={{ color: 'var(--accent-gold)', flexShrink: 0 }} />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{event.venue_name}</span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-            <Users size={15} style={{ color: 'var(--accent-gold)', flexShrink: 0 }} />
-            <span>
-              {event.participant_count || 0}/{event.max_participants} Players registered
-              {event.teams_per_session ? ` • ${event.teams_per_session} Teams` : ''}{event.game_format ? ` • ${event.game_format}` : ''}
-            </span>
+        <div style={{ minWidth: 0 }}>
+          <h3 className="match__title">{event.title}</h3>
+          <span className="sr-only">{dow} {day} {mon}.</span>
+          <div className="match__meta">
+            <div className="match__meta-row">
+              <Clock size={15} aria-hidden="true" />
+              <span><span className="mono">{time}</span> kickoff{format ? ` · ${format}` : ''}</span>
+            </div>
+            <div className="match__meta-row">
+              <MapPin size={15} aria-hidden="true" />
+              <span>{event.venue_name}</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Footer / Action */}
-      <div style={{
-        paddingTop: '14px',
-        borderTop: '1px solid var(--border-glass)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between'
-      }}>
-        {isRegistered ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#4ade80', fontWeight: 700, fontSize: '0.88rem' }}>
-            <CheckCircle2 size={16} />
-            You're in the squad!
-          </div>
-        ) : (
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            {isFull ? 'View Match Roster' : 'Tap to inspect & join'}
+      <div className="slots">
+        <div className="slots__row">
+          <span><strong className="mono">{taken}</strong> of <span className="mono">{max}</span> players in</span>
+          <span>
+            {state === 'full' ? 'Full' : `${spotsLeft} ${spotsLeft === 1 ? 'spot' : 'spots'} left`}
           </span>
-        )}
-
-        <div style={{
-          width: '32px',
-          height: '32px',
-          borderRadius: '50%',
-          background: 'rgba(236, 199, 46, 0.15)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'var(--accent-gold)'
-        }}>
-          <ArrowRight size={16} />
+        </div>
+        <div className="slots__track">
+          <div
+            className={`slots__fill${state !== 'open' ? ` slots__fill--${state}` : ''}`}
+            style={{ width: `${fill * 100}%` }}
+          />
         </div>
       </div>
-    </div>
+
+      <div className="match__foot">
+        {isRegistered ? (
+          <span className="status status--in"><Check size={14} aria-hidden="true" /> You're in</span>
+        ) : (
+          <span className={`price${price === 'FREE' ? ' price--free' : ''}`}>{price === 'FREE' ? 'Free' : price}</span>
+        )}
+        <span className="match__go">
+          {state === 'full' || isRegistered ? 'See the squad' : 'Book a spot'}
+          <ArrowRight size={16} aria-hidden="true" />
+        </span>
+      </div>
+    </a>
   );
 }

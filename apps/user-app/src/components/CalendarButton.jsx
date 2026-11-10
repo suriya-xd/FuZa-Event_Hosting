@@ -39,19 +39,9 @@ export default function CalendarButton({ event }) {
   };
 
   return (
-    <button 
-      onClick={downloadIcs}
-      className="btn-secondary"
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '8px',
-        fontSize: '0.88rem',
-        padding: '10px 16px'
-      }}
-    >
-      <CalendarPlus size={16} style={{ color: 'var(--pitch-neon)' }} />
-      Add to Calendar (.ics)
+    <button type="button" onClick={downloadIcs} className="btn-secondary">
+      <CalendarPlus size={17} aria-hidden="true" />
+      Add to calendar
     </button>
   );
 }

@@ -158,17 +158,17 @@ export default function InviteModal({ event, user, onClose }) {
               gap: '10px',
               padding: '14px 20px',
               borderRadius: '12px',
-              background: 'linear-gradient(135deg, #25D366 0%, #128C7E 100%)',
-              color: '#ffffff',
+              background: '#25D366',
+              color: '#08130b',
               fontWeight: 800,
               fontSize: '0.98rem',
               border: 'none',
               cursor: 'pointer',
-              boxShadow: '0 6px 18px rgba(37, 211, 102, 0.35)',
+              boxShadow: 'none',
               transition: 'all 0.2s ease'
             }}
           >
-            <WhatsAppIcon size={22} color="#ffffff" />
+            <WhatsAppIcon size={22} color="#08130b" />
             <span>Share on WhatsApp</span>
             <ExternalLink size={16} />
           </button>
@@ -203,7 +203,6 @@ export default function InviteModal({ event, user, onClose }) {
             fontWeight: 600,
             display: 'block',
             marginBottom: '8px',
-            textTransform: 'uppercase',
             letterSpacing: '0.04em'
           }}>
             Or Copy Your Personal Invite Link
