@@ -22,6 +22,10 @@ export default function RosterGrid({
     }
   };
 
+  // Short position labels so the position and team pills fit on one line
+  const POSITION_SHORT = { goalkeeper: 'GK', defender: 'DEF', midfielder: 'MID', forward: 'ATK' };
+  const positionShort = (pos) => POSITION_SHORT[pos?.toLowerCase()] || 'MID';
+
   const emptySlotsCount = Math.max(0, maxParticipants - participants.length);
 
   // Check how many players have been assigned to teams
@@ -287,49 +291,32 @@ export default function RosterGrid({
                     }}>
                       {player.name}
                     </div>
-                    <div style={{
-                      fontSize: '0.74rem',
-                      color: 'var(--text-muted)',
-                      marginBottom: '4px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}>
-                      @{player.username || 'player'}
+                    <div className="handle-row" style={{ marginBottom: '4px' }}>
+                      <span className="handle-row__name">@{player.username || 'player'}</span>
+                      {isCurrentUser && <span className="you-pill">You</span>}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className={`badge-pos ${getPositionBadgeClass(player.position)}`}>
-                        {player.position || 'Midfielder'}
+                      <span
+                        className={`badge-pos ${getPositionBadgeClass(player.position)}`}
+                        title={player.position || 'Midfielder'}
+                        aria-label={player.position || 'Midfielder'}
+                      >
+                        {positionShort(player.position)}
                       </span>
 
                       {/* Assigned Team Badge */}
                       {assignedTeamInfo && (
-                        <span style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 800,
+                        <span className="badge-pos" style={{
                           background: assignedTeamInfo.team.color,
                           color: assignedTeamInfo.team.textActive,
-                          padding: '1px 5px',
-                          borderRadius: '4px',
+                          border: `1px solid ${assignedTeamInfo.team.color}`,
                           whiteSpace: 'nowrap'
                         }}>
                           {assignedTeamInfo.team.name}
                         </span>
                       )}
 
-                      {isCurrentUser && (
-                        <span style={{
-                          fontSize: '0.66rem',
-                          fontWeight: 900,
-                          background: '#ECC72E',
-                          color: '#0d2615',
-                          padding: '1px 4px',
-                          borderRadius: '4px'
-                        }}>
-                          YOU
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>

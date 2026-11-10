@@ -785,14 +785,9 @@ export default function UserTeamsPitchView({
                     )}
                   </div>
 
-                  <div style={{
-                    fontSize: '0.74rem',
-                    color: 'var(--text-muted)',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                  }}>
-                    @{player.username || 'player'}
+                  <div className="handle-row">
+                    <span className="handle-row__name">@{player.username || 'player'}</span>
+                    {isCurrentUser && <span className="you-pill">You</span>}
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
@@ -803,18 +798,6 @@ export default function UserTeamsPitchView({
                     }}>
                       {slot.shortPos}
                     </span>
-                    {isCurrentUser && (
-                      <span style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 800,
-                        color: '#ECC72E',
-                        background: 'rgba(236, 199, 46, 0.2)',
-                        padding: '1px 5px',
-                        borderRadius: '4px'
-                      }}>
-                        YOU
-                      </span>
-                    )}
                   </div>
                 </div>
               </div>

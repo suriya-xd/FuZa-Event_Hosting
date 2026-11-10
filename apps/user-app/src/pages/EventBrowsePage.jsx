@@ -75,11 +75,10 @@ export default function EventBrowsePage({ events = [], onSelectEvent, registered
                 : 'Community football · 5v5, 7v7 and 8v8'}
             </p>
             <h1 id="hero-title" className="hero__title" style={{ '--i': 1 }}>
-              Book your spot in this week’s <em>football</em>.
+              Welcome to the <em>Clan</em>
             </h1>
             <p className="hero__lead" style={{ '--i': 2 }}>
-              5v5, 7v7 and 8v8 games for anyone who wants to play. Pay for your place,
-              see who’s in the squad, and get your team and shirt number on match day.
+              FuZa is your camp for pickup football games all week, every week.
             </p>
             <div className="hero__actions" style={{ '--i': 3 }}>
               <button type="button" className="btn-primary btn-lg" onClick={scrollToList}>

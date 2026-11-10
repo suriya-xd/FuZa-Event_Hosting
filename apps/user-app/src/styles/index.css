@@ -474,6 +474,14 @@ img { max-width: 100%; display: block; }
   border-radius: var(--r-btn);
   transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
+.topnav__signin { margin-left: var(--s-2); }
+.topnav__avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid currentColor;
+}
 .topnav__link:hover { color: var(--ink); background: rgba(243, 245, 239, 0.05); }
 .topnav__link[aria-current="page"] { color: var(--ink); }
 .topnav__link[aria-current="page"]::after {
@@ -559,6 +567,7 @@ img { max-width: 100%; display: block; }
 /* ---------- Floating sign-in (signed-out visitors) ---------- */
 
 .fab-signin {
+  display: none; /* phones only: desktop has Sign in in the top bar */
   position: fixed;
   z-index: 80;
   right: max(var(--page-gutter), calc((100vw - var(--container-wide)) / 2 + var(--page-gutter)));
@@ -575,6 +584,7 @@ img { max-width: 100%; display: block; }
 
 @media (max-width: 767px) {
   .fab-signin {
+    display: inline-flex;
     left: 50%;
     right: auto;
     bottom: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 12px);
@@ -588,7 +598,6 @@ img { max-width: 100%; display: block; }
 }
 
 /* Room at the foot so the button never covers the footer links */
-.has-fab .app-footer { padding-bottom: 104px; }
 @media (max-width: 767px) {
   .has-fab .app-footer { padding-bottom: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 88px) !important; }
 }
@@ -1137,6 +1146,27 @@ img { max-width: 100%; display: block; }
   border-radius: var(--r-btn);
   font-size: var(--t-label);
   font-weight: 600;
+}
+
+/* Player card: @username with the "You" tag right beside it */
+.handle-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.handle-row__name {
+  min-width: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.you-pill {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 0 7px;
+  border-radius: var(--r-btn);
+  background: var(--yellow);
+  color: var(--yellow-ink);
 }
 
 /* ---------- Empty and sign-in states ---------- */
