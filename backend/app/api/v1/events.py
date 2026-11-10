@@ -406,8 +406,8 @@ def create_event(payload: EventCreate):
         logger.error(f"Failed to create event: {e}")
         raise HTTPException(status_code=500, detail="Failed to create event")
 
-@router.put("/{event_id}", response_model=EventResponse, dependencies=ORGANIZER)
-def update_event(event_id: str, payload: EventUpdate):
+@router.put("/{event_id}", response_model=EventResponse)
+def update_event(event_id: str, payload: EventUpdate, caller: Caller = Depends(require_role("organizer"))):
     """Admin endpoint to update fixture details."""
     supabase = get_supabase_admin()
     try:
@@ -462,7 +462,9 @@ def update_event(event_id: str, payload: EventUpdate):
         if not res.data:
             raise HTTPException(status_code=404, detail="Event not found")
 
-        return get_event(event_id)
+        # Pass the caller explicitly: called directly, get_event's Depends() default would be used
+        # as the caller and the request would fail after the update had already been written.
+        return get_event(event_id, caller)
     except HTTPException:
         raise
     except Exception as e:

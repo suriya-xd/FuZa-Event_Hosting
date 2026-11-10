@@ -189,3 +189,29 @@ def test_saving_allocations_keeps_the_stored_game_format(supabase, act_as, monke
     assert written.startswith("Bring boots<!--fuza_meta:")
     meta = json.loads(written.split("<!--fuza_meta:")[1].removesuffix("-->"))
     assert meta == {"teams_per_session": 3, "game_format": "7v7", "team_allocations": allocations}
+
+
+def test_saving_allocations_returns_the_updated_event(supabase, act_as, monkeypatch):
+    """PUT must answer 200 with the saved lineup, not 500 after writing it (regression)."""
+    monkeypatch.setattr("app.api.v1.events.save_teams_cache", lambda data: None)
+    allocations = {"team_0_gk": {"user_id": PLAYER_ID, "number": 1}}
+    saved = dict(EVENT_ROW, team_allocations=allocations)
+    events_table = MagicMock()
+    events_table.select.return_value.eq.return_value.execute.return_value.data = [saved]
+    events_table.update.return_value.eq.return_value.execute.return_value.data = [saved]
+    original = supabase.table.side_effect
+    supabase.table.side_effect = lambda name: events_table if name == "events" else original(name)
+    act_as("organizer")
+
+    res = TestClient(app).put(f"/api/v1/events/{EVENT_ID}", json={"team_allocations": allocations})
+
+    assert res.status_code == 200
+    assert res.json()["team_allocations"] == allocations
+    assert res.json()["participants"][0]["phone"] == "+91 90000 00000"  # organizer view
+
+
+def test_signed_in_player_sees_saved_lineup(client, supabase, act_as):
+    """What the user app reads after a save: the allocations come back for signed-in players."""
+    act_as("user")
+    ev = client.get(f"/api/v1/events/{EVENT_ID}").json()
+    assert ev["team_allocations"] == EVENT_ROW["team_allocations"]
