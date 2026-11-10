@@ -65,11 +65,15 @@ def register_for_event(
 
 @router.get("/my", response_model=List[dict])
 def get_my_registrations(caller: Caller = Depends(current_user)):
-    """Returns the current user's registered events split into upcoming and past."""
+    """The caller's confirmed registrations (ids only; fixture details come from /events).
+
+    Called on every app load for signed-in players, so it deliberately doesn't embed
+    event rows or payment details.
+    """
     supabase = get_supabase_admin()
     try:
         res = supabase.table("registrations")\
-            .select("*, events(*), payments(id, amount_cents, currency, status, paid_at, razorpay_order_id, razorpay_payment_id, refund_id)")\
+            .select("id, event_id, status, registered_at")\
             .eq("user_id", caller.id)\
             .eq("status", "confirmed")\
             .order("registered_at", desc=True)\

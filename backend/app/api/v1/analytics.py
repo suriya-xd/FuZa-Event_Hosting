@@ -51,7 +51,7 @@ def get_admin_dashboard_metrics():
         now_iso = datetime.utcnow().isoformat()
         
         # 1. Events statistics
-        events_res = supabase.table("events").select("*").execute()
+        events_res = supabase.table("events").select("id, title, event_date, max_participants").execute()
         events = events_res.data or []
         
         total_events = len(events)
@@ -59,7 +59,7 @@ def get_admin_dashboard_metrics():
         past_count = total_events - upcoming_count
 
         # 2. Registrations & Attendance Turnout
-        regs_res = supabase.table("registrations").select("*, profiles(name, username, position)").execute()
+        regs_res = supabase.table("registrations").select("event_id, user_id, status, attended, profiles(name, username, position)").execute()
         registrations = regs_res.data or []
 
         event_regs_map = {}
@@ -120,7 +120,7 @@ def get_admin_dashboard_metrics():
         ]
 
         # 3. Revenue
-        payments_res = supabase.table("payments").select("*").eq("status", "succeeded").execute()
+        payments_res = supabase.table("payments").select("amount_cents").eq("status", "succeeded").execute()
         payments = payments_res.data or []
         total_rev_cents = sum(p.get("amount_cents", 0) for p in payments)
 

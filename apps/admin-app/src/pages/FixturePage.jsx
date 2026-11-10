@@ -57,6 +57,8 @@ export default function FixturePage({ eventId, initialEvent, onEventChange, onEd
   const [event, setEvent] = useState(initialEvent || null);
   const [status, setStatus] = useState(initialEvent ? 'ready' : 'loading'); // loading | ready | missing
   const [isRefreshing, setIsRefreshing] = useState(false);
+  // The dashboard's copy of a fixture has counts but no roster; sections wait for the full fixture.
+  const [rosterLoaded, setRosterLoaded] = useState(false);
   const [section, setSection] = useState(initialSection);
   const [notice, setNotice] = useState(null); // { text, tone: 'ok' | 'error' }
 
@@ -89,6 +91,7 @@ export default function FixturePage({ eventId, initialEvent, onEventChange, onEd
     if (fresh && fresh.id) {
       applyUpdate(fresh);
       setStatus('ready');
+      setRosterLoaded(true);
     } else {
       setStatus((s) => (s === 'loading' ? 'missing' : s));
     }
@@ -304,7 +307,10 @@ export default function FixturePage({ eventId, initialEvent, onEventChange, onEd
       </nav>
 
       <div className="fixture-section">
-        {section === 'pitch' && (
+        {!rosterLoaded && (
+          <div className="admin-card fixture-empty"><RefreshCw size={20} className="spin" /> Loading players…</div>
+        )}
+        {rosterLoaded && section === 'pitch' && (
           <TacticalPitchAllocation
             event={event}
             onSaveAllocations={saveAllocations}
@@ -312,9 +318,9 @@ export default function FixturePage({ eventId, initialEvent, onEventChange, onEd
           />
         )}
 
-        {section === 'teams' && <TeamsSection event={event} participants={participants} onFlash={flash} />}
+        {rosterLoaded && section === 'teams' && <TeamsSection event={event} participants={participants} onFlash={flash} />}
 
-        {section === 'players' && (
+        {rosterLoaded && section === 'players' && (
           <PlayersSection
             event={event}
             participants={participants}
@@ -326,7 +332,7 @@ export default function FixturePage({ eventId, initialEvent, onEventChange, onEd
           />
         )}
 
-        {section === 'invite' && editable && (
+        {rosterLoaded && section === 'invite' && editable && (
           <InvitePlayerModal inline event={event} onPlayerAdded={handlePlayerAdded} />
         )}
       </div>

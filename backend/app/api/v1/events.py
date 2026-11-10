@@ -133,19 +133,45 @@ def roster_detail_for(caller: Optional[Caller]) -> str:
     return "full" if has_role(caller, "organizer") else "public"
 
 
-def fetch_email_map(supabase) -> dict:
-    """Every auth user's email by id. Lists all users, so only call it for organizers."""
-    email_map = {}
+def fetch_email_map(supabase, user_ids) -> dict:
+    """Emails for just these users (organizer roster view).
+
+    Uses the get_user_emails() database function so only id + email cross the wire, instead
+    of listing every auth user with their full metadata (which was also capped at one page).
+    """
+    ids = sorted({str(u) for u in user_ids if _as_uuid(u)})
+    if not ids:
+        return {}
     try:
-        auth_users = supabase.auth.admin.list_users()
-        user_list = getattr(auth_users, 'users', auth_users)
-        if isinstance(user_list, list):
-            for u in user_list:
-                if hasattr(u, 'id') and hasattr(u, 'email'):
-                    email_map[str(u.id)] = u.email
+        res = supabase.rpc("get_user_emails", {"p_user_ids": ids}).execute()
+        return {str(r["id"]): r.get("email") for r in (res.data or [])}
     except Exception as e:
-        logger.warning(f"Could not fetch auth user emails: {e}")
-    return email_map
+        logger.warning(f"Could not fetch user emails: {e}")
+        return {}
+
+
+def roster_counts(supabase, event_ids) -> dict:
+    """Players per event for list views, without loading any profiles.
+
+    Same rule as resolve_event_participants: confirmed registrations plus walk-in guests
+    (guests with an account are already counted through their registration).
+    """
+    ids = [str(i) for i in event_ids]
+    counts = {i: 0 for i in ids}
+    if not ids:
+        return counts
+    try:
+        regs = supabase.table("registrations").select("event_id")\
+            .in_("event_id", ids).eq("status", "confirmed").execute()
+        for r in regs.data or []:
+            counts[str(r["event_id"])] = counts.get(str(r["event_id"]), 0) + 1
+        guests = supabase.table("event_guests").select("event_id")\
+            .in_("event_id", ids).is_("user_id", "null").execute()
+        for g in guests.data or []:
+            counts[str(g["event_id"])] = counts.get(str(g["event_id"]), 0) + 1
+    except Exception as e:
+        logger.warning(f"Could not count rosters: {e}")
+    return counts
 
 
 def guest_participant(guest: dict, profile: Optional[dict] = None) -> ParticipantInfo:
@@ -171,16 +197,11 @@ def guest_participant(guest: dict, profile: Optional[dict] = None) -> Participan
     )
 
 
-def resolve_event_participants(supabase, event_id: str, email_map: dict = None, detail: str = "full") -> List[ParticipantInfo]:
-    """Combines confirmed registrations and personal guest invites.
+def resolve_event_participants(supabase, event_id: str, detail: str = "full") -> List[ParticipantInfo]:
+    """Combines confirmed registrations and personal guest invites for one event.
 
     `detail` (see ROSTER_SELECT) limits which profile fields are loaded and returned.
     """
-    if detail != "full":
-        email_map = {}
-    elif email_map is None:
-        email_map = fetch_email_map(supabase)
-
     participants_map = {}
     profiles_by_user = {}
 
@@ -202,7 +223,7 @@ def resolve_event_participants(supabase, event_id: str, email_map: dict = None, 
                 user_id=u_id,
                 name=profile.get("name") or profile.get("username") or "Player",
                 username=profile.get("username"),
-                email=email_map.get(u_id),
+                email=None,
                 phone=profile.get("phone"),
                 emergency_contact_name=profile.get("emergency_contact_name"),
                 emergency_contact_phone=profile.get("emergency_contact_phone"),
@@ -216,6 +237,12 @@ def resolve_event_participants(supabase, event_id: str, email_map: dict = None, 
             )
     except Exception as e:
         logger.warning(f"Error querying registrations for {event_id}: {e}")
+
+    if detail == "full" and participants_map:
+        emails = fetch_email_map(supabase, participants_map.keys())
+        for u_id, p in participants_map.items():
+            if emails.get(u_id):
+                participants_map[u_id] = p.model_copy(update={"email": emails[u_id]})
 
     # 2. Personal guest invites. A guest with an account only counts while their
     #    registration is confirmed (organizer removal cancels it).
@@ -274,28 +301,38 @@ def list_events(
 ):
     """Lists events. Defaults to upcoming fixtures ordered by date.
 
-    Anyone can list events; the roster is only included for signed-in callers.
+    Lists carry only how many are playing, never who: the full roster comes from
+    GET /events/{id}. Signed-in callers also get the team allocations (to show their own team).
     """
     supabase = get_supabase_admin()
-    detail = roster_detail_for(caller)
     try:
         query = supabase.table("events").select("*")
-        if not include_past:
+        if include_past:
+            # The newest `limit` fixtures (all upcoming plus the latest past ones), returned
+            # oldest first. Taking the oldest `limit` instead would hide new fixtures once
+            # more than `limit` had ever been created.
+            events_data = query.order("event_date", desc=True).limit(limit).execute().data or []
+            events_data.reverse()
+        else:
             query = query.gte("event_date", datetime.now(timezone.utc).isoformat())
-        events_data = query.order("event_date", desc=False).limit(limit).execute().data or []
+            events_data = query.order("event_date", desc=False).limit(limit).execute().data or []
 
         teams_cache = load_teams_cache()
-        email_map = fetch_email_map(supabase) if detail == "full" else {}
+        counts = roster_counts(supabase, [item["id"] for item in events_data])
 
         result = []
         for item in events_data:
             ev_id = str(item["id"])
-            participants = resolve_event_participants(supabase, ev_id, email_map, detail=detail)
-            is_full = len(participants) >= item.get("max_participants", 14)
+            count = counts.get(ev_id, 0)
             _apply_layout_meta(item, teams_cache.get(ev_id, {}))
             result.append(EventResponse(
-                **{**item, **roster_response_fields(participants, item.get("team_allocations"), detail)},
-                is_full=is_full
+                **{
+                    **item,
+                    "participant_count": count,
+                    "participants": [],
+                    "team_allocations": item.get("team_allocations") if caller else {},
+                },
+                is_full=count >= item.get("max_participants", 14),
             ))
         return result
     except Exception as e:
