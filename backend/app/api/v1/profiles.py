@@ -1,7 +1,11 @@
-from fastapi import APIRouter, HTTPException, Depends, status
-from app.schemas.profile import ProfileResponse, ProfileUpdate, ProfilePublic
+import logging
+from fastapi import APIRouter, HTTPException, Depends, Path
+from app.schemas.profile import ProfileResponse, ProfileUpdate
 from app.core.supabase import get_supabase_admin
 from app.core.auth import Caller, current_user
+from app.core.rate_limit import rate_limit
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/profiles", tags=["Profiles"])
 
@@ -17,7 +21,8 @@ def get_my_profile(caller: Caller = Depends(current_user)):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch profile: {str(e)}")
+        logger.error(f"Failed to fetch profile {caller.id}: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch profile")
 
 @router.put("/me", response_model=ProfileResponse)
 def update_my_profile(payload: ProfileUpdate, caller: Caller = Depends(current_user)):
@@ -51,64 +56,15 @@ def update_my_profile(payload: ProfileUpdate, caller: Caller = Depends(current_u
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to update profile: {str(e)}")
+        logger.error(f"Failed to update profile {caller.id}: {e}")
+        raise HTTPException(status_code=500, detail="Failed to update profile")
 
-@router.get("/check-username/{username}")
-def check_username(username: str):
-    """Checks if a username is available for sign-up."""
-    supabase = get_supabase_admin()
+@router.get("/check-username/{username}", dependencies=[Depends(rate_limit("check_username", 30, 60))])
+def check_username(username: str = Path(..., min_length=1, max_length=40)):
+    """Checks if a username is available for sign-up. Usernames are public, so this reveals nothing private."""
     try:
-        res = supabase.table("profiles").select("id").ilike("username", username.strip()).execute()
-        available = len(res.data) == 0
-        return {"username": username, "available": available}
+        res = get_supabase_admin().rpc("check_username_available", {"p_username": username.strip()}).execute()
+        return {"username": username, "available": bool(res.data)}
     except Exception as e:
-        # Fallback to available if error in check
-        return {"username": username, "available": True}
-
-@router.get("/lookup-username/{username}")
-def lookup_username(username: str):
-    """Resolves a username to user's registered email for login."""
-    supabase = get_supabase_admin()
-    try:
-        # Call RPC if available, or query profiles join auth users
-        rpc_res = supabase.rpc("get_email_by_username", {"p_username": username.strip()}).execute()
-        if rpc_res.data:
-            return {"username": username, "email": rpc_res.data}
-        
-        # Alternative direct query fallback
-        profile_res = supabase.table("profiles").select("id").ilike("username", username.strip()).execute()
-        if profile_res.data and len(profile_res.data) > 0:
-            user_id = profile_res.data[0]["id"]
-            user_auth = supabase.auth.admin.get_user_by_id(user_id)
-            if user_auth and hasattr(user_auth, 'user') and user_auth.user:
-                return {"username": username, "email": user_auth.user.email}
-        
-        raise HTTPException(status_code=404, detail="Username not found")
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=404, detail=f"User not found for handle: {str(e)}")
-
-@router.get("/check-email/{email}")
-def check_email(email: str):
-    """Checks if an email address already exists in the database for sign-up validation."""
-    supabase = get_supabase_admin()
-    clean_email = email.strip().lower()
-    try:
-        # Check via RPC check_email_exists
-        rpc_res = supabase.rpc("check_email_exists", {"p_email": clean_email}).execute()
-        if rpc_res.data is True:
-            return {"email": clean_email, "exists": True}
-
-        # Alternative fallback check via list_users
-        users_res = supabase.auth.admin.list_users()
-        if hasattr(users_res, 'users') and users_res.users:
-            for u in users_res.users:
-                if u.email and u.email.strip().lower() == clean_email:
-                    return {"email": clean_email, "exists": True}
-
-        return {"email": clean_email, "exists": False}
-    except Exception as e:
-        return {"email": clean_email, "exists": False}
-
-
+        logger.error(f"Username availability check failed: {e}")
+        raise HTTPException(status_code=503, detail="Could not check that username right now")

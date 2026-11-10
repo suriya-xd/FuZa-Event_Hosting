@@ -1,6 +1,5 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 import logging
 
 from app.core.config import settings
@@ -12,25 +11,31 @@ from app.api.v1.profiles import router as profiles_router
 from app.api.v1.calendar import router as calendar_router
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.admins import router as admins_router
+from app.api.v1.auth import router as auth_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("fuza-api")
 
+_is_dev = settings.APP_ENV == "development"
+
+# Interactive API docs only in local development.
 app = FastAPI(
     title=settings.APP_NAME,
     description="Backend API for FuZa Football Event Management Platform",
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc"
+    docs_url="/docs" if _is_dev else None,
+    redoc_url="/redoc" if _is_dev else None,
+    openapi_url="/openapi.json" if _is_dev else None,
 )
 
-# Configure CORS for User App and Admin App
+# CORS: only the configured front-end origins. There is deliberately no wildcard fallback,
+# since credentialed requests from any origin would defeat the point.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins_list or ["*"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 # Register v1 API Routers
@@ -43,6 +48,7 @@ app.include_router(profiles_router, prefix=api_v1_prefix)
 app.include_router(calendar_router, prefix=api_v1_prefix)
 app.include_router(analytics_router, prefix=api_v1_prefix)
 app.include_router(admins_router, prefix=api_v1_prefix)
+app.include_router(auth_router, prefix=api_v1_prefix)
 
 # Standard root endpoints aliases (/api/create-order and /api/verify-payment)
 from app.api.v1.payments import create_order, verify_payment
@@ -65,6 +71,5 @@ def health_check():
 def root():
     return {
         "message": "Welcome to FuZa Football Event Management API",
-        "docs": "/docs",
         "health": "/health"
     }

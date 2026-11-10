@@ -364,32 +364,19 @@ export const adminApi = {
     }
   },
 
+  // No local fallback: a pass only works if the backend stored it, so a failure must surface
+  // instead of showing a link the server would reject.
   async createEventPass(eventId, passData) {
-    try {
-      const res = await request(`${BACKEND_API_URL}/events/${eventId}/passes`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(passData)
-      });
-      if (!res.ok) throw new Error('Failed to create VIP pass');
-      return await res.json();
-    } catch (e) {
-      console.warn('Backend createEventPass error/fallback:', e);
-      const token = `pass_${Math.random().toString(36).substring(2, 14)}`;
-      return {
-        id: `pass-${Date.now()}`,
-        event_id: eventId,
-        token,
-        recipient_name: passData.recipient_name,
-        pass_url: `${USER_APP_URL}/event/${eventId}?vip_pass=${token}`,
-        max_uses: passData.max_uses || 1,
-        times_used: 0,
-        status: 'active',
-        notes: passData.notes,
-        expires_at: new Date(Date.now() + (passData.expiry_days || 7) * 86400000).toISOString(),
-        created_at: new Date().toISOString()
-      };
+    const res = await request(`${BACKEND_API_URL}/events/${eventId}/passes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(passData)
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || 'Failed to create VIP pass. Please try again.');
     }
+    return await res.json();
   },
 
   async getEventPasses(eventId) {
@@ -404,15 +391,12 @@ export const adminApi = {
   },
 
   async revokeEventPass(eventId, passId) {
-    try {
-      const res = await request(`${BACKEND_API_URL}/events/${eventId}/passes/${passId}`, {
-        method: 'DELETE'
-      });
-      if (!res.ok) throw new Error('Failed to revoke pass');
-      return true;
-    } catch (e) {
-      console.warn('Backend revokeEventPass error:', e);
-      return false;
+    const res = await request(`${BACKEND_API_URL}/events/${eventId}/passes/${encodeURIComponent(passId)}`, {
+      method: 'DELETE'
+    });
+    if (!res.ok) {
+      throw new Error('Failed to revoke pass. It is still active.');
     }
+    return true;
   }
 };

@@ -91,13 +91,13 @@ export default function JoinModal({ event, user, onAuthenticate, onConfirmJoin, 
     }
 
     try {
-      const orderData = await api.createOrder(
-        event.id,
-        user?.id || 'f7829a1b-3c4d-4e6f-8a8b-9c0d1e2f3a4b',
-        user?.email || 'player@fuza.com'
-      );
+      const orderData = await api.createOrder(event.id);
 
-      const razorpayKey = orderData?.key_id || import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_TTfUiu0ItYJG50';
+      // The key always comes from the backend that created the order, never a hard-coded fallback.
+      const razorpayKey = orderData?.key_id;
+      if (!razorpayKey) {
+        throw new Error('Payments are temporarily unavailable. Please try again later.');
+      }
 
       if (typeof window !== 'undefined' && window.Razorpay && orderData?.order_id) {
         const options = {

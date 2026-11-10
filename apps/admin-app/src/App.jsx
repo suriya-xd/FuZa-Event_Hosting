@@ -30,7 +30,13 @@ function safeSetItem(key, value) {
 }
 
 // The old fake login stored its session here; supabase-js owns the session now.
-try { localStorage.removeItem('fuza_admin_session'); } catch (_) {}
+// Earlier versions also cached admin users, invitation tokens and organizer rosters (with
+// contact details) in localStorage, where any script on the page could read them. Those
+// are now kept in memory only and fetched from the backend; clear the old copies.
+try {
+  ['fuza_admin_session', 'fuza_admin_users', 'fuza_admin_invitations', 'fuza_events']
+    .forEach((key) => localStorage.removeItem(key));
+} catch (_) {}
 
 const INVITE_PATHS = ['/accept-invite', '/admin/join'];
 // Tabs that display the event list.
@@ -104,16 +110,7 @@ export default function App() {
   }, [session?.user?.id, invitePath]);
 
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [events, setEvents] = useState(() => {
-    try {
-      const saved = localStorage.getItem('fuza_events');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return parsed.filter(e => e.id && !e.id.startsWith('11111111') && !e.id.startsWith('22222222') && !e.id.startsWith('33333333') && !e.id.startsWith('44444444'));
-      }
-    } catch (_) {}
-    return INITIAL_ADMIN_EVENTS;
-  });
+  const [events, setEvents] = useState(INITIAL_ADMIN_EVENTS);
 
   const [mediaList, setMediaList] = useState(() => {
     try {
@@ -126,27 +123,9 @@ export default function App() {
     return INITIAL_ADMIN_MEDIA;
   });
 
-  const [admins, setAdmins] = useState(() => {
-    try {
-      const saved = localStorage.getItem('fuza_admin_users');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return parsed.filter(a => a.id && !a.id.startsWith('admin-00'));
-      }
-    } catch (_) {}
-    return INITIAL_ADMINS;
-  });
+  const [admins, setAdmins] = useState(INITIAL_ADMINS);
 
-  const [invitations, setInvitations] = useState(() => {
-    try {
-      const saved = localStorage.getItem('fuza_admin_invitations');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return parsed.filter(i => i.id && !i.id.startsWith('inv-001') && i.email !== 'marcus.rashford@fuza-staff.com');
-      }
-    } catch (_) {}
-    return INITIAL_INVITATIONS;
-  });
+  const [invitations, setInvitations] = useState(INITIAL_INVITATIONS);
 
   // Load each dataset from the backend the first time a tab that shows it is opened,
   // rather than all at once on login. Media is paused until uploads go to Supabase Storage.
@@ -162,7 +141,6 @@ export default function App() {
       adminApi.getEvents(true).then((backendEvents) => {
         if (Array.isArray(backendEvents)) {
           setEvents(backendEvents);
-          safeSetItem('fuza_events', JSON.stringify(backendEvents));
         }
       });
     }
@@ -173,19 +151,13 @@ export default function App() {
         if (!adminData) return;
         if (Array.isArray(adminData.admins) && adminData.admins.length > 0) {
           setAdmins(adminData.admins);
-          safeSetItem('fuza_admin_users', JSON.stringify(adminData.admins));
         }
         if (Array.isArray(adminData.invitations)) {
           setInvitations(adminData.invitations);
-          safeSetItem('fuza_admin_invitations', JSON.stringify(adminData.invitations));
         }
       });
     }
   }, [adminUser?.id, activeTab]);
-
-  useEffect(() => {
-    safeSetItem('fuza_events', JSON.stringify(events));
-  }, [events]);
 
   useEffect(() => {
     // Only cache media that does NOT have large data URLs to prevent QuotaExceededError
@@ -194,14 +166,6 @@ export default function App() {
       .slice(0, 30);
     safeSetItem('fuza_media', JSON.stringify(lightweightMedia));
   }, [mediaList]);
-
-  useEffect(() => {
-    safeSetItem('fuza_admin_users', JSON.stringify(admins));
-  }, [admins]);
-
-  useEffect(() => {
-    safeSetItem('fuza_admin_invitations', JSON.stringify(invitations));
-  }, [invitations]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();

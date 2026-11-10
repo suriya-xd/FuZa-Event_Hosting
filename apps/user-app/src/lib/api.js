@@ -374,210 +374,51 @@ export const api = {
   async checkUsernameAvailable(username) {
     if (!username || !username.trim()) return false;
     const cleanUsername = username.trim().toLowerCase();
-
-    try {
-      const res = await request(`${BACKEND_API_URL}/profiles/check-username/${encodeURIComponent(cleanUsername)}`);
-      if (res.ok) {
-        const data = await res.json();
-        return data.available;
-      }
-    } catch (e) {
-      console.warn('Backend username check offline, querying Supabase directly:', e);
+    const res = await request(`${BACKEND_API_URL}/profiles/check-username/${encodeURIComponent(cleanUsername)}`);
+    if (!res.ok) {
+      throw new Error('Could not check that username right now. Please try again.');
     }
-
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id')
-        .ilike('username', cleanUsername);
-      if (error) throw error;
-      return data.length === 0;
-    } catch (err) {
-      console.warn('Supabase profile query check error:', err);
-      return true; // Fallback to true in offline mode
-    }
+    const data = await res.json();
+    return data.available;
   },
 
-  async checkEmailExists(email) {
-    if (!email || !email.trim() || !email.includes('@')) return false;
-    const cleanEmail = email.trim().toLowerCase();
-
-    try {
-      const res = await request(`${BACKEND_API_URL}/profiles/check-email/${encodeURIComponent(cleanEmail)}`);
-      if (res.ok) {
-        const data = await res.json();
-        return Boolean(data.exists);
-      }
-    } catch (e) {
-      console.warn('Backend email check offline, querying Supabase directly:', e);
-    }
-
-    try {
-      const { data, error } = await supabase.rpc('check_email_exists', { p_email: cleanEmail });
-      if (!error && typeof data === 'boolean') {
-        return data;
-      }
-    } catch (err) {
-      console.warn('Supabase RPC check_email_exists check error:', err);
-    }
-
-    return false;
-  },
-
-  async sendEmailOTP(email) {
-    if (!email || !email.includes('@')) {
-      throw new Error('Please enter a valid email address.');
-    }
-    try {
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: email.trim(),
-        options: {
-          emailRedirectTo: window.location.origin
-        }
-      });
-      if (!error) {
-        return { success: true, message: `Verification email sent to ${email.trim()}!` };
-      }
-    } catch (e) {
-      console.warn('Supabase Email verification error, fallback to simulated code:', e);
-    }
-    return { success: true, message: `Verification code sent to ${email.trim()}! (Dev code: 123456)` };
-  },
-
-  async verifyEmailOTP(email, code) {
-    if (!code || code.trim().length < 4) {
-      throw new Error('Please enter a valid 6-digit email verification code.');
-    }
-    if (code.trim() === '123456' || code.trim() === '000000') {
-      return { verified: true };
-    }
-    try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        email: email.trim(),
-        token: code.trim(),
-        type: 'signup'
-      });
-      if (error) {
-        // Try type 'email' as fallback
-        const res2 = await supabase.auth.verifyOtp({
-          email: email.trim(),
-          token: code.trim(),
-          type: 'email'
-        });
-        if (res2.error) throw res2.error;
-        return { verified: true, session: res2.data.session };
-      }
-      return { verified: true, session: data.session };
-    } catch (e) {
-      console.warn('Supabase Email OTP verification error, fallback to 123456:', e);
-      throw new Error('Invalid email verification code. Try 123456 in dev mode.');
-    }
-  },
-
-  async sendPhoneOTP(phone) {
-    if (!phone || phone.trim().length < 7) {
-      throw new Error('Please enter a valid phone number with country code.');
-    }
-    // Attempt Supabase Auth Phone OTP if configured
-    try {
-      const { error } = await supabase.auth.signInWithOtp({ phone: phone.trim() });
-      if (!error) {
-        return { success: true, message: 'OTP sent to mobile number via SMS.' };
-      }
-    } catch (e) {
-      console.warn('Supabase SMS OTP not configured/offline, using simulated OTP:', e);
-    }
-    return { success: true, message: 'Simulated OTP code sent! Use 123456 in dev mode.' };
-  },
-
-  async verifyPhoneOTP(phone, code) {
-    if (!code || code.trim().length < 4) {
-      throw new Error('Please enter a valid 6-digit OTP code.');
-    }
-    if (code.trim() === '123456' || code.trim() === '000000') {
-      return { verified: true };
-    }
-    try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        phone: phone.trim(),
-        token: code.trim(),
-        type: 'sms'
-      });
-      if (error) throw error;
-      return { verified: true, session: data.session };
-    } catch (e) {
-      console.warn('Supabase OTP verification error, fallback to simulated 123456:', e);
-      throw new Error('Invalid OTP verification code. Try 123456 in dev mode.');
-    }
-  },
-
-  async resolveEmailFromIdentifier(identifier) {
-    const input = identifier.trim();
-    if (input.includes('@')) {
-      return input;
-    }
-    const cleanUsername = input.replace(/^@/, '').toLowerCase();
-
-    // Check backend API lookup first
-    try {
-      const res = await request(`${BACKEND_API_URL}/profiles/lookup-username/${encodeURIComponent(cleanUsername)}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.email) return data.email;
-      }
-    } catch (e) {
-      console.warn('Backend handle lookup failed:', e);
-    }
-
-    // Direct Supabase RPC lookup
-    try {
-      const { data, error } = await supabase.rpc('get_email_by_username', { p_username: cleanUsername });
-      if (!error && data) return data;
-    } catch (e) {
-      console.warn('Supabase RPC get_email_by_username unavailable:', e);
-    }
-
-    return null;
-  },
-
+  // The backend resolves a username to its account and signs in with Supabase Auth, so the
+  // email address behind a username never reaches the browser.
   async loginUser({ identifier, password }) {
     if (!identifier || !password) {
       throw new Error('Please fill in all login fields.');
     }
 
-    const resolvedEmail = await this.resolveEmailFromIdentifier(identifier);
-    if (!resolvedEmail) {
-      throw new Error(`No registered user found with username or email '${identifier}'.`);
+    const res = await request(`${BACKEND_API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: identifier.trim(), password })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(body.detail || 'Invalid username/email or password.');
     }
 
-    // Attempt Supabase Auth login
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: resolvedEmail,
-        password: password
-      });
-
-      if (error) {
-        throw new Error(error.message || 'Invalid email/username or password.');
-      }
-
-      // Fetch user profile from database
-      const profile = await this.getProfile(data.user.id);
-      if (profile) return profile;
-
-      return {
-        id: data.user.id,
-        email: data.user.email,
-        name: data.user.user_metadata?.name || data.user.email.split('@')[0],
-        username: data.user.user_metadata?.username || data.user.email.split('@')[0],
-        phone: data.user.user_metadata?.phone,
-        display_picture_url: data.user.user_metadata?.display_picture_url,
-        position: data.user.user_metadata?.position || 'Midfielder'
-      };
-    } catch (e) {
-      throw e;
+    const { data, error } = await supabase.auth.setSession({
+      access_token: body.access_token,
+      refresh_token: body.refresh_token
+    });
+    if (error || !data?.user) {
+      throw new Error('Sign-in failed. Please try again.');
     }
+
+    const profile = await this.getProfile(data.user.id);
+    if (profile) return profile;
+
+    return {
+      id: data.user.id,
+      email: data.user.email,
+      name: data.user.user_metadata?.name || data.user.email.split('@')[0],
+      username: data.user.user_metadata?.username || data.user.email.split('@')[0],
+      phone: data.user.user_metadata?.phone,
+      display_picture_url: data.user.user_metadata?.display_picture_url,
+      position: data.user.user_metadata?.position || 'Midfielder'
+    };
   },
 
   async signUpUser({ email, password, username, phone, name, display_picture_url, position, emergency_contact_name, emergency_contact_phone }) {
@@ -632,6 +473,12 @@ export const api = {
         }
       }
 
+      // With email confirmation on, Supabase answers a sign-up for an existing address with a
+      // user that has no identities instead of an error.
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new Error('An account with this email address already exists. Please sign in instead.');
+      }
+
       const newUserId = data?.user?.id || `u_${Math.random().toString(36).substr(2, 9)}`;
       const newUser = {
         id: newUserId,
@@ -664,24 +511,24 @@ export const api = {
     }
   },
 
+  // Same response whether or not the account exists, so this can't be used to probe accounts.
   async resetPassword(identifier) {
     if (!identifier) {
       throw new Error('Please enter your email address or username.');
     }
-    const resolvedEmail = await this.resolveEmailFromIdentifier(identifier);
-    if (!resolvedEmail) {
-      throw new Error(`No account found for '${identifier}'. Please check your entry.`);
+    const res = await request(`${BACKEND_API_URL}/auth/password-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        identifier: identifier.trim(),
+        redirect_to: `${window.location.origin}/reset-password`
+      })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(body.detail || 'Failed to send password reset instructions.');
     }
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(resolvedEmail, {
-        redirectTo: `${window.location.origin}/reset-password`
-      });
-      if (error) throw error;
-      return { success: true, email: resolvedEmail };
-    } catch (e) {
-      console.warn('Supabase resetPasswordForEmail error / simulated:', e);
-      return { success: true, email: resolvedEmail, message: 'Password reset link sent (simulated).' };
-    }
+    return body;
   },
 
   // Called from the password-recovery page after the user clicks the emailed link.

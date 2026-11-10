@@ -1,3 +1,4 @@
+import logging
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends, Query, status
 from app.schemas.media import MediaCreate, MediaResponse
@@ -6,6 +7,7 @@ from app.core.auth import require_role
 
 MEDIA_MANAGER = [Depends(require_role("media_manager"))]
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/media", tags=["Media"])
 
 @router.get("", response_model=List[MediaResponse])
@@ -40,7 +42,8 @@ def list_media(
             ))
         return result
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch media: {str(e)}")
+        logger.error(f"Failed to fetch media: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch media")
 
 @router.post("", response_model=MediaResponse, status_code=status.HTTP_201_CREATED, dependencies=MEDIA_MANAGER)
 def tag_and_save_media(payload: MediaCreate):
@@ -56,7 +59,8 @@ def tag_and_save_media(payload: MediaCreate):
         row = res.data[0]
         return MediaResponse(**row)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to save media: {str(e)}")
+        logger.error(f"Failed to save media: {e}")
+        raise HTTPException(status_code=500, detail="Failed to save media")
 
 @router.delete("/{media_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=MEDIA_MANAGER)
 def delete_media(media_id: str):
@@ -77,11 +81,12 @@ def delete_media(media_id: str):
                         except Exception:
                             pass
                 except Exception as st_e:
-                    print(f"Warning: Supabase storage delete error: {st_e}")
+                    logger.warning(f"Supabase storage delete error: {st_e}")
 
         # Delete database row
         supabase.table("media").delete().eq("id", media_id).execute()
         return None
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to delete media: {str(e)}")
+        logger.error(f"Failed to delete media: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete media")
 

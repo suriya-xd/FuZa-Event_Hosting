@@ -7,6 +7,7 @@ import { api, normalizeEvent } from '../lib/api';
 import { describeFixtureFormat } from '../lib/fixtureFormat';
 
 import { formatDate, formatTime, formatRupees } from '../lib/format';
+import { safeExternalUrl } from '../lib/safeUrl';
 const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/ItflrvRuD37D2Gi5hj7mnd';
 
 function WhatsAppIcon({ size = 20, color = 'currentColor', style = {} }) {
@@ -288,9 +289,9 @@ export default function EventDetailPage({
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>Venue</div>
               <div style={{ fontSize: '0.92rem', color: '#ffffff', fontWeight: 600 }}>{activeEvent.venue_name}</div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{activeEvent.venue_address}</div>
-              {activeEvent.venue_maps_url && (
+              {safeExternalUrl(activeEvent.venue_maps_url) && (
                 <a 
-                  href={activeEvent.venue_maps_url} 
+                  href={safeExternalUrl(activeEvent.venue_maps_url)} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', color: 'var(--accent-gold)', marginTop: '4px', textDecoration: 'underline', fontWeight: 600 }}

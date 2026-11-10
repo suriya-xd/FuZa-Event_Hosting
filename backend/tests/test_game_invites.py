@@ -1,165 +1,167 @@
+"""Personal invites, removals and VIP passes. Guests and passes live in their own tables
+(never in the public event description), and a pass only ever opens its own fixture."""
+import uuid
 from datetime import datetime, timezone, timedelta
+from unittest.mock import MagicMock
+
 import pytest
 from fastapi.testclient import TestClient
+
 from app.main import app
-from app.schemas.event import EventInviteRequest, EventPassCreate
 
 client = TestClient(app)
 
-def test_game_invite_and_remove_flow(monkeypatch, act_as):
-    """Test inviting a player to an event without paying, and later removing them."""
-    event_id = "test-fixture-123"
+EVENT_ID = str(uuid.uuid4())
+USER_ID = "22222222-2222-2222-2222-222222222222"
+NOW = datetime.now(timezone.utc)
 
-    # Mock supabase to return a fake event
-    from unittest.mock import MagicMock
-    mock_supabase = MagicMock()
-    mock_supabase.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [{
-        "id": event_id,
-        "title": "Championship 5v5",
-        "description": "Friendly match",
-        "event_date": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
-        "venue_name": "Decathlon Turf",
-        "venue_address": "Koramangala, Bangalore",
-        "cost_cents": 50000,
-        "currency": "INR",
-        "max_participants": 10,
-        "teams_per_session": 2,
-        "game_format": "5v5",
-        "share_slug": "champ-5v5-xyz",
-        "is_cancelled": False,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "updated_at": datetime.now(timezone.utc).isoformat()
-    }]
-    mock_supabase.auth.admin.list_users.return_value = []
-    
-    # Also mock registrations table query
-    def mock_table(table_name):
-        mock_tbl = MagicMock()
-        if table_name == "events":
-            mock_tbl.select.return_value.eq.return_value.execute.return_value.data = [{
-                "id": event_id,
-                "title": "Championship 5v5",
-                "description": "Friendly match",
-                "event_date": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
-                "venue_name": "Decathlon Turf",
-                "venue_address": "Koramangala, Bangalore",
-                "cost_cents": 50000,
-                "currency": "INR",
-                "max_participants": 10,
-                "teams_per_session": 2,
-                "game_format": "5v5",
-                "share_slug": "champ-5v5-xyz",
-                "is_cancelled": False,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "updated_at": datetime.now(timezone.utc).isoformat()
-            }]
-        elif table_name == "registrations":
-            mock_tbl.select.return_value.eq.return_value.eq.return_value.order.return_value.execute.return_value.data = []
-            mock_tbl.update.return_value.eq.return_value.or_.return_value.execute.return_value.data = []
-        elif table_name == "profiles":
-            mock_tbl.select.return_value.eq.return_value.execute.return_value.data = []
-        return mock_tbl
 
-    mock_supabase.table.side_effect = mock_table
+@pytest.fixture
+def sb(monkeypatch):
+    tables = {}
 
-    from app.core import supabase
-    monkeypatch.setattr(supabase, "get_supabase_admin", lambda: mock_supabase)
-    monkeypatch.setattr("app.api.v1.events.get_supabase_admin", lambda: mock_supabase)
+    def table(name):
+        if name not in tables:
+            t = MagicMock(name=name)
+            if name == "events":
+                t.select.return_value.eq.return_value.execute.return_value.data = [{
+                    "id": EVENT_ID, "share_slug": "weekend-derby-789", "is_cancelled": False,
+                    "team_allocations": {},
+                }]
+            tables[name] = t
+        return tables[name]
 
+    mock = MagicMock()
+    mock.table.side_effect = table
+    mock.tables = tables
+    monkeypatch.setattr("app.api.v1.events.get_supabase_admin", lambda: mock)
+    monkeypatch.setattr("app.api.v1.events.load_teams_cache", lambda: {})
+    monkeypatch.setattr("app.api.v1.events.save_teams_cache", lambda data: None)
+    return mock
+
+
+def test_walk_in_guest_invite_is_stored_in_guest_table(sb, act_as):
     act_as(role="organizer")
+    guest_id = str(uuid.uuid4())
+    sb.table("event_guests").insert.return_value.execute.return_value.data = [{
+        "id": guest_id, "event_id": EVENT_ID, "user_id": None, "name": "Marcus Rashford",
+        "phone": "+919876543210", "email": "marcus@example.com", "position": "Forward",
+        "notes": "VIP organizer guest", "invited_by": "Admin", "created_at": NOW.isoformat(),
+    }]
 
-    # 1. Admin personally invites Marcus for free
-    invite_payload = {
-        "name": "Marcus Rashford",
-        "position": "Forward",
-        "phone": "+919876543210",
-        "email": "marcus@example.com",
-        "notes": "VIP organizer guest"
+    res = client.post(f"/api/v1/events/{EVENT_ID}/invite", json={
+        "name": "Marcus Rashford", "position": "Forward", "phone": "+919876543210",
+        "email": "marcus@example.com", "notes": "VIP organizer guest",
+    })
+
+    assert res.status_code == 201
+    body = res.json()
+    assert body["is_invited"] is True and body["status"] == "confirmed"
+    assert body["user_id"] == f"guest_{guest_id}"
+    written = sb.table("event_guests").insert.call_args.args[0]
+    assert written["event_id"] == EVENT_ID and written["user_id"] is None
+    # Contact details never go into the publicly readable event row.
+    sb.table("events").update.assert_not_called()
+
+
+def test_invite_rejects_non_uuid_user_id(sb, act_as):
+    act_as(role="organizer")
+    res = client.post(f"/api/v1/events/{EVENT_ID}/invite", json={"name": "X Y", "user_id": "guest_abc"})
+    assert res.status_code == 400
+
+
+def test_removing_a_guest_deletes_only_that_guest(sb, act_as):
+    act_as(role="organizer")
+    guest_id = str(uuid.uuid4())
+    res = client.delete(f"/api/v1/events/{EVENT_ID}/participants/guest_{guest_id}")
+    assert res.status_code == 200
+    sb.table("registrations").update.assert_not_called()
+    delete_chain = sb.table("event_guests").delete.return_value.eq
+    delete_chain.assert_called_with("event_id", EVENT_ID)
+    delete_chain.return_value.eq.assert_any_call("id", guest_id)
+
+
+def test_removing_a_player_uses_plain_filters(sb, act_as):
+    """The participant id is matched with eq() filters, never spliced into an or=() string (L3)."""
+    act_as(role="organizer")
+    res = client.delete(f"/api/v1/events/{EVENT_ID}/participants/{USER_ID}")
+    assert res.status_code == 200
+    update = sb.table("registrations").update
+    update.assert_called_with({"status": "cancelled"})
+    update.return_value.eq.return_value.eq.assert_any_call("user_id", USER_ID)
+    update.return_value.eq.return_value.or_.assert_not_called()
+
+
+@pytest.mark.parametrize("bad", ["x,status.eq.confirmed", "guest_not-a-uuid", "id.neq.0"])
+def test_removing_with_a_malformed_id_is_rejected(sb, act_as, bad):
+    act_as(role="organizer")
+    assert client.delete(f"/api/v1/events/{EVENT_ID}/participants/{bad}").status_code == 400
+    sb.table("registrations").update.assert_not_called()
+
+
+def test_creating_a_pass_writes_the_pass_table_not_the_description(sb, act_as):
+    act_as(role="organizer")
+    sb.table("event_passes").insert.return_value.execute.side_effect = lambda: MagicMock(
+        data=[{**sb.table("event_passes").insert.call_args.args[0], "id": str(uuid.uuid4())}]
+    )
+
+    res = client.post(f"/api/v1/events/{EVENT_ID}/passes", json={
+        "recipient_name": "Kylian Mbappé", "notes": "Free match pass", "max_uses": 1, "expiry_days": 5,
+    })
+
+    assert res.status_code == 201
+    data = res.json()
+    assert data["token"].startswith("pass_") and len(data["token"]) > 20
+    assert data["pass_url"].endswith(f"/event/weekend-derby-789?vip_pass={data['token']}")
+    sb.table("events").update.assert_not_called()
+
+
+def test_claiming_a_pass_is_scoped_to_the_url_event(sb, act_as):
+    act_as(role="user", user_id=USER_ID)
+    sb.rpc.return_value.execute.return_value.data = {
+        "id": str(uuid.uuid4()), "event_id": EVENT_ID, "user_id": USER_ID, "name": "Kylian Mbappé",
+        "position": "Forward", "invited_by": "VIP Pass", "notes": "Claimed VIP pass",
+        "created_at": NOW.isoformat(),
     }
 
-    res_invite = client.post(f"/api/v1/events/{event_id}/invite", json=invite_payload)
-    assert res_invite.status_code == 201
-    invited_data = res_invite.json()
-    assert invited_data["name"] == "Marcus Rashford"
-    assert invited_data["position"] == "Forward"
-    assert invited_data["is_invited"] is True
-    assert invited_data["status"] == "confirmed"
-    participant_user_id = invited_data["user_id"]
+    res = client.post(f"/api/v1/events/{EVENT_ID}/claim-pass?pass_token=pass_abc&user_id=someone-else")
 
-    # 2. Verify event details now include the invited player
-    res_get = client.get(f"/api/v1/events/{event_id}")
-    assert res_get.status_code == 200
-    event_data = res_get.json()
-    assert event_data["participant_count"] >= 1
-    found = any(p["user_id"] == participant_user_id for p in event_data["participants"])
-    assert found is True
-
-    # 3. Admin removes Marcus from the game
-    res_remove = client.delete(f"/api/v1/events/{event_id}/participants/{participant_user_id}")
-    assert res_remove.status_code == 200
-    assert res_remove.json()["success"] is True
-
-    # 4. Verify Marcus is no longer in the game roster
-    res_get_after = client.get(f"/api/v1/events/{event_id}")
-    assert res_get_after.status_code == 200
-    assert not any(p["user_id"] == participant_user_id for p in res_get_after.json()["participants"])
-
-def test_event_vip_pass_flow(monkeypatch, act_as):
-    """Test generating a personal VIP free pass for a game and claiming it."""
-    event_id = "test-fixture-456"
-
-    from unittest.mock import MagicMock
-    mock_supabase = MagicMock()
-    mock_tbl = MagicMock()
-    mock_tbl.select.return_value.eq.return_value.execute.return_value.data = [{
-        "id": event_id,
-        "title": "Weekend Derbies",
-        "share_slug": "weekend-derby-789",
-        "is_cancelled": False,
-        "max_participants": 12,
-        "teams_per_session": 2,
-        "game_format": "5v5",
-        "event_date": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat(),
-        "venue_name": "Turf Ground",
-        "venue_address": "MG Road",
-        "cost_cents": 35000,
-        "currency": "INR",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "updated_at": datetime.now(timezone.utc).isoformat()
-    }]
-    mock_supabase.table.return_value = mock_tbl
-    mock_supabase.auth.admin.list_users.return_value = []
-
-    from app.core import supabase
-    monkeypatch.setattr(supabase, "get_supabase_admin", lambda: mock_supabase)
-    monkeypatch.setattr("app.api.v1.events.get_supabase_admin", lambda: mock_supabase)
-
-    act_as(role="organizer")
-
-    # 1. Create a VIP Pass
-    pass_res = client.post(f"/api/v1/events/{event_id}/passes", json={
-        "recipient_name": "Kylian Mbappé",
-        "notes": "Free match pass for star player",
-        "max_uses": 1,
-        "expiry_days": 5
+    assert res.status_code == 200
+    body = res.json()
+    assert body["name"] == "Kylian Mbappé" and body["is_invited"] is True
+    assert body["user_id"] == USER_ID
+    sb.rpc.assert_called_once_with("claim_event_pass", {
+        "p_event_id": EVENT_ID, "p_token": "pass_abc", "p_user_id": USER_ID,
     })
-    assert pass_res.status_code == 201
-    pass_data = pass_res.json()
-    assert pass_data["token"].startswith("pass_")
-    assert pass_data["recipient_name"] == "Kylian Mbappé"
-    assert "vip_pass=" in pass_data["pass_url"]
 
-    # 2. List passes
-    list_res = client.get(f"/api/v1/events/{event_id}/passes")
-    assert list_res.status_code == 200
-    assert any(p["token"] == pass_data["token"] for p in list_res.json())
 
-    # 3. Claim the pass
-    # The claimer is the signed-in Caller; a user_id in the query string is ignored.
-    act_as(role="user", user_id="user-kylian")
-    claim_res = client.post(f"/api/v1/events/{event_id}/claim-pass?pass_token={pass_data['token']}&user_id=someone-else")
-    assert claim_res.status_code in (200, 201)
-    claimed = claim_res.json()
-    assert claimed["name"] == "Kylian Mbappé"
-    assert claimed["is_invited"] is True
-    assert claimed["user_id"] == "user-kylian"
+@pytest.mark.parametrize("error, status_code", [
+    ("PASS_NOT_FOUND", 400), ("PASS_USED", 400), ("PASS_EXPIRED", 400),
+    ("EVENT_FULL", 400), ("EVENT_PAST", 400), ("ALREADY_REGISTERED", 409),
+])
+def test_claim_errors_are_mapped(sb, act_as, error, status_code):
+    act_as(role="user", user_id=USER_ID)
+    sb.rpc.return_value.execute.side_effect = Exception(f"{{'message': '{error}'}}")
+    res = client.post(f"/api/v1/events/{EVENT_ID}/claim-pass?pass_token=pass_abc")
+    assert res.status_code == status_code
+    assert error not in res.text
+
+
+def test_validate_pass_does_not_reveal_notes(sb):
+    sb.table("event_passes").select.return_value.eq.return_value.eq.return_value.limit.return_value\
+        .execute.return_value.data = [{
+            "recipient_name": "Kylian", "status": "active", "times_used": 0, "max_uses": 1,
+            "expires_at": (NOW + timedelta(days=1)).isoformat(),
+        }]
+    res = client.get(f"/api/v1/events/{EVENT_ID}/validate-pass?pass_token=pass_abc")
+    assert res.json()["valid"] is True
+    assert "notes" not in res.json()
+    sb.table("event_passes").select.return_value.eq.assert_called_with("event_id", EVENT_ID)
+
+
+def test_claim_pass_is_rate_limited(sb, act_as):
+    act_as(role="user", user_id=USER_ID)
+    sb.rpc.return_value.execute.side_effect = Exception("PASS_NOT_FOUND")
+    codes = [client.post(f"/api/v1/events/{EVENT_ID}/claim-pass?pass_token=pass_{i}").status_code for i in range(12)]
+    assert codes[:10] == [400] * 10
+    assert codes[-1] == 429

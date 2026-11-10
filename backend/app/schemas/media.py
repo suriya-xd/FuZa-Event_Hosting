@@ -1,4 +1,5 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+from app.schemas.validators import https_url
 from typing import Optional
 from datetime import datetime
 
@@ -8,6 +9,14 @@ class MediaBase(BaseModel):
 class MediaCreate(MediaBase):
     storage_path: Optional[str] = "photos/general.jpg"
     media_url: str
+
+    @field_validator("media_url")
+    @classmethod
+    def _media_url_is_https(cls, value: str) -> str:
+        url = https_url(value, "media_url")
+        if not url:
+            raise ValueError("media_url is required")
+        return url
 
 class MediaResponse(MediaBase):
     id: str

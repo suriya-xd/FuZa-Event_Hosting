@@ -87,8 +87,8 @@ PUBLIC = {
     ("GET", "/api/v1/media"),
     ("GET", "/api/v1/calendar/event/{event_id}.ics"),
     ("GET", "/api/v1/profiles/check-username/{username}"),
-    ("GET", "/api/v1/profiles/lookup-username/{username}"),
-    ("GET", "/api/v1/profiles/check-email/{email}"),
+    ("POST", "/api/v1/auth/login"),            # exchanges a password for a session
+    ("POST", "/api/v1/auth/password-reset"),   # same response whether or not the account exists
     ("POST", "/api/v1/payments/webhook"),  # protected by its Razorpay signature instead
 }
 
@@ -176,3 +176,10 @@ def test_role_routes_admit_their_minimum_role(key, act_as):
 def test_require_role_rejects_unknown_role():
     with pytest.raises(ValueError):
         require_role("admin")
+
+
+def test_email_lookup_routes_are_gone():
+    """Usernames are public, so a username -> email lookup would expose every email (H4)."""
+    paths = {path for _, path in _all_routes()}
+    assert "/api/v1/profiles/lookup-username/{username}" not in paths
+    assert "/api/v1/profiles/check-email/{email}" not in paths

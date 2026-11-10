@@ -114,7 +114,10 @@ class RazorpayService:
                     raise RazorpayValidationError(f"Invalid order request: {err_str}")
                 raise RazorpayAPIError(f"Razorpay API Error: {err_str}")
 
-        # Fallback / mock mode for development if key is unconfigured
+        # Mock orders exist only for local development. Anywhere else an unconfigured key is
+        # an outage, not something to paper over with orders that can never be paid.
+        if settings.APP_ENV != "development":
+            raise RazorpayAuthError("Razorpay credentials are not configured")
         logger.info("Generating mock Razorpay order ID for development environment")
         mock_id = f"order_mock_{uuid.uuid4().hex[:14]}"
         return {
@@ -122,7 +125,7 @@ class RazorpayService:
             "amount": int(amount),
             "amount_cents": int(amount),
             "currency": currency.upper(),
-            "key_id": settings.RAZORPAY_KEY_ID or "rzp_test_mock",
+            "key_id": settings.RAZORPAY_KEY_ID,
             "receipt": clean_receipt
         }
 

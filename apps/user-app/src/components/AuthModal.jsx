@@ -157,21 +157,8 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
       return;
     }
 
-    setLoading(true);
-    try {
-      const exists = await api.checkEmailExists(email.trim());
-      if (exists) {
-        setEmailExistsPrompt(true);
-        setErrorMsg(`An account with email address '${email.trim()}' already exists. Please sign in to your account.`);
-        return;
-      }
-      setStep(2);
-    } catch (err) {
-      console.warn('Backend email check warning:', err);
-      setStep(2);
-    } finally {
-      setLoading(false);
-    }
+    setEmailExistsPrompt(false);
+    setStep(2);
   };
 
   // Step 2 Sign Up Submit
@@ -197,6 +184,10 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
       });
       onSuccess(newUser);
     } catch (err) {
+      if (err.message?.includes('already exists')) {
+        setStep(1);
+        setEmailExistsPrompt(true);
+      }
       setErrorMsg(err.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
@@ -211,7 +202,7 @@ export default function AuthModal({ initialMode = 'login', onSuccess, onClose })
     setSuccessMsg('');
     try {
       const res = await api.resetPassword(loginIdentifier);
-      setSuccessMsg(res.message || `Password reset instructions sent to ${res.email}`);
+      setSuccessMsg(res.message || 'If an account exists, a password reset link has been sent.');
     } catch (err) {
       setErrorMsg(err.message || 'Failed to send password reset instructions.');
     } finally {

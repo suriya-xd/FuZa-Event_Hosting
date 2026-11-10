@@ -212,6 +212,7 @@ export default function InvitePlayerModal({
       showNotice('Pass revoked.');
     } catch (err) {
       console.warn('Revoke pass error:', err);
+      showNotice(err.message || 'Failed to revoke pass.');
     }
   };
 

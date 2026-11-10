@@ -50,6 +50,7 @@ REGISTRATION_ROW = {
 def supabase(monkeypatch):
     sb = MagicMock()
     sb.registrations_select = MagicMock()
+    sb.guests = []
 
     def table(name):
         t = MagicMock()
@@ -62,14 +63,15 @@ def supabase(monkeypatch):
             t.select = sb.registrations_select
             q = t.select.return_value.eq.return_value.eq.return_value.order.return_value
             q.execute.return_value.data = [REGISTRATION_ROW]
+        elif name == "event_guests":
+            t.select.return_value.eq.return_value.execute.return_value.data = sb.guests
         return t
 
     sb.table.side_effect = table
     sb.auth.admin.list_users.return_value = [SimpleNamespace(id=PLAYER_ID, email="asha@example.com")]
     monkeypatch.setattr("app.api.v1.events.get_supabase_admin", lambda: sb)
-    # Keep the on-disk caches out of these tests.
-    for loader in ("load_removed_cache", "load_invites_cache", "load_teams_cache"):
-        monkeypatch.setattr(f"app.api.v1.events.{loader}", lambda: {})
+    # Keep the on-disk layout cache out of these tests.
+    monkeypatch.setattr("app.api.v1.events.load_teams_cache", lambda: {})
     return sb
 
 
@@ -129,17 +131,43 @@ def test_organizer_sees_contact_details(client, supabase, act_as, path):
     assert p["emergency_contact_phone"] == "+91 91111 11111"
 
 
-def test_guest_invite_contacts_hidden_from_players(client, supabase, act_as, monkeypatch):
-    invite = {
-        "user_id": "guest-1", "registration_id": "inv-1", "name": "Guest",
-        "phone": "+91 92222 22222", "email": "guest@example.com", "notes": "pays cash",
-        "registered_at": "2026-01-03T00:00:00+00:00",
-    }
-    monkeypatch.setattr("app.api.v1.events.load_invites_cache", lambda: {EVENT_ID: [invite]})
+GUEST_ID = str(uuid.uuid4())
+GUEST_ROW = {
+    "id": GUEST_ID, "event_id": EVENT_ID, "user_id": None, "name": "Guest",
+    "phone": "+91 92222 22222", "email": "guest@example.com", "notes": "pays cash",
+    "position": "Defender", "invited_by": "Admin", "created_at": "2026-01-03T00:00:00+00:00",
+}
+
+
+def test_guest_invite_contacts_hidden_from_players(client, supabase, act_as):
+    supabase.guests = [dict(GUEST_ROW)]
     act_as("user")
     participants = _event(client.get(f"/api/v1/events/{EVENT_ID}"))["participants"]
     guest = next(p for p in participants if p["name"] == "Guest")
+    assert guest["user_id"] == f"guest_{GUEST_ID}"
     assert guest["phone"] is None and guest["email"] is None and guest["notes"] is None
+
+
+def test_guest_invite_contacts_visible_to_organizers(client, supabase, act_as):
+    supabase.guests = [dict(GUEST_ROW)]
+    act_as("organizer")
+    participants = _event(client.get(f"/api/v1/events/{EVENT_ID}"))["participants"]
+    guest = next(p for p in participants if p["name"] == "Guest")
+    assert guest["phone"] == "+91 92222 22222" and guest["notes"] == "pays cash"
+    assert _event(client.get(f"/api/v1/events/{EVENT_ID}"))["participant_count"] == 2
+
+
+def test_guest_with_account_only_counts_while_registered(client, supabase, act_as):
+    """An invited account whose registration was cancelled (removed) drops off the roster."""
+    supabase.guests = [dict(GUEST_ROW, user_id=str(uuid.uuid4()))]
+    act_as("organizer")
+    assert _event(client.get(f"/api/v1/events/{EVENT_ID}"))["participant_count"] == 1
+
+
+def test_description_metadata_never_carries_passes_or_invites():
+    from app.api.v1.events import embed_meta_in_description
+    out = embed_meta_in_description("Hi", {"game_format": "7v7", "passes": [{"token": "pass_x"}], "invites": [{"phone": "1"}]})
+    assert "pass_x" not in out and "invites" not in out and '"game_format":"7v7"' in out
 
 
 def test_saving_allocations_keeps_the_stored_game_format(supabase, act_as, monkeypatch):

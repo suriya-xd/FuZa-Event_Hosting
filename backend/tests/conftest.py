@@ -5,7 +5,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from app.core import auth
+from app.core import auth, rate_limit
 from app.core.auth import Caller, caller_with_role, current_user, optional_caller
 from app.main import app
 
@@ -13,11 +13,13 @@ from app.main import app
 @pytest.fixture(autouse=True)
 def _no_real_supabase(monkeypatch):
     """Tests must never reach the real Supabase project configured in .env."""
+    rate_limit.reset()
     def _refuse():
         raise RuntimeError("Test tried to use the real Supabase client; patch get_supabase_admin")
     monkeypatch.setattr("app.core.supabase.get_supabase_admin", _refuse)
     for module in ("core.auth", "api.v1.events", "api.v1.payments", "api.v1.registrations",
-                   "api.v1.profiles", "api.v1.media", "api.v1.analytics", "api.v1.admins"):
+                   "api.v1.profiles", "api.v1.media", "api.v1.analytics", "api.v1.admins",
+                   "api.v1.auth", "api.v1.calendar"):
         monkeypatch.setattr(f"app.{module}.get_supabase_admin", _refuse, raising=False)
     yield
     app.dependency_overrides.clear()

@@ -10,11 +10,8 @@ class PaymentStatus(str, Enum):
     REFUNDED = "refunded"
 
 class CreateOrderRequest(BaseModel):
+    """Orders are only ever created for an event; the amount comes from the event itself."""
     event_id: Optional[str] = None
-    amount: Optional[int] = Field(None, description="Amount in paise (minimum 100 paise = 1 INR)")
-    currency: Optional[str] = "INR"
-    receipt: Optional[str] = None
-    notes: Optional[Dict[str, Any]] = None
 
 class CreateOrderResponse(BaseModel):
     order_id: str

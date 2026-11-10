@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from typing import List
 from fastapi import APIRouter, HTTPException, Depends
@@ -10,6 +11,7 @@ from app.schemas.analytics import (
 from app.core.supabase import get_supabase_admin
 from app.core.auth import require_role
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
 @router.get("/dashboard", response_model=AnalyticsDashboardResponse, dependencies=[Depends(require_role("organizer"))])
@@ -111,4 +113,5 @@ def get_admin_dashboard_metrics():
             top_regulars=top_regulars
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to generate dashboard analytics: {str(e)}")
+        logger.error(f"Failed to generate dashboard analytics: {e}")
+        raise HTTPException(status_code=500, detail="Failed to generate dashboard analytics")

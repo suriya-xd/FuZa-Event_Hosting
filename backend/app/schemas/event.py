@@ -1,7 +1,7 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List
 from datetime import datetime
-from app.schemas.profile import ProfilePublic
+from app.schemas.validators import https_url
 
 class EventBase(BaseModel):
     title: str = Field(..., min_length=3, max_length=120)
@@ -19,23 +19,32 @@ class EventBase(BaseModel):
     team_allocations: Optional[dict] = Field(default_factory=dict, description="Team and pitch slot allocations")
 
 class EventCreate(EventBase):
-    pass
+    @field_validator("venue_maps_url")
+    @classmethod
+    def _maps_url_is_https(cls, value: Optional[str]) -> Optional[str]:
+        return https_url(value, "venue_maps_url")
+
 
 class EventUpdate(BaseModel):
-    title: Optional[str] = None
+    title: Optional[str] = Field(None, min_length=3, max_length=120)
     description: Optional[str] = None
     event_date: Optional[datetime] = None
     venue_name: Optional[str] = None
     venue_address: Optional[str] = None
     venue_maps_url: Optional[str] = None
-    cost_cents: Optional[int] = None
-    currency: Optional[str] = None
-    max_participants: Optional[int] = None
-    teams_per_session: Optional[int] = None
+    cost_cents: Optional[int] = Field(None, ge=0)
+    currency: Optional[str] = Field(None, max_length=5)
+    max_participants: Optional[int] = Field(None, ge=2, le=50)
+    teams_per_session: Optional[int] = Field(None, ge=2, le=16)
     game_format: Optional[str] = None
     team_allocations: Optional[dict] = None
     share_slug: Optional[str] = None
     is_cancelled: Optional[bool] = None
+
+    @field_validator("venue_maps_url")
+    @classmethod
+    def _maps_url_is_https(cls, value: Optional[str]) -> Optional[str]:
+        return https_url(value, "venue_maps_url")
 
 class ParticipantInfo(BaseModel):
     registration_id: str

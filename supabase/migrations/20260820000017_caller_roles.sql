@@ -34,11 +34,8 @@ ALTER TABLE public.admin_invitations ENABLE ROW LEVEL SECURITY;
 -- 1. Legacy admins -> super_admin --------------------------------------------------------
 UPDATE public.profiles SET role = 'super_admin' WHERE role = 'admin';
 
-UPDATE public.profiles p
-   SET role = 'super_admin'
-  FROM auth.users u
- WHERE u.id = p.id
-   AND lower(u.email) = 'a.suriya.a.s@gmail.com';
+-- The first super_admin on a fresh database is granted explicitly with
+-- backend/scripts/promote_super_admin.py, never by an address baked into a migration.
 
 ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_role_not_legacy_admin;
 ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_not_legacy_admin CHECK (role <> 'admin');
