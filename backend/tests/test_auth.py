@@ -104,6 +104,7 @@ MIN_ROLE = {
     ("GET", "/api/v1/events/{event_id}/passes"): "organizer",
     ("DELETE", "/api/v1/events/{event_id}/passes/{pass_id}"): "organizer",
     ("GET", "/api/v1/analytics/dashboard"): "organizer",
+    ("GET", "/api/v1/analytics/collected"): "organizer",
     ("POST", "/api/v1/media"): "media_manager",
     ("DELETE", "/api/v1/media/{media_id}"): "media_manager",
     ("GET", "/api/v1/admins"): "super_admin",

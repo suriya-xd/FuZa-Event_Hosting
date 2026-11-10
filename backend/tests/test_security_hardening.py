@@ -170,3 +170,29 @@ def test_rate_limit_uses_the_proxy_recorded_ip(monkeypatch):
     assert _client_id(req) == "203.0.113.9"
     monkeypatch.setattr(settings, "TRUSTED_PROXY_HOPS", 0)
     assert _client_id(req) == "10.0.0.1"
+
+
+
+# --- Dashboard: amount collected in the last week ---------------------------------------------
+
+def test_collected_sums_succeeded_payments_since_the_window(monkeypatch, act_as):
+    sb = MagicMock()
+    q = sb.table.return_value.select.return_value.eq.return_value.gte.return_value
+    q.execute.return_value.data = [
+        {"amount_cents": 25000, "currency": "INR"},
+        {"amount_cents": 30000, "currency": "inr"},
+        {"amount_cents": 999, "currency": "GBP"},
+    ]
+    monkeypatch.setattr("app.api.v1.analytics.get_supabase_admin", lambda: sb)
+    act_as("organizer")
+
+    res = client.get("/api/v1/analytics/collected?days=7")
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["amount_cents"] == 55000 and body["payments_count"] == 2 and body["days"] == 7
+    sb.table.return_value.select.return_value.eq.assert_called_with("status", "succeeded")
+    column, since = sb.table.return_value.select.return_value.eq.return_value.gte.call_args.args
+    assert column == "paid_at"
+    from datetime import datetime, timedelta, timezone
+    assert abs(datetime.fromisoformat(since) - (datetime.now(timezone.utc) - timedelta(days=7))) < timedelta(minutes=1)

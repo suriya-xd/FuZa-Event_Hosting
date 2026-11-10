@@ -34,3 +34,12 @@ class AnalyticsDashboardResponse(BaseModel):
     revenue: RevenueSummary
     turnout_stats: List[EventTurnoutStat]
     top_regulars: List[RegularParticipantStat]
+
+
+class CollectedResponse(BaseModel):
+    """Money actually received in a recent window: succeeded payments only (refunds excluded)."""
+    days: int
+    since: datetime
+    amount_cents: int
+    currency: str
+    payments_count: int

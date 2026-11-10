@@ -1,9 +1,10 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import List
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from app.schemas.analytics import (
     AnalyticsDashboardResponse,
+    CollectedResponse,
     EventTurnoutStat,
     RegularParticipantStat,
     RevenueSummary
@@ -13,6 +14,34 @@ from app.core.auth import require_role
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
+
+@router.get("/collected", response_model=CollectedResponse, dependencies=[Depends(require_role("organizer"))])
+def get_amount_collected(days: int = Query(7, ge=1, le=365)):
+    """Total of payments received in the last `days` days.
+
+    Counts only payments still in the 'succeeded' state, by when they were paid, so money
+    refunded after a cancellation is not counted. Amounts are in paise (INR).
+    """
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    try:
+        res = get_supabase_admin().table("payments")\
+            .select("amount_cents, currency")\
+            .eq("status", "succeeded")\
+            .gte("paid_at", since.isoformat())\
+            .execute()
+    except Exception as e:
+        logger.error(f"Failed to load collected amount: {e}")
+        raise HTTPException(status_code=500, detail="Failed to load collections")
+
+    rows = [r for r in (res.data or []) if (r.get("currency") or "INR").upper() == "INR"]
+    return CollectedResponse(
+        days=days,
+        since=since,
+        amount_cents=sum(int(r.get("amount_cents") or 0) for r in rows),
+        currency="INR",
+        payments_count=len(rows),
+    )
+
 
 @router.get("/dashboard", response_model=AnalyticsDashboardResponse, dependencies=[Depends(require_role("organizer"))])
 def get_admin_dashboard_metrics():
