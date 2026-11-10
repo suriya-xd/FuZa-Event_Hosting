@@ -193,7 +193,7 @@ export default function AdminUsersPage({
         gap: '14px',
         marginBottom: '22px'
       }}>
-        <div style={{ flex: '1', minWidth: '240px' }}>
+        <div style={{ flex: '1', minWidth: 'min(240px, 100%)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
             <h1 style={{ fontSize: 'clamp(1.35rem, 5vw, 1.85rem)', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
               Team & Admins

@@ -239,7 +239,7 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
                   Active: {gameFormat} ({gameFormat === '5v5' ? '5 on pitch' : gameFormat === '7v7' ? '7 on pitch' : gameFormat === '9v9' ? '9 on pitch' : '11 on pitch'})
                 </span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(120px, 100%), 1fr))', gap: '8px' }}>
                 {[
                   { format: '5v5', label: '5v5', pitchCount: 5, tag: 'Futsal / Fast Pace' },
                   { format: '7v7', label: '7v7', pitchCount: 7, tag: 'Medium Turf' },
@@ -339,7 +339,7 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
               <div style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-dim)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Quick Choose: Number of Teams
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(130px, 100%), 1fr))', gap: '8px' }}>
                 {[
                   { count: 2, label: '2 Teams', desc: 'Direct Head-to-Head' },
                   { count: 3, label: '3 Teams', desc: '3-Way Rotation' },
@@ -390,7 +390,7 @@ export default function CreateEventPage({ onCreateEvent, onNavigate }) {
               flexWrap: 'wrap',
               gap: '12px'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: '200px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 'min(200px, 100%)' }}>
                 <div style={{
                   width: '38px',
                   height: '38px',

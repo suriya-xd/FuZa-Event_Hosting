@@ -186,7 +186,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
           </div>
 
           {/* Name & Username */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '16px' }}>
             <div>
               <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
                 Full Name *
@@ -284,7 +284,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
               Emergency Safety Contact (Admin/Organizer only)
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '14px' }}>
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
                   Contact Name
@@ -345,7 +345,7 @@ export default function ProfilePage({ user, onUpdateProfile, onLogout }) {
               className="btn-primary"
               style={{
                 flex: 1,
-                minWidth: '180px',
+                minWidth: 'min(180px, 100%)',
                 height: '48px',
                 padding: '0 24px',
                 justifyContent: 'center',

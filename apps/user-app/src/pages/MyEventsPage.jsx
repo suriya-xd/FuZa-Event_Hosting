@@ -201,7 +201,7 @@ export default function MyEventsPage({
                     </div>
 
                     {eventPhotos.length > 0 ? (
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(180px, 100%), 1fr))', gap: '12px' }}>
                         {eventPhotos.map(photo => (
                           <div 
                             key={photo.id}

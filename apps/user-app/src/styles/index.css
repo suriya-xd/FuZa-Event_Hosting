@@ -398,6 +398,7 @@ a {
 /* Form Controls */
 .input-field {
   width: 100%;
+  min-width: 0; /* let inputs shrink inside flex rows on narrow screens */
   background: var(--bg-input);
   border: 1px solid var(--border-glass);
   border-radius: 10px;
