@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Image, Tag, Calendar, X, Maximize2, Download, Check, RefreshCw } from 'lucide-react';
 
+// Photos are WebP (or JPEG where the uploader's browser couldn't write WebP).
+const fileExt = (url = '') => (/\.(webp|jpe?g|png)(?:$|\?)/i.exec(url)?.[1] || 'jpg').toLowerCase();
+
 export default function MediaPage({ mediaList = [], onSelectEvent }) {
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -22,7 +25,7 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
       const cleanEventTitle = (photo.event_title || 'match-photo')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-');
-      link.download = `fuza-${cleanEventTitle}-${photo.id || Date.now()}.jpg`;
+      link.download = `fuza-${cleanEventTitle}-${photo.id || Date.now()}.${fileExt(photo.media_url)}`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -35,7 +38,7 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
       const link = document.createElement('a');
       link.href = photo.media_url;
       link.target = '_blank';
-      link.download = `fuza-match-photo-${photo.id || Date.now()}.jpg`;
+      link.download = `fuza-match-photo-${photo.id || Date.now()}.${fileExt(photo.media_url)}`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -60,6 +63,12 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
         </p>
       </div>
 
+      {mediaList.length === 0 && (
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
+          No match photos yet. Photos from each fixture appear here once the organizers upload them.
+        </p>
+      )}
+
       {/* Grid Gallery */}
       <div style={{
         display: 'grid',
@@ -82,8 +91,10 @@ export default function MediaPage({ mediaList = [], onSelectEvent }) {
           >
             <div style={{ position: 'relative', aspectRatio: '4/3', overflow: 'hidden' }}>
               <img
-                src={photo.media_url}
+                src={photo.thumbnail_url || photo.media_url}
                 alt={photo.caption || 'Match moment'}
+                loading="lazy"
+                decoding="async"
                 style={{
                   width: '100%',
                   height: '100%',

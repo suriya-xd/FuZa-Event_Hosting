@@ -2,10 +2,12 @@
 -- Safe to re-run: every policy is dropped and recreated.
 
 -- 1. Create Buckets
+-- Size caps: avatars 1 MB, event-media 3 MB. The apps upload ~20 KB avatars and ~300 KB photos;
+-- the caps stop raw camera files. Keep in sync with migration 20260820000020.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES 
-    ('avatars', 'avatars', true, 5242880, ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
-    ('event-media', 'event-media', true, 20971520, ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+    ('avatars', 'avatars', true, 1048576, ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/gif']),
+    ('event-media', 'event-media', true, 3145728, ARRAY['image/png', 'image/jpeg', 'image/webp', 'image/gif'])
 ON CONFLICT (id) DO UPDATE SET
     public = EXCLUDED.public,
     file_size_limit = EXCLUDED.file_size_limit,

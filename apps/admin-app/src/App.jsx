@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import AdminNavbar from './components/AdminNavbar';
 import DashboardPage from './pages/DashboardPage';
 import CreateEventPage from './pages/CreateEventPage';
-import ComingSoon from './components/ComingSoon';
+import MediaManagerPage from './pages/MediaManagerPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 import LoginPage from './pages/LoginPage';
@@ -14,43 +14,22 @@ import { supabase, hasRole } from './lib/supabase';
 
 // Initial empty state for Admin App
 const INITIAL_ADMIN_EVENTS = [];
-const INITIAL_ADMIN_MEDIA = [];
 const INITIAL_ADMINS = [];
 const INITIAL_INVITATIONS = [];
 
-// Safe localStorage setter to prevent QuotaExceededError from crashing the app
-function safeSetItem(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (err) {
-    console.warn(`localStorage quota exceeded for key "${key}":`, err);
-    // If quota exceeded, remove heavy media cache to release storage space
-    if (key === 'fuza_media') {
-      try { localStorage.removeItem('fuza_media'); } catch (_) {}
-    }
-  }
-}
-
 // The old fake login stored its session here; supabase-js owns the session now.
 // Earlier versions also cached admin users, invitation tokens and organizer rosters (with
-// contact details) in localStorage, where any script on the page could read them. Those
-// are now kept in memory only and fetched from the backend; clear the old copies.
+// contact details) in localStorage, where any script on the page could read them, and a media
+// cache that held base64 photos. Those are now kept in memory only and fetched from the
+// backend; clear the old copies.
 try {
-  ['fuza_admin_session', 'fuza_admin_users', 'fuza_admin_invitations', 'fuza_events']
+  ['fuza_admin_session', 'fuza_admin_users', 'fuza_admin_invitations', 'fuza_events', 'fuza_media']
     .forEach((key) => localStorage.removeItem(key));
 } catch (_) {}
 
 const INVITE_PATHS = ['/accept-invite', '/admin/join'];
 // Tabs that display the event list.
 const EVENT_TABS = ['dashboard', 'analytics'];
-
-// Proactively clear oversized fuza_media in localStorage to free browser quota
-try {
-  const existingMedia = localStorage.getItem('fuza_media');
-  if (existingMedia && (existingMedia.length > 200000 || existingMedia.includes('data:image'))) {
-    localStorage.removeItem('fuza_media');
-  }
-} catch (_) {}
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -121,36 +100,35 @@ export default function App() {
   }, [fixtureId, adminUser?.role]);
   const [events, setEvents] = useState(INITIAL_ADMIN_EVENTS);
 
-  const [mediaList, setMediaList] = useState(() => {
-    try {
-      const saved = localStorage.getItem('fuza_media');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return parsed.filter(m => m.id && !m.id.startsWith('m-'));
-      }
-    } catch (_) {}
-    return INITIAL_ADMIN_MEDIA;
-  });
+  const [mediaList, setMediaList] = useState([]);
 
   const [admins, setAdmins] = useState(INITIAL_ADMINS);
 
   const [invitations, setInvitations] = useState(INITIAL_INVITATIONS);
 
   // Load each dataset from the backend the first time a tab that shows it is opened,
-  // rather than all at once on login. Media is paused until uploads go to Supabase Storage.
-  const loadedFor = useRef({ adminId: null, events: false, admins: false });
+  // rather than all at once on login.
+  const loadedFor = useRef({ adminId: null, events: false, admins: false, media: false });
   useEffect(() => {
     if (!adminUser) return;
     if (loadedFor.current.adminId !== adminUser.id) {
-      loadedFor.current = { adminId: adminUser.id, events: false, admins: false };
+      loadedFor.current = { adminId: adminUser.id, events: false, admins: false, media: false };
     }
 
-    if (EVENT_TABS.includes(activeTab) && !loadedFor.current.events) {
+    // The media tab also needs the fixture list, to tag photos.
+    if ((EVENT_TABS.includes(activeTab) || activeTab === 'media-manager') && !loadedFor.current.events) {
       loadedFor.current.events = true;
       adminApi.getEvents(true).then((backendEvents) => {
         if (Array.isArray(backendEvents)) {
           setEvents(backendEvents);
         }
+      });
+    }
+
+    if (activeTab === 'media-manager' && !loadedFor.current.media) {
+      loadedFor.current.media = true;
+      adminApi.getMedia().then((media) => {
+        if (Array.isArray(media)) setMediaList(media);
       });
     }
 
@@ -167,14 +145,6 @@ export default function App() {
       });
     }
   }, [adminUser?.id, activeTab]);
-
-  useEffect(() => {
-    // Only cache media that does NOT have large data URLs to prevent QuotaExceededError
-    const lightweightMedia = mediaList
-      .filter(m => !m.media_url || !m.media_url.startsWith('data:') || m.media_url.length < 50000)
-      .slice(0, 30);
-    safeSetItem('fuza_media', JSON.stringify(lightweightMedia));
-  }, [mediaList]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -227,25 +197,21 @@ export default function App() {
     setEvents(prev => prev.map(e => e.id === updatedEvent.id ? { ...e, ...updatedEvent } : e));
   };
 
-  const handleAddMedia = async (newMedia) => {
-    const mediaArray = Array.isArray(newMedia) ? newMedia : [newMedia];
-    setMediaList(prev => [...mediaArray, ...prev]);
-    for (const item of mediaArray) {
-      try {
-        await adminApi.saveMedia(item);
-      } catch (e) {
-        console.warn('Backend media save error/mocked:', e);
-      }
-    }
+  // Records a photo already uploaded to Storage. Returns the saved row, or null on failure.
+  const handleAddMedia = async ({ event_id, storage_path }) => {
+    const saved = await adminApi.saveMedia({ event_id, storage_path });
+    if (!saved) return null;
+    const event = events.find(ev => ev.id === saved.event_id);
+    setMediaList(prev => [{ ...saved, event_title: saved.event_title || event?.title || null }, ...prev]);
+    return saved;
   };
 
   const handleDeleteMedia = async (mediaId) => {
+    const removed = mediaList.find(m => m.id === mediaId);
     setMediaList(prev => prev.filter(m => m.id !== mediaId));
-    try {
-      await adminApi.deleteMedia(mediaId);
-    } catch (e) {
-      console.warn('Backend error on deleteMedia:', e);
-    }
+    const ok = await adminApi.deleteMedia(mediaId);
+    // Put it back if the server kept it, so the list never hides a photo that's still published.
+    if (!ok && removed) setMediaList(prev => [removed, ...prev]);
   };
 
   // Admin User & Invite Handlers
@@ -355,9 +321,11 @@ export default function App() {
         )}
 
         {!fixtureId && activeTab === 'media-manager' && (
-          <ComingSoon
-            title="Media Uploads"
-            message="Photo uploads are paused while we move them to faster image storage."
+          <MediaManagerPage
+            mediaList={mediaList}
+            events={events}
+            onAddMedia={handleAddMedia}
+            onDeleteMedia={handleDeleteMedia}
           />
         )}
 

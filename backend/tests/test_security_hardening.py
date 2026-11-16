@@ -124,7 +124,7 @@ def test_unsafe_links_are_rejected(url):
     with pytest.raises(ValidationError):
         EventUpdate(venue_maps_url=url)
     with pytest.raises(ValidationError):
-        MediaCreate(media_url=url)
+        MediaCreate(storage_path=url)
 
 
 def test_https_links_are_accepted():

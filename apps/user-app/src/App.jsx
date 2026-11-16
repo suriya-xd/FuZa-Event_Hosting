@@ -4,7 +4,7 @@ import MobileBottomNav from './components/MobileBottomNav';
 import EventBrowsePage from './pages/EventBrowsePage';
 import EventDetailPage from './pages/EventDetailPage';
 import MyEventsPage from './pages/MyEventsPage';
-import ComingSoon from './components/ComingSoon';
+import MediaPage from './pages/MediaPage';
 import ProfilePage from './pages/ProfilePage';
 import JoinModal from './components/JoinModal';
 import ReceiptModal from './components/ReceiptModal';
@@ -25,16 +25,27 @@ export default function App() {
     }
     return INITIAL_EVENTS;
   });
-  // Media gallery is paused until photos move to Supabase Storage: photos stored as base64
-  // in the database were re-downloaded on every visit and exhausted the egress quota.
-  const [mediaList] = useState(() => {
+  // Match photos: links to files in Supabase Storage (grids show the small thumbnail copy).
+  // Loaded the first time a page that shows photos is opened, not on every visit. Older
+  // versions cached base64 photos under fuza_media; clear that copy.
+  const [mediaList, setMediaList] = useState(INITIAL_MEDIA);
+  const mediaRequested = useRef(false);
+  useEffect(() => {
     try { localStorage.removeItem('fuza_media'); } catch (_) {}
-    return INITIAL_MEDIA;
-  });
+  }, []);
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('fuza_user');
     return saved ? JSON.parse(saved) : null;
   });
+
+  useEffect(() => {
+    if (!user || mediaRequested.current || !['media', 'my-events'].includes(activePage)) return;
+    mediaRequested.current = true;
+    api.getMedia().then((media) => {
+      if (Array.isArray(media)) setMediaList(media);
+      else mediaRequested.current = false; // retry next time the page is opened
+    });
+  }, [activePage, user?.id]);
 
   // Lets the auth listener (registered once on mount) see the current user without re-subscribing.
   const userIdRef = useRef(user?.id ?? null);
@@ -487,9 +498,9 @@ export default function App() {
         )}
 
         {activePage === 'media' && user && (
-          <ComingSoon
-            title="Match photos are on their way"
-            message="We're moving the gallery to new storage. Photos from every match will be back here soon."
+          <MediaPage
+            mediaList={mediaList}
+            onSelectEvent={handleSelectEvent}
           />
         )}
 

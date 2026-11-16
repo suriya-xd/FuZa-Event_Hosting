@@ -124,18 +124,92 @@ def test_metadata_extraction_and_embedding():
 
 
 
-def test_list_media_filters_base64_in_the_database(monkeypatch):
+def test_list_media_selects_explicit_columns(monkeypatch):
     from unittest.mock import MagicMock
     from fastapi.testclient import TestClient
     from app.main import app
 
     sb = MagicMock()
-    query = sb.table.return_value.select.return_value
-    query.not_.like.return_value.order.return_value.limit.return_value.execute.return_value.data = []
+    sb.table.return_value.select.return_value.order.return_value.limit.return_value.execute.return_value.data = [{
+        "id": "m1", "event_id": None, "storage_path": "general/a.webp",
+        "media_url": "https://p.supabase.co/storage/v1/object/public/event-media/general/a.webp",
+        "thumbnail_url": None, "uploaded_by": None, "uploaded_at": "2026-11-01T10:00:00Z", "events": None,
+    }]
     monkeypatch.setattr("app.api.v1.media.get_supabase_admin", lambda: sb)
 
-    assert TestClient(app).get("/api/v1/media").status_code == 200
-    query.not_.like.assert_called_once_with("media_url", "data:%")
+    res = TestClient(app).get("/api/v1/media")
+    assert res.status_code == 200
+    assert res.json()[0]["thumbnail_url"] is None
+    columns = sb.table.return_value.select.call_args.args[0]
+    assert "*" not in columns and "thumbnail_url" in columns
+
+
+EVENT_ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
+
+
+@pytest.mark.parametrize("path", [
+    f"{EVENT_ID}/1731000000-ab12.webp",
+    "general/1731000000-ab12.jpg",
+])
+def test_media_create_accepts_bucket_paths(path):
+    from app.schemas.media import MediaCreate
+    assert MediaCreate(storage_path=path).storage_path == path
+
+
+@pytest.mark.parametrize("path", [
+    "data:image/jpeg;base64,/9j/4AAQ",
+    "https://evil.example/x.webp",
+    "photos/match.jpg",
+    "general/../avatars/x.webp",
+    "general/a.gif",
+    "general/a_thumb.webp",
+    f"{EVENT_ID}/" + "a" * 81 + ".webp",
+])
+def test_media_create_rejects_anything_but_bucket_paths(path):
+    from pydantic import ValidationError
+    from app.schemas.media import MediaCreate
+    with pytest.raises(ValidationError):
+        MediaCreate(storage_path=path)
+
+
+def test_save_media_builds_storage_urls_server_side(monkeypatch, act_as):
+    from unittest.mock import MagicMock
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.core.config import settings
+
+    act_as("media_manager", user_id="22222222-2222-2222-2222-222222222222")
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://proj.supabase.co")
+    sb = MagicMock()
+    sb.table.return_value.insert.side_effect = lambda row: MagicMock(
+        execute=lambda: MagicMock(data=[{**row, "id": "m1", "uploaded_at": "2026-11-01T10:00:00Z"}]))
+    monkeypatch.setattr("app.api.v1.media.get_supabase_admin", lambda: sb)
+
+    res = TestClient(app).post("/api/v1/media", json={
+        "event_id": EVENT_ID, "storage_path": f"{EVENT_ID}/1731-ab.webp",
+        "media_url": "data:image/jpeg;base64,AAAA",  # ignored: the server builds the links
+    })
+    assert res.status_code == 201
+    row = sb.table.return_value.insert.call_args.args[0]
+    base = "https://proj.supabase.co/storage/v1/object/public/event-media/"
+    assert row["media_url"] == f"{base}{EVENT_ID}/1731-ab.webp"
+    assert row["thumbnail_url"] == f"{base}{EVENT_ID}/1731-ab_thumb.webp"
+    assert row["uploaded_by"] == "22222222-2222-2222-2222-222222222222"
+
+
+def test_delete_media_removes_photo_and_thumbnail(monkeypatch, act_as):
+    from unittest.mock import MagicMock
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    act_as("media_manager")
+    sb = MagicMock()
+    sb.table.return_value.select.return_value.eq.return_value.execute.return_value.data = [{"storage_path": "general/x.webp"}]
+    monkeypatch.setattr("app.api.v1.media.get_supabase_admin", lambda: sb)
+
+    assert TestClient(app).delete("/api/v1/media/m1").status_code == 204
+    sb.storage.from_.assert_called_with("event-media")
+    sb.storage.from_.return_value.remove.assert_called_once_with(["general/x.webp", "general/x_thumb.webp"])
 
 
 def test_profile_update_rejects_inline_base64_pictures():

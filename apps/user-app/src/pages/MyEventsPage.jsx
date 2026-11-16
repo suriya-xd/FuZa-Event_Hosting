@@ -143,7 +143,7 @@ export default function MyEventsPage({
                             key={photo.id}
                             style={{ borderRadius: 'var(--r-sm)', overflow: 'hidden', aspectRatio: '16/10', border: '1px solid var(--line)' }}
                           >
-                            <img src={photo.media_url} alt={`A moment from ${match.title}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            <img src={photo.thumbnail_url || photo.media_url} alt={`A moment from ${match.title}`} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                           </div>
                         ))}
                       </div>

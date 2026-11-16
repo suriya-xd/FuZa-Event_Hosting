@@ -1,7 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Image, Upload, Tag, CheckCircle2, Trash2, X, Eye, Filter, FolderPlus, ArrowRight } from 'lucide-react';
 
 import { formatDate } from '../lib/format';
+import { prepareImage, uploadPrepared, removeUploaded, formatKb } from '../lib/mediaUpload';
+
 export default function MediaManagerPage({ mediaList = [], events = [], onAddMedia, onDeleteMedia }) {
   const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'view'
   const [stagedImages, setStagedImages] = useState([]);
@@ -11,7 +13,13 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
   const [previewPhoto, setPreviewPhoto] = useState(null); // { url, title, event_title }
   const [uploadSuccessCount, setUploadSuccessCount] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const fileInputRef = useRef(null);
+
+  // Free the staged previews' object URLs when leaving the page.
+  const stagedRef = useRef(stagedImages);
+  stagedRef.current = stagedImages;
+  useEffect(() => () => stagedRef.current.forEach(item => URL.revokeObjectURL(item.previewUrl)), []);
 
   // Sort events in descending order of event_date (recent events first)
   const sortedEvents = [...events].sort((a, b) => {
@@ -20,69 +28,37 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
     return dateB - dateA;
   });
 
-  // Compress and optimize image client-side to prevent massive payload and memory overhead
-  const compressImage = (file, maxWidth = 1600, quality = 0.8) => {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new window.Image();
-        img.onload = () => {
-          let width = img.width;
-          let height = img.height;
-
-          if (width > maxWidth) {
-            height = Math.round((height * maxWidth) / width);
-            width = maxWidth;
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const compressed = canvas.toDataURL('image/jpeg', quality);
-          resolve(compressed);
-        };
-        img.onerror = () => resolve(e.target.result);
-        img.src = e.target.result;
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(file);
-    });
-  };
-
-  // Handle local file picker (Bulk selection with client-side compression)
+  // Resize each picked photo in the browser (full copy + thumbnail) and stage it for tagging.
+  // Nothing is stored inline: publishing uploads the files to Storage (see lib/mediaUpload).
   const handleFilesSelected = async (e) => {
     const files = Array.from(e.target.files || []);
+    e.target.value = null; // so the same files can be picked again
     if (!files.length) return;
 
     const newStaged = [];
+    let unreadable = 0;
     for (const file of files) {
       if (!file.type.startsWith('image/')) continue;
       try {
-        const compressedDataUrl = await compressImage(file);
-        if (compressedDataUrl) {
-          const estimatedKb = Math.round((compressedDataUrl.length * 0.75) / 1024);
-          newStaged.push({
-            id: `staged_${Math.random().toString(36).substring(2, 10)}`,
-            name: file.name,
-            media_url: compressedDataUrl,
-            event_id: defaultEventId || '',
-            sizeStr: `${estimatedKb} KB (optimized)`
-          });
-        }
+        const prepared = await prepareImage(file);
+        newStaged.push({
+          id: `staged_${Math.random().toString(36).substring(2, 10)}`,
+          name: file.name,
+          prepared,
+          previewUrl: prepared.previewUrl,
+          event_id: defaultEventId || '',
+          sizeStr: `${formatKb(prepared.full.size)} (optimized)`
+        });
       } catch (err) {
-        console.warn('Image compression fallback:', err);
+        unreadable += 1;
+        console.warn('Could not process image:', file.name, err);
       }
     }
 
+    setUploadError(unreadable ? `${unreadable} file${unreadable > 1 ? 's' : ''} couldn't be read as an image and ${unreadable > 1 ? 'were' : 'was'} skipped.` : '');
     if (newStaged.length > 0) {
       setStagedImages(prev => [...prev, ...newStaged]);
     }
-
-    // Reset file input so user can re-add same files if desired
-    e.target.value = null;
   };
 
   // Bulk update event for all staged images
@@ -92,7 +68,16 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
 
   // Remove single staged image
   const handleRemoveStaged = (id) => {
-    setStagedImages(prev => prev.filter(item => item.id !== id));
+    setStagedImages(prev => {
+      const removed = prev.find(item => item.id === id);
+      if (removed) URL.revokeObjectURL(removed.previewUrl);
+      return prev.filter(item => item.id !== id);
+    });
+  };
+
+  const handleClearStaged = () => {
+    stagedImages.forEach(item => URL.revokeObjectURL(item.previewUrl));
+    setStagedImages([]);
   };
 
   // Update event for specific staged item
@@ -100,31 +85,39 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
     setStagedImages(prev => prev.map(item => item.id === id ? { ...item, event_id: eventId } : item));
   };
 
-  // Submit all staged images to Supabase / Backend
+  // Upload each staged photo to Storage, then record its path. Failed items stay staged.
   const handleSubmitUploads = async () => {
     if (!stagedImages.length || isSubmitting) return;
 
     setIsSubmitting(true);
+    setUploadError('');
+    const failed = [];
+    let published = 0;
 
-    const mediaToSave = stagedImages.map(item => {
-      const matchedEvent = sortedEvents.find(ev => ev.id === item.event_id);
-      return {
-        id: `media_${Math.random().toString(36).substring(2, 10)}`,
-        event_id: item.event_id || null,
-        event_title: matchedEvent ? matchedEvent.title : 'General Match Photo',
-        storage_path: `photos/${item.name || 'match_photo.jpg'}`,
-        media_url: item.media_url,
-        uploaded_at: new Date().toISOString()
-      };
-    });
+    for (const item of stagedImages) {
+      let path = null;
+      try {
+        path = await uploadPrepared(item.prepared, item.event_id || null);
+        const saved = await onAddMedia({ event_id: item.event_id || null, storage_path: path });
+        if (!saved) throw new Error('The photo could not be saved');
+        URL.revokeObjectURL(item.previewUrl);
+        published += 1;
+      } catch (err) {
+        console.warn('Photo upload failed:', item.name, err);
+        if (path) await removeUploaded(path);
+        failed.push(item);
+      }
+    }
 
-    await onAddMedia(mediaToSave);
-
-    const count = mediaToSave.length;
-    setStagedImages([]);
+    setStagedImages(failed);
     setIsSubmitting(false);
-    setUploadSuccessCount(count);
-    setTimeout(() => setUploadSuccessCount(null), 5000);
+    if (failed.length) {
+      setUploadError(`${failed.length} photo${failed.length > 1 ? 's' : ''} failed to upload. They're still staged below: try publishing again.`);
+    }
+    if (published) {
+      setUploadSuccessCount(published);
+      setTimeout(() => setUploadSuccessCount(null), 5000);
+    }
   };
 
   // Filtered media for Tab 2
@@ -215,6 +208,20 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
       {/* TAB 1: BULK IMAGE UPLOAD */}
       {activeTab === 'upload' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {uploadError && (
+            <div role="alert" style={{
+              padding: '12px 16px',
+              borderRadius: '12px',
+              background: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              color: '#fca5a5',
+              fontSize: '0.85rem',
+              fontWeight: 600
+            }}>
+              {uploadError}
+            </div>
+          )}
+
           {/* Success Banner */}
           {uploadSuccessCount !== null && (
             <div style={{
@@ -295,7 +302,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                   Tap or Drag photos here to upload
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                  PNG, JPG, WEBP • Auto-compressed for rapid loading
+                  PNG, JPG, WEBP • Resized in your browser, then stored in the photo library
                 </div>
               </div>
             </div>
@@ -359,7 +366,8 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <button
                     type="button"
-                    onClick={() => setStagedImages([])}
+                    onClick={handleClearStaged}
+                    disabled={isSubmitting}
                     style={{ background: 'transparent', color: '#f87171', border: 'none', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600, padding: '4px 8px' }}
                   >
                     Clear All
@@ -396,10 +404,10 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                         <tr key={item.id}>
                           <td>
                             <div
-                              onClick={() => setPreviewPhoto({ url: item.media_url, title: item.name })}
+                              onClick={() => setPreviewPhoto({ url: item.previewUrl, title: item.name })}
                               style={{ width: '56px', height: '42px', borderRadius: '6px', overflow: 'hidden', cursor: 'pointer', border: '1px solid var(--border-subtle)' }}
                             >
-                              <img src={item.media_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              <img src={item.previewUrl} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             </div>
                           </td>
                           <td>
@@ -453,7 +461,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                     >
                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                         <div
-                          onClick={() => setPreviewPhoto({ url: item.media_url, title: item.name })}
+                          onClick={() => setPreviewPhoto({ url: item.previewUrl, title: item.name })}
                           style={{
                             width: '56px',
                             height: '56px',
@@ -464,7 +472,7 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                             cursor: 'pointer'
                           }}
                         >
-                          <img src={item.media_url} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <img src={item.previewUrl} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, fontSize: '0.85rem', color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -589,8 +597,9 @@ export default function MediaManagerPage({ mediaList = [], events = [], onAddMed
                     style={{ position: 'relative', aspectRatio: '1/1', overflow: 'hidden', cursor: 'pointer' }}
                   >
                     <img
-                      src={media.media_url}
+                      src={media.thumbnail_url || media.media_url}
                       alt={media.event_title || 'Match photo'}
+                      decoding="async"
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       loading="lazy"
                     />
