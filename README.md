@@ -1,6 +1,26 @@
-# FuZa Football Event Management Platform ⚽
+# FuZa: Football Event Management Platform ⚽
 
-A complete two-app system sharing a single Supabase backend (Authentication, PostgreSQL Database, Storage) and a Python FastAPI backend for payment processing via Razorpay, attendance analytics, and RFC 5545 `.ics` calendar generation.
+**Book a spot in a local football match, pay, and show up. Organisers run the rest from an admin console.**
+
+FuZa is a full-stack platform for running pay-to-play football sessions. Players browse upcoming fixtures, see exactly who's in the squad, pay with Razorpay and add the match to their calendar. Organisers create fixtures, upload and tag match photos, and track turnout and revenue, all behind TOTP two-factor login.
+
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)
+![Razorpay](https://img.shields.io/badge/Razorpay-0C2451?logo=razorpay&logoColor=white)
+
+## Highlights
+
+- **Two apps, one backend.** A player app and an organiser app, both React + Vite, share one Supabase project and a FastAPI service.
+- **Payments done properly.** Razorpay orders are created on the server, checkout signatures are verified with HMAC-SHA256, and an `order.paid` webhook confirms registrations so a dropped browser never leaves a half-booked spot. Capacity is checked on the server.
+- **Security in the database.** Postgres Row-Level Security makes rosters public while keeping emergency contacts private, and organiser sessions require TOTP MFA.
+- **Calendar export.** RFC 5545 `.ics` files for every fixture.
+- **Tested.** A Pytest suite covers the API.
+
+---
+
+It is a complete two-app system sharing a single Supabase backend (Authentication, PostgreSQL Database, Storage) and a Python FastAPI backend for payment processing via Razorpay, attendance analytics, and RFC 5545 `.ics` calendar generation.
 
 ---
 
@@ -18,7 +38,7 @@ A complete two-app system sharing a single Supabase backend (Authentication, Pos
 ## 📁 Repository Structure
 
 ```
-FuZa App/
+FuZa-Event_Hosting/
 ├── apps/
 │   ├── user-app/            # Player-facing React + Vite Web App (Port 5173)
 │   └── admin-app/           # Organizer React + Vite Web App (Port 5174)
@@ -127,16 +147,16 @@ uv run python -m pytest tests -v
 
 1. Log in to [Supabase](https://supabase.com) and create a new project.
 2. Navigate to the **SQL Editor** in your Supabase dashboard.
-3. Run the SQL script from [20260820000001_initial_schema.sql](file:///c:/Users/asuri/OneDrive/Desktop/Projects/FuZa%20App/supabase/migrations/20260820000001_initial_schema.sql).
-4. Run [storage.sql](file:///c:/Users/asuri/OneDrive/Desktop/Projects/FuZa%20App/supabase/storage.sql) to provision the `avatars` and `event-media` buckets.
-5. (Optional) Run [seed.sql](file:///c:/Users/asuri/OneDrive/Desktop/Projects/FuZa%20App/supabase/seed.sql) to populate sample London fixtures.
+3. Run each script in [supabase/migrations](supabase/migrations) in order (initial schema, Razorpay switch, atomic registration RPC, phone/username auth).
+4. Run [storage.sql](supabase/storage.sql) to provision the `avatars` and `event-media` buckets.
+5. (Optional) Run [seed.sql](supabase/seed.sql) to populate sample London fixtures.
 
 ---
 
 ## 🔒 Security & RLS Model
 - **2FA TOTP on Admin Sessions**: Organizers must supply a verified TOTP security code to access admin management.
 - **Strict Row-Level Security (RLS)**: Public read for match fixtures and player rosters (display picture, name, handle, football position); private RLS security for emergency contact details.
-- **Server-Side Razorpay Webhooks**: Registration confirmation is verified client-side via HMAC SHA256 signatures and captured asynchronously upon `order.paid` webhooks to prevent incomplete registrations.
+- **Server-Side Razorpay Webhooks**: Checkout signatures are verified on the server with HMAC-SHA256, and captured asynchronously upon `order.paid` webhooks to prevent incomplete registrations.
 
 ---
 
